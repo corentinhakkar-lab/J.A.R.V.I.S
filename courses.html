@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="courses"><head><script data-app="courses">
+/* Le pont entre Jarvis et une appli intégrée. Chargé en premier dans chaque appli. Tout ce qui est commun aux applis vit ici ou dans Jarvis :
+   - magasin : remplace le stockage du navigateur ; Jarvis garde les données et les synchronise.
+   - couleur, prénom, sons, fichiers et versions d'avant : une seule version pour toutes les applis.
+   - confirm, alert : la visionneuse bloque les fenêtres du navigateur ; Jarvis pose la question, puis rejoue le clic.
+   - animations : suspendues tant que l'appli n'est pas à l'écran. */
+"use strict";
+{
+  const script = document.currentScript, app = script.dataset.app;
+  let J = null, f = window;
+  while (f !== f.parent) { f = f.parent; try { if (f.Jarvis) { J = f.Jarvis; break } } catch { break } }
+  if (!J) location.replace("./"); // une appli ne s'ouvre que dans Jarvis
+  else {
+    let geste = false, cible = null, accord = null;
+    const marquer = e => { if (e.isTrusted) { geste = true; if (e.type === "click") cible = e.target } };
+    for (const t of ["pointerdown", "click", "keydown", "input", "drop"]) addEventListener(t, marquer, true);
+
+    window.magasin = { getItem: k => J.lire(k), setItem: (k, v) => J.ecrire(app, k, String(v), geste), removeItem: k => J.effacer(app, k, geste) };
+
+    /* --- Questions --- */
+    window.confirm = texte => {
+      if (accord === texte) { accord = null; return true }
+      const el = cible;
+      J.confirmer(texte).then(oui => { if (!oui || !el?.isConnected) return; accord = texte; el.click(); accord = null });
+      return false;
+    };
+    window.alert = texte => void J.dire(texte);
+
+    /* --- Couleur et prénom, choisis dans Réglages. La couleur porte les noms que chaque appli utilise. --- */
+    const suiveurs = [];
+    const habiller = () => {
+      const c = pont.couleurs = J.couleurs(), r = document.documentElement.style, nom = J.prenom().toUpperCase();
+      for (const [k, v] of Object.entries({ "--acc": c.a, "--acc2": c.b, "--accent": c.a, "--accent-hover": c.b, "--acc-rgb": c.rgb, "--acc2-rgb": c.rgb2, "--on-acc": c.encre, "--ink": c.encre })) r.setProperty(k, v);
+      document.querySelectorAll("[data-prenom]").forEach(e => e.textContent = e.dataset.prenom ? nom.slice(0, +e.dataset.prenom) : nom);
+      for (const fn of suiveurs) try { fn(c) } catch (e) { console.error(e) }
+    };
+
+    /* --- Sons : [de (Hz), vers (0 : note fixe), durée, départ (s), forme, volume] --- */
+    const SONS = {
+      click: [[620, 0, .06, 0, "square", .022]],
+      tick: [[880, 0, .08, 0, "triangle", .05], [1320, 0, .06, .05, "triangle", .03]],
+      untick: [[420, 0, .08, 0, "triangle", .04]],
+      alarm: [[988, 0, .15, 0, "square", .08], [988, 0, .15, .24, "square", .08], [1318, 0, .3, .48, "square", .09]],
+      quest: [[523, 0, .12, 0, "triangle", .06], [659, 0, .12, .09, "triangle", .06], [784, 0, .2, .18, "triangle", .07]],
+      level: [[523, 0, .15, 0, "square", .045], [659, 0, .15, .12, "square", .045], [784, 0, .15, .24, "square", .05], [1046, 0, .4, .36, "triangle", .08], [1568, 0, .5, .48, "sine", .05]],
+      piece: [[880, 1320, .12, 0, "square", .12]], ouvre: [[520, 760, .15, 0, "sine", .12]],
+      gagne: [[523, 1046, .4, 0, "sine", .12], [659, 1318, .4, .14, "sine", .12], [784, 1568, .6, .3, "sine", .12]], erreur: [[330, 180, .3, 0, "sawtooth", .12]]
+    };
+    let ac = null;
+    const audio = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)() } catch {} return ac };
+    const son = nom => {
+      const c = J.sons() && SONS[nom] && audio(); if (!c) return; if (c.state === "suspended") c.resume();
+      for (const [de, vers, duree, dep, forme, vol] of SONS[nom]) {
+        const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + dep; o.type = forme; o.frequency.setValueAtTime(de, t); if (vers) o.frequency.exponentialRampToValueAtTime(vers, t + duree);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + duree); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + duree + .05);
+      }
+    };
+
+    /* --- Hors de l'écran, les animations attendent --- */
+    const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window), attente = new Map(), vifs = new Map();
+    let visible = J.visible(app), n = 0;
+    const lancer = (id, fn) => vifs.set(id, raf(t => { vifs.delete(id); fn(t) }));
+    window.requestAnimationFrame = fn => { const id = ++n; if (visible) lancer(id, fn); else attente.set(id, fn); return id };
+    window.cancelAnimationFrame = id => { attente.delete(id); if (vifs.has(id)) { caf(vifs.get(id)); vifs.delete(id) } };
+
+    window.pont = {
+      ecran: J.ecranVoulu(app) || null, couleurs: null, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
+      enregistrer: (nom, blob) => J.enregistrer(nom, blob),
+      copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
+      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")) } },
+      /* Ce que Jarvis peut faire ici (agit : compte comme un geste de l'utilisateur) et ce qu'il peut seulement lire ou montrer. */
+      offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
+    };
+    habiller(); addEventListener("DOMContentLoaded", habiller);
+    /* Un lien vers le menu Réglages : data-reglages="section" */
+    addEventListener("click", e => { const b = e.target.closest?.("[data-reglages]"); if (b) J.reglages(b.dataset.reglages) });
+  }
+}
+</script><meta charset="utf-8">
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Courses et menus famille</title>
+<style>
+:root{--bg-main:#111827;--bg-card:#1F2937;--bg-secondary:#374151;--accent:#D4AF37;--accent-hover:#E5C158;--text-primary:#F3F4F6;--text-secondary:#9CA3AF;--success:#22C55E;--danger:#EF4444;--warning:#F59E0B;--border:#374151;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg-main);color:var(--text-primary);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:32px}h3{font-size:22px}p{margin:0;max-width:68ch}
+.w{max-width:1100px;margin:auto;padding-inline:max(16px,4vw)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:2px solid var(--border);background:var(--bg-card);border-radius:6px;padding:6px 14px;font-weight:600}
+button[aria-pressed=true],button.main{background:var(--accent);border-color:var(--accent);color:var(--ink)}button:hover{border-color:var(--accent-hover)}button[aria-pressed=true]:hover,button.main:hover{background:var(--accent-hover)}
+input,select{min-height:44px;border:1.5px solid var(--text-secondary);border-radius:6px;background:var(--bg-main);padding:6px 8px;width:100%}
+:focus-visible{outline:3px solid var(--accent-hover);outline-offset:2px}
+[hidden]{display:none!important}.m{color:var(--text-secondary);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"><style>
+/* Mise en page des applis dans Jarvis. */
+html[data-app=chess] .logo{display:none!important}
+html[data-app=courses] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html[data-app=courses] header{padding-block:18px}
+html[data-app=fin] .sidebar{padding-top:16px}
+@media(max-width:640px){
+  html[data-app=hub]{--h:56px!important}html[data-app=hub] body.sq{--h:102px!important}
+  html[data-app=hub] header{gap:8px}html[data-app=hub] header #nav{order:0;flex:1 1 0;min-width:0}html[data-app=hub] #sub{order:3}
+}
+@media(max-width:699px){
+  html[data-app=chess] header{display:flex!important;align-items:center;gap:6px;position:sticky;top:0;z-index:20;padding:8px 0 0 12px}
+  html[data-app=chess] header .w,html[data-app=chess] .marque{display:contents!important}html[data-app=chess] .auj{margin-bottom:8px}
+  html[data-app=chess] header nav{flex:1;min-width:0;border:0}
+}
+</style></head><body>
+<style>
+header{background:var(--bg-card);padding-block:24px 22px}
+header h1{font-size:clamp(34px,6vw,50px)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 32px;align-items:end}
+.tot .big{font-size:clamp(52px,9vw,96px);line-height:.9;white-space:nowrap}
+.tot .big{color:var(--accent)}.tot.ko .big,.tot.ko #reste{color:var(--danger)}
+.bar{height:18px;border-radius:4px;overflow:hidden;background:var(--bg-secondary);margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--success)}.bar.near i{background:var(--warning)}.bar.ko i{background:var(--danger)}
+header button{background:var(--bg-main)}
+.wk{margin-top:14px}.wk button{flex:1 1 60px}
+.bud{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
+.bud input{font-weight:700}
+nav{position:sticky;top:0;z-index:5;background:var(--bg-main);border-bottom:1px solid var(--border)}
+nav .w{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:1 0 auto;text-align:center;color:var(--text-secondary);text-decoration:none;font-weight:600;padding:12px 10px;border-bottom:4px solid transparent}
+nav a[aria-current]{color:var(--accent);border-color:var(--accent)}nav a:hover{color:var(--accent-hover)}
+main section{padding-block:28px 56px}
+.hd{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:16px}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><div class="w">
+<div class="top"><div><h1>Courses et menus famille</h1>
+<div class="row wk" id="weeks" role="group" aria-label="Semaine"></div>
+<p class="bud"><span id="budl"></span><button data-reglages="courses">Changer</button></p></div>
+<div class="tot"><p id="totl"></p><div class="big" id="tot">–</div><div class="bar" id="bar"><i style="width:0"></i></div><p id="reste"></p></div></div>
+</div></header>
+<nav aria-label="Rubriques"><div class="w"><a href="#menus">Menus</a><a href="#recettes">Recettes</a><a href="#courses">Courses</a><a href="#budget-mois">Budget</a><a href="#reperes">Repères</a></div></nav>
+<main class="w">
+<style>
+.day{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+.day>b{font:700 22px/1.1 Oswald,"Arial Narrow",sans-serif;padding-top:8px}
+.meal{border:2px solid var(--border);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;width:100%;font-weight:400;justify-content:space-between}
+.meal b{line-height:1.25}.meal:not(.cook){background:none}.meal.cook{border-color:var(--accent)}.meal.cook b{color:var(--accent)}
+.cols{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr);gap:8px;font-weight:600;padding-bottom:4px}
+@media(max-width:600px){.day,.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.day>b{grid-column:1/-1;padding:0}.cols span:first-child{display:none}}
+</style>
+<section id="v-menus"><div class="hd"><div><h2 id="mt"></h2><p class="m" id="ms"></p></div><button id="edit" aria-pressed="false">Changer des repas</button></div>
+<div class="cols"><span></span><span>Midi</span><span>Soir</span></div><div id="grid"></div>
+<p class="m" style="margin-top:14px">Encadré en or, on cuisine. Sinon, on réchauffe le plat de la veille : c'est aussi la gamelle du midi. La semaine commence le samedi, jour des courses. Touche un repas pour ouvrir sa recette.</p></section>
+<style>
+.rec{border-top:2px solid var(--border)}.rec{scroll-margin-top:60px}.rec summary{cursor:pointer;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;list-style:none}
+.rec summary::-webkit-details-marker{display:none}.rec summary h3::after{content:" +"}.rec[open] summary h3::after{content:" –"}
+.rec .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:20px 36px;padding-bottom:26px}
+.rec ul{list-style:none;padding:0;margin:10px 0 0}.rec li{padding:5px 0;border-bottom:1px solid var(--border)}.rec ul li{display:flex;justify-content:space-between;gap:12px}.rec ul b{text-align:right}
+.rec ol{margin:0;padding-left:22px}.rec ol li::marker{font-weight:700}.note{background:var(--bg-card);padding:10px 12px;border-radius:6px;margin-top:12px}
+@media(max-width:600px){.rec .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-recettes" hidden><div class="hd"><div><h2>18 recettes, 30 minutes de préparation au plus</h2><p class="m">Un repas = 2 adultes + 1 enfant de 2 ans et demi. Les temps sont mes estimations.</p></div></div><div id="recs"></div></section>
+<style>
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) 116px 92px 72px;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
+.it input[type=checkbox]{width:26px;min-height:26px;height:26px;margin:auto;accent-color:var(--success)}
+.it .lt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.st{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;text-align:center}.st button{padding:0;min-height:44px;border-width:1.5px}
+.it.ok .nm{text-decoration:line-through;color:var(--text-secondary)}.it.home .nm{color:var(--text-secondary)}
+.it .hv{min-height:32px;padding:2px 8px;font-size:14px;border-width:1.5px;margin-top:4px}
+.it input.est{color:var(--text-secondary);font-style:italic}.ray{display:flex;justify-content:space-between;background:var(--bg-secondary);color:var(--accent);border-radius:4px;padding:6px 10px;margin-top:22px}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+@media(max-width:620px){.it{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 68px}.it .nmw{grid-column:2/-1}.it .st{grid-column:2}.it .lt{grid-column:4}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add>:first-child,.add>:last-child{grid-column:1/-1}}
+</style>
+<section id="v-courses" hidden><div class="hd"><div><h2 id="ct"></h2><p class="m" id="cs"></p></div><div class="row"><button id="copy">Copier la liste</button><button id="uncheck">Tout décocher</button></div></div>
+<p>Prix en gris italique : mon estimation, à remplacer par le tien. Ton prix est gardé pour les 4 semaines. Un article coché ou déjà à la maison passe en fin de liste ; décoche-le pour le remettre à sa place.</p>
+<div id="list"></div>
+<h3 style="margin-top:32px">Ajouter un article</h3><p class="m">Couches, lessive, plaisir… il compte dans le budget.</p>
+<form class="add" id="addf"><label>Article<input id="xn" maxlength="60" required></label><label>Prix (€)<input id="xp" type="number" inputmode="decimal" min="0" step="0.01" required></label><label>Quand<select id="xw"><option value="one">Cette semaine</option><option value="all">Chaque semaine</option></select></label><button class="main">Ajouter</button></form></section>
+<style>
+@media(max-width:480px){nav a{padding:12px 5px;font-size:15px}nav .w{gap:0;padding-inline:8px}}.mw{display:grid;grid-template-columns:100px minmax(0,1fr) 90px;gap:12px;align-items:center;padding:8px 0}.mw div{background:var(--border);height:26px}.mw i{display:block;height:100%;background:var(--accent)}.mw i.ko{background:var(--danger)}.mw b{text-align:right}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:36px;margin-top:36px}.ln{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--border)}.ln b{white-space:nowrap}
+</style>
+<section id="v-budget-mois" hidden><h2 id="bt"></h2><p class="m" id="bs" style="margin-bottom:16px"></p><div id="bars"></div>
+<div class="two"><div><h3>Ce qui pèse le plus cette semaine</h3><p class="m">Premières lignes à comparer en rayon.</p><div id="top5"></div></div><div><h3>Coût d'un repas, du moins cher au plus cher</h3><p class="m">Au prorata des quantités utilisées. Pour baisser le total, remplace un repas du bas par un du haut dans Menus.</p><div id="cost"></div></div></div>
+</section>
+<style>#v-reperes h3{margin:26px 0 6px}#v-reperes a{color:inherit}#v-reperes li{margin:6px 0;max-width:70ch}</style>
+<section id="v-reperes" hidden><h2>Repères pour la famille</h2>
+<h3>L'enfant de 2 ans et demi</h3><ul>
+<li>Viande, poisson ou œuf : environ 30 g par jour entre 2 et 3 ans, soit un demi-œuf dur. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</li>
+<li>Pas de sel ajouté avant 3 ans : sors sa part, puis sale la vôtre. Lait entier, environ 500 ml par jour ; le lait de croissance est préféré pour son fer. (<a href="https://www.mangerbouger.fr/content/show/1500/file/Brochure-SPF-Mangerbougerfr.pdf">brochure Manger Bouger</a>)</li>
+<li>Viande, poisson et œufs cuits à cœur. Pas de lait cru ni de fromage au lait cru avant 5 ans, sauf emmental ou comté. (<a href="https://santepubliquefrance.fr/content/download/498983/3737723?version=1">Santé publique France</a>)</li>
+<li>Pas de petits aliments durs et ronds avant 5 ans. Coupe en deux les ronds mous. J'ajoute par prudence : écrase pois chiches, haricots et petits pois, coupe la pomme très finement.</li></ul>
+<h3>La maman qui allaite</h3><ul>
+<li>Fabriquer le lait demande en moyenne 600 kcal de plus par jour. Elle mange à sa faim ; ce plan n'est pas un régime. Pas d'alcool, 2 à 3 petites tasses de café au plus. (<a href="https://www.sante.fr/que-boire-et-manger-quand-allaite">Santé.fr</a>)</li>
+<li>Poisson 2 fois par semaine, dont un gras (sardine, maquereau), plus un autre comme le colin. (<a href="https://www.anses.fr/fr/article/methylmercure-risque-sante-cas-consommation-importante-poissons">Anses</a>) J'ai évité le thon, à limiter pour elle et pour l'enfant. (<a href="https://www.sante.fr/decryptage/nos-reponses/les-femmes-enceintes-doivent-elles-eviter-de-manger-du-poisson">Santé.fr</a>)</li></ul>
+<h3>Le bébé de 1 mois et demi</h3><p>Du lait uniquement avant 4 mois : rien à acheter pour lui dans cette liste. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</p>
+<h3>Les restes et la gamelle</h3><ul>
+<li>Au frigo dans les 2 heures, à 4 °C au plus. (<a href="https://www.anses.fr/fr/system/files/ANSES-Ft-HygieneDomestique.pdf?download=1">Anses</a>) Ici, tout est mangé le lendemain. Réchauffe jusqu'à ce que ce soit fumant.</li>
+<li>Le samedi, mets les cuisses de poulet au congélateur. La veille de les cuisiner, passe-les au frigo.</li></ul>
+<h3>D'où viennent les prix</h3><p>Trois viennent d'un relevé FranceAgriMer d'août 2026, <a href="https://ou-acheter.fr/de-la-viande-pas-cher/">rapporté par ou-acheter.fr</a> : bœuf haché 15 % à 17,55 €/kg, côte de porc à 7,61 €/kg, poulet label rouge à 7,52 €/kg. Les œufs (3,77 € la douzaine) et le lait (1,19 €) viennent de <a href="https://fr.preciosmundi.com/france/prix-supermarches">Preciosmundi, juillet 2026</a>. Tous les autres sont des ordres de grandeur que je n'ai pas vérifiés en magasin.</p></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}),nf=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2});
+// id: [nom, rayon, unité, contenu du paquet, libellé, prix estimé, options] ; options : pc = poids d'une pièce, nk = ne se reporte pas, s = fond de placard
+const RAY=['Fruits et légumes','Viandes','Frais et crémerie','Surgelés','Pain','Épicerie','Fond de placard'];
+const A={
+pdt:['Pommes de terre',0,'g',2500,'filet 2,5 kg',3.5],carotte:['Carottes',0,'g',1000,'sachet 1 kg',1.4],oignon:['Oignons',0,'pièce',8,'filet 1 kg (environ 8)',1.9],ail:['Ail',0,'gousse',10,'1 tête (environ 10 gousses)',.8],poireau:['Poireaux',0,'g',1000,'botte 1 kg',2.8,{nk:1}],citron:['Citrons',0,'pièce',4,'filet de 4',2],pomme:['Pommes',0,'g',2000,'sachet 2 kg',3.6],banane:['Bananes',0,'g',1000,'1 kg',1.9,{nk:1}],clem:['Clémentines',0,'g',1500,'filet 1,5 kg',4,{nk:1}],
+poulet:['Poulet entier',1,'pièce',1,'1 poulet de 1,4 kg',10.53,{nk:1}],cuisse:['Cuisses de poulet',1,'pièce',4,'barquette de 4 (environ 1 kg)',6,{nk:1}],boeuf:['Bœuf haché 15 %',1,'g',350,'barquette 350 g',6.14,{nk:1}],porc:['Côtes de porc',1,'pièce',3,'barquette de 3 (environ 450 g)',3.42,{nk:1}],jambon:['Jambon blanc',1,'tranche',4,'4 tranches',2.5,{nk:1}],
+oeuf:['Œufs',2,'pièce',12,'boîte de 12',3.77],lait:['Lait entier UHT',2,'ml',1000,'brique 1 L',1.19],emm:['Emmental râpé',2,'g',400,'sachet 400 g',3.6],comte:['Comté ou emmental à la coupe',2,'g',250,'morceau 250 g',3.6],creme:['Crème entière UHT',2,'brique',1,'brique 20 cl',.8],beurre:['Beurre doux',2,'g',250,'plaquette 250 g',2.6],yaourt:['Yaourts nature au lait entier',2,'pot',16,'lot de 16',2.8,{nk:1}],
+brocoli:['Brocolis',3,'g',1000,'sachet 1 kg',2.5],epi:['Épinards en branches',3,'g',1000,'sachet 1 kg',2.4],hv:['Haricots verts',3,'g',1000,'sachet 1 kg',2.2],pp:['Petits pois',3,'g',1000,'sachet 1 kg',2.5],colin:["Filets de colin d'Alaska",3,'g',1000,'sachet 1 kg',9],
+pain:['Pain complet tranché',4,'g',500,'paquet 500 g',1.6],mie:['Pain de mie',4,'tranche',14,'paquet de 14 grandes tranches',1.4],torti:['Tortillas de blé',4,'pièce',8,'paquet de 8',1.8],
+pates:['Pâtes',5,'g',1000,'paquet 1 kg',1.4],riz:['Riz long',5,'g',1000,'paquet 1 kg',1.8],corail:['Lentilles corail',5,'g',500,'paquet 500 g',2],verte:['Lentilles vertes',5,'g',500,'paquet 500 g',1.6],hr:['Haricots rouges',5,'boîte',1,'boîte 400 g',.8],pc:['Pois chiches',5,'boîte',1,'boîte 400 g',.8],tom:['Tomates concassées',5,'boîte',1,'boîte 400 g',.8],conc:['Concentré de tomate',5,'g',150,'tube 150 g',1.1],coco:['Lait de coco',5,'boîte',1,'boîte 40 cl',1.6],sard:["Sardines à l'huile d'olive",5,'boîte',1,'boîte 125 g',1.3],maq:['Filets de maquereau nature',5,'boîte',1,'boîte environ 170 g',1.8],avoine:["Flocons d'avoine",5,'g',500,'paquet 500 g',1.2],conf:['Confiture',5,'g',370,'pot 370 g',1.8],cafe:['Café moulu',5,'g',250,'paquet 250 g',3.5],
+farine:['Farine',6,'g',1000,'paquet 1 kg',.9,{s:1}],colza:['Huile de colza',6,'c. à soupe',66,'bouteille 1 L',2.3,{s:1}],olive:["Huile d'olive",6,'c. à soupe',50,'bouteille 75 cl',6.5,{s:1}],vin:['Vinaigre',6,'c. à soupe',50,'bouteille 75 cl',1.2,{s:1}],mout:['Moutarde',6,'c. à café',70,'pot 370 g',1,{s:1}],sel:['Sel fin iodé',6,'pincée',900,'boîte',.6,{s:1}],poivre:['Poivre',6,'pincée',150,'flacon',1.8,{s:1}],cumin:['Cumin moulu',6,'c. à café',14,'flacon',1.6,{s:1}],curry:['Curry doux',6,'c. à café',14,'flacon',1.6,{s:1}],papri:['Paprika doux',6,'c. à café',14,'flacon',1.6,{s:1}],herbes:['Herbes de Provence',6,'c. à café',20,'flacon',1.5,{s:1}]};
+const PDJ={lait:5000,avoine:350,pain:1400,beurre:120,conf:120,yaourt:16,pomme:2000,banane:1000,clem:1500,cafe:125};
+// n nom, p préparation, c cuisson, i ingrédients par repas, s étapes, k enfant, r restes
+const R={
+omel:{n:'Omelette pommes de terre et emmental, carottes râpées',p:20,c:25,i:{oeuf:6,pdt:600,oignon:1,emm:60,lait:50,carotte:300,citron:.5,colza:2},s:['Épluche les pommes de terre, coupe-les en dés de 1 cm. Émince l\'oignon.','Chauffe la moitié de l\'huile dans une grande poêle à feu moyen. Fais cuire pommes de terre et oignon 15 min à couvert, en remuant de temps en temps, jusqu\'à ce qu\'une lame entre facilement.','Pendant ce temps, râpe les carottes, mélange avec le jus de citron et le reste d\'huile.','Bats les œufs avec le lait et l\'emmental. Verse sur les pommes de terre.','Cuis 8 min à feu doux et à couvert, puis retourne avec une assiette et cuis 2 min. Il ne doit plus rester d\'œuf coulant.'],k:'Une petite part bien prise, coupée en carrés. Carottes râpées très fin.'},
+soupe:{n:'Soupe poireaux-carottes, tartines gratinées au fromage',p:20,c:30,i:{poireau:400,carotte:300,pdt:500,oignon:1,creme:.5,pain:200,comte:125,olive:1},s:['Fends les poireaux, lave-les, coupe-les en rondelles. Épluche et coupe carottes, pommes de terre et oignon en morceaux de 2 cm.','Chauffe l\'huile dans un faitout, fais revenir poireaux et oignon 5 min à feu moyen.','Ajoute carottes et pommes de terre, couvre d\'eau à hauteur. Porte à ébullition puis cuis 20 min à petits bouillons.','Mixe avec la crème. Ajuste l\'épaisseur avec un peu d\'eau.','Pose le fromage en lamelles sur le pain, passe 5 min sous le gril du four à 220 °C, en surveillant.'],k:'Soupe plutôt épaisse, tiède. Tartine en mouillettes, sans croûte dure.'},
+roti:{n:'Poulet rôti, pommes de terre et carottes au four',p:20,c:75,i:{poulet:1,pdt:900,carotte:500,oignon:1,ail:3,citron:.5,olive:2,herbes:1},s:['Préchauffe le four à 200 °C. Épluche les légumes, coupe-les en gros morceaux de 3 à 4 cm.','Mets les légumes et l\'ail en chemise dans un grand plat avec la moitié de l\'huile.','Pose le poulet dessus. Frotte-le avec le reste d\'huile et les herbes, glisse le demi-citron à l\'intérieur. Lave-toi les mains.','Enfourne 1 h 15. À mi-cuisson, arrose le poulet et remue les légumes.','Pique la cuisse au plus épais : le jus doit être clair, sans rose. Sinon, prolonge de 10 min. Laisse reposer 10 min.','Garde environ la moitié de la viande, sans les os, au frigo : elle sert au riz sauté du soir.'],k:'30 g de blanc effiloché, sans peau ni os. Légumes écrasés à la fourchette.',r:'Le coût affiché comprend tout le poulet, qui sert aussi aux deux repas de riz sauté.'},
+rizp:{n:'Riz sauté au poulet et petits légumes',p:15,c:20,i:{riz:200,pp:250,carotte:100,oeuf:2,oignon:.5,ail:1,colza:1,papri:.5},s:['Cuis le riz dans l\'eau bouillante le temps du paquet (environ 10 min), égoutte.','Coupe carotte et oignon en petits dés, hache l\'ail.','Chauffe l\'huile dans une grande poêle, fais revenir carotte et oignon 6 min. Ajoute les petits pois surgelés et l\'ail, cuis 5 min.','Pousse les légumes sur le côté, casse les œufs dans la poêle et brouille-les jusqu\'à ce qu\'ils soient bien pris.','Ajoute le reste de poulet rôti effiloché, le paprika et le riz. Mélange 3 à 4 min à feu vif : tout doit être brûlant.'],k:'Écrase les petits pois. Vérifie qu\'il n\'y a aucun petit os.',r:'Pas de poulet rôti cette semaine ? Compte 2 œufs de plus par repas.'},
+chili:{n:'Chili doux bœuf-haricots rouges et riz',p:15,c:35,i:{boeuf:175,hr:1,tom:1,conc:20,oignon:.5,ail:1,cumin:.5,papri:.5,riz:180,colza:1},s:['Émince l\'oignon, hache l\'ail. Rince et égoutte les haricots.','Chauffe l\'huile dans une sauteuse, fais fondre l\'oignon 4 min. Ajoute le bœuf, émiette-le et cuis 6 à 8 min, jusqu\'à ce qu\'il n\'y ait plus de rose.','Ajoute ail, cumin et paprika, remue 1 min.','Verse tomates, concentré et haricots. Laisse mijoter 20 min à feu doux, à demi couvert.','Pendant ce temps, cuis le riz le temps du paquet.'],k:'Pas de piment dans le plat : ajoute-le dans vos assiettes. Écrase les haricots.'},
+sardi:{n:'Pâtes aux sardines, tomate et citron',p:10,c:20,i:{pates:250,sard:1.5,tom:1,oignon:.5,ail:1,citron:.5,herbes:.5},s:['Émince l\'oignon, hache l\'ail. Mets une grande casserole d\'eau à bouillir.','Fais revenir l\'oignon 4 min dans 1 cuillère d\'huile prise dans la boîte de sardines. Ajoute l\'ail 1 min.','Ajoute tomates et herbes, laisse réduire 10 min à feu moyen.','Cuis les pâtes le temps du paquet. Garde un verre d\'eau de cuisson.','Égoutte les sardines, écrase-les à la fourchette, ajoute-les à la sauce 2 min avec le jus de citron. Mélange aux pâtes, détends avec l\'eau de cuisson.'],k:'Écrase bien les sardines et retire l\'arête centrale. Elles sont déjà salées.'},
+dahl:{n:'Dahl de lentilles corail au coco et riz',p:15,c:25,i:{corail:200,carotte:200,tom:.5,coco:.5,epi:100,oignon:.5,ail:1,curry:1,riz:150,colza:1},s:['Émince l\'oignon, hache l\'ail, coupe les carottes en petits dés. Rince les lentilles.','Chauffe l\'huile dans un faitout. Fais revenir oignon et carottes 5 min, puis ail et curry 1 min.','Ajoute lentilles, tomates, lait de coco et environ 2 fois le volume des lentilles en eau. Cuis 15 min à petits bouillons en remuant.','Ajoute les épinards surgelés, cuis encore 5 min. Rallonge d\'eau si c\'est trop épais.','Cuis le riz à part le temps du paquet.'],k:'Texture idéale telle quelle. Prends un curry doux.'},
+gratin:{n:'Gratin de pâtes, jambon et brocoli',p:20,c:35,i:{pates:200,brocoli:400,jambon:2,lait:250,farine:20,beurre:20,emm:75},s:['Préchauffe le four à 200 °C. Cuis les pâtes 2 min de moins que le paquet. Ajoute le brocoli surgelé dans la même eau pour les 5 dernières minutes. Égoutte.','Fais fondre le beurre à feu moyen, ajoute la farine, remue 1 min.','Verse le lait petit à petit en fouettant, jusqu\'à ce que la sauce épaississe (environ 5 min).','Coupe le jambon en lanières. Mélange pâtes, brocoli, jambon, sauce et la moitié de l\'emmental dans un plat.','Couvre du reste d\'emmental, enfourne 20 min.'],k:'Une demi-tranche de jambon, coupée fin.'},
+colin:{n:'Colin au four, pommes vapeur et épinards à la crème',p:15,c:25,i:{colin:300,pdt:800,epi:400,creme:.5,citron:.5,beurre:15},s:['Préchauffe le four à 200 °C. Épluche les pommes de terre, coupe-les en quartiers, cuis-les 20 min à la vapeur ou à l\'eau.','Pose le colin encore surgelé dans un plat, avec le citron en rondelles et le beurre en noisettes. Enfourne 20 à 25 min.','Fais chauffer les épinards 10 min à la casserole, laisse l\'eau s\'évaporer, ajoute la crème 2 min.','Le poisson est cuit quand il s\'effeuille et n\'est plus translucide.'],k:'30 g de colin émietté avec les doigts pour repérer les arêtes, écrasé avec la pomme de terre.'},
+croq:{n:'Croque-monsieur au four, carottes râpées',p:15,c:12,i:{mie:8,jambon:4,emm:100,beurre:20,carotte:400,citron:.5,colza:1},s:['Préchauffe le four à 210 °C. Beurre légèrement un côté de chaque tranche de pain.','Côté beurré dehors, garnis de jambon et de la moitié de l\'emmental, referme. Parsème le reste dessus.','Enfourne 10 à 12 min sur une plaque, jusqu\'à ce que ce soit doré.','Pendant ce temps, râpe les carottes, assaisonne avec citron et huile.'],k:'Un demi-croque en mouillettes, tiède. Le jambon est déjà salé.'},
+shak:{n:'Œufs à la tomate et aux pois chiches',p:10,c:25,i:{pc:1,oeuf:5,tom:2,oignon:1,ail:2,cumin:1,papri:.5,olive:2,pain:250},s:['Émince l\'oignon, hache l\'ail. Rince et égoutte les pois chiches.','Chauffe l\'huile dans une grande poêle, fais revenir l\'oignon 5 min, puis ail, cumin et paprika 1 min.','Ajoute tomates et pois chiches, laisse épaissir 10 min.','Creuse 5 puits, casse un œuf dans chacun. Couvre et cuis 8 à 10 min : blancs et jaunes bien pris.','Sers avec le pain grillé.'],k:'Un demi-œuf au jaune dur. Écrase les pois chiches.'},
+porc:{n:'Côtes de porc, purée maison et haricots verts',p:20,c:25,i:{porc:3,pdt:800,lait:150,beurre:20,hv:500,mout:1,colza:1},s:['Épluche les pommes de terre, coupe-les en morceaux, cuis-les 20 min à l\'eau.','Cuis les haricots verts surgelés 8 à 10 min dans l\'eau bouillante.','Chauffe l\'huile dans une poêle à feu moyen. Cuis les côtes 5 à 6 min par face : plus de rose au centre.','Écrase les pommes de terre avec le lait chaud et le beurre.','Hors du feu, délaye la moutarde avec 3 cuillères d\'eau dans la poêle pour faire une petite sauce.'],k:'30 g de porc haché très fin, sans os, mélangé à la purée. Sans sauce.'},
+curp:{n:'Curry de pois chiches, épinards et riz',p:10,c:25,i:{pc:1,epi:250,tom:.5,coco:.5,oignon:.5,ail:1,curry:1,riz:180,colza:1},s:['Émince l\'oignon, hache l\'ail. Rince les pois chiches.','Chauffe l\'huile, fais revenir l\'oignon 5 min, puis ail et curry 1 min.','Ajoute tomates, lait de coco et pois chiches. Mijote 10 min.','Ajoute les épinards surgelés, cuis 8 min en remuant.','Cuis le riz le temps du paquet.'],k:'Écrase les pois chiches à la fourchette.'},
+bolo:{n:'Pâtes bolognaise bœuf et lentilles corail',p:15,c:35,i:{boeuf:175,corail:75,tom:1,conc:20,carotte:150,oignon:.5,ail:1,herbes:.5,pates:250,olive:1,emm:25},s:['Coupe oignon et carottes en tout petits dés (ou râpe-les), hache l\'ail.','Chauffe l\'huile, fais revenir oignon et carottes 6 min. Ajoute le bœuf et cuis 6 à 8 min, jusqu\'à ce qu\'il n\'y ait plus de rose.','Ajoute ail, herbes, lentilles rincées, tomates, concentré et une boîte de tomates remplie d\'eau.','Mijote 20 min à feu doux en remuant. Ajoute de l\'eau si ça attache.','Cuis les pâtes le temps du paquet. Sers avec l\'emmental.'],k:'Coupe les pâtes. La sauce passe telle quelle.'},
+parm:{n:'Parmentier de colin aux poireaux',p:25,c:45,i:{colin:250,pdt:800,poireau:300,lait:150,beurre:20,emm:40,creme:.5},s:['Préchauffe le four à 200 °C. Épluche les pommes de terre, coupe-les, cuis-les 20 min à l\'eau.','Lave et émince les poireaux. Fais-les fondre 10 min avec la moitié du beurre, à couvert.','Ajoute le colin surgelé sur les poireaux, couvre et cuis 10 min. Émiette, retire les arêtes, ajoute la crème.','Écrase les pommes de terre avec le lait et le reste de beurre.','Étale le poisson dans un plat, couvre de purée et d\'emmental. Enfourne 20 min.'],k:'Vérifie les arêtes une seconde fois en émiettant.'},
+rizc:{n:'Riz au poulet façon paella, petits pois et carottes',p:15,c:45,i:{cuisse:2,riz:180,pp:200,carotte:150,oignon:.5,ail:1,papri:1,conc:15,olive:1},s:['Émince oignon et carottes, hache l\'ail.','Chauffe l\'huile dans une grande sauteuse. Dore les cuisses décongelées 5 min par face, réserve.','Dans la même sauteuse, fais revenir oignon et carottes 5 min. Ajoute ail, paprika, concentré et riz, remue 1 min.','Verse 2,5 fois le volume du riz en eau chaude, repose les cuisses dessus. Couvre, cuis 25 min à feu doux sans remuer.','Ajoute les petits pois, cuis encore 5 min. Le jus des cuisses doit être clair et la chair se détacher de l\'os.'],k:'30 g de poulet effiloché, sans os ni peau. Petits pois écrasés.'},
+sala:{n:'Salade tiède lentilles, pommes de terre et maquereau',p:15,c:30,i:{verte:180,pdt:400,carotte:150,maq:1,oeuf:2,oignon:.25,mout:1,vin:1,colza:2},s:['Rince les lentilles. Coupe les carottes en petits dés. Mets-les dans 3 fois leur volume d\'eau froide, cuis 25 min.','Dans une autre casserole, cuis les pommes de terre en dés 12 à 15 min.','Fais durcir les œufs 10 min dans l\'eau bouillante, écale-les.','Mélange moutarde, vinaigre et huile. Émince l\'oignon très fin.','Égoutte, mélange le tout avec le maquereau émietté. Se mange tiède ou froid.'],k:'Un quart d\'œuf dur et un peu de maquereau, sans oignon cru.'},
+ques:{n:'Quesadillas haricots-fromage et brocoli',p:15,c:20,i:{torti:6,hr:1,emm:120,conc:20,cumin:.5,oignon:.5,brocoli:400,colza:1},s:['Cuis le brocoli surgelé 6 à 8 min à l\'eau bouillante.','Fais revenir l\'oignon émincé 4 min dans l\'huile. Ajoute haricots rincés, concentré et cumin, écrase à la fourchette, chauffe 3 min.','Étale sur une moitié de chaque tortilla, ajoute l\'emmental, replie.','Dore à la poêle sèche 2 à 3 min par face.'],k:'Une demi-quesadilla en bandes, tiède.'}};
+for(const r of Object.values(R)){r.i.sel=2;r.i.poivre=2}
+const DAY=['Samedi','Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi'];
+const PA=['omel','soupe','roti','rizp','rizp','chili','chili','sardi','sardi','dahl','dahl','gratin','gratin','colin'],PB=['croq','shak','porc','curp','curp','bolo','bolo','parm','parm','rizc','rizc','sala','sala','ques'];
+// État : un petit document par article / réglage
+let S={};const KEY='courses-famille-1';
+try{S=JSON.parse(magasin.getItem(KEY))||{}}catch(e){}
+let W=0,tab='menus',ed=false,mult={};
+try{W=+magasin.getItem(KEY+'-w')||0}catch(e){}
+const it=id=>S['i-'+id]||{},cfg=()=>({budget:200,pdj:true,...S.cfg}),plan=w=>(S['plan'+w]||{}).m||(w%2?PB:PA);
+const garder=()=>magasin.setItem(KEY,JSON.stringify(S)),put=(id,o)=>{S[id]=o;garder()};
+const setI=(id,o)=>put('i-'+id,{...it(id),...o});
+const price=id=>it(id).p??A[id][5],opt=id=>A[id][6]||{};
+function need(w){const n={};for(const r of plan(w))if(R[r])for(const[k,q]of Object.entries(R[r].i))n[k]=(n[k]||0)+q;
+ if(cfg().pdj)for(const[k,q]of Object.entries(PDJ))n[k]=(n[k]||0)+q;return n}
+function month(){const stock={},out=[];for(let w=0;w<4;w++){const n=need(w),L=[];for(const id of Object.keys(A)){if(!n[id])continue;const o=opt(id),t=it(id),pk=A[id][3],home=o.s?!!t.hs:!!t['h'+w];const st=stock[id]||0;let auto=home?0:Math.max(0,Math.ceil((n[id]-st)/pk-1e-6));const q=home?0:(t['q'+w]??auto);stock[id]=o.nk||home?0:Math.max(0,st+q*pk-n[id]);if(!auto&&!q&&!home)continue;L.push({id,need:n[id],q,auto,home,tot:q*price(id)})}
+ const X=Object.entries(S).filter(([k,x])=>k.startsWith('x-')&&x&&!x.del&&(x.w==='all'||x.w===w)).map(([k,x])=>({k,x,tot:(+x.p||0)*(x.q||1)}));
+ out.push({L,X,tot:L.concat(X).reduce((a,b)=>a+b.tot,0)})}return out}
+function batches(w){const p=plan(w),B=[];p.forEach((r,i)=>{const b=B.findLast(b=>b.r===r&&i-b.at<=2);if(b){b.n++;b.s.push(i)}else B.push({r,at:i,n:1,s:[i]})});return B}
+const qty=(id,q)=>{const u=A[id][2];if(u==='g')return q>=1000?nf(q/1000)+' kg':nf(q)+' g';if(u==='ml')return q>=1000?nf(q/1000)+' L':nf(q)+' ml';const pl=q>=2&&!u.startsWith('c.')?'s':'';return nf(q)+' '+u+pl};
+const cost=r=>Object.entries(R[r].i).reduce((a,[k,q])=>a+price(k)*q/A[k][3],0);
+function head(){const M=month(),c=cfg(),t=M[W].tot,b=+c.budget||0,d=b-t;$('totl').textContent='Total semaine '+(W+1);$('tot').textContent=eur(t);$('bar').classList.toggle('ko',d<0);$('bar').classList.toggle('near',d>=0&&d<b*.1);$('bar').parentElement.classList.toggle('ko',d<0);$('bar').firstChild.style.width=(b?Math.min(100,t/b*100):100)+'%';$('reste').textContent=d>=0?'Il reste '+eur(d)+' sur '+eur(b):'Dépassement de '+eur(-d)+' sur '+eur(b);$('budl').textContent='Budget de '+eur(b)+' par semaine, soit '+eur(b*4)+' pour 4 semaines';return M}
+function rWeeks(){$('weeks').innerHTML=[0,1,2,3].map(i=>`<button data-w="${i}" aria-pressed="${i===W}" aria-label="Semaine ${i+1}">S${i+1}</button>`).join('')}
+function rMenu(){const p=plan(W),B=batches(W),ck={};B.forEach(b=>ck[b.at]=b);$('mt').textContent='Semaine '+(W+1)+' : '+B.length+' plats cuisinés pour 14 repas';$('ms').textContent='Environ '+B.reduce((a,b)=>a+R[b.r].p,0)+' min de préparation sur la semaine, hors cuisson.';
+$('edit').textContent=ed?'Terminer':'Changer des repas';$('edit').setAttribute('aria-pressed',ed);
+const O=Object.keys(R).sort((a,b)=>cost(a)-cost(b));
+const cell=i=>ed?`<select data-slot="${i}" id="s${i}" aria-label="${DAY[i>>1]} ${i%2?'soir':'midi'}">${O.map(r=>`<option value="${r}"${r===p[i]?' selected':''}>${esc(R[r].n)} (${eur(cost(r))})</option>`).join('')}</select>`:`<button class="meal ${ck[i]?'cook':''}" data-r="${p[i]}"><b>${esc(R[p[i]].n)}</b><span class="m">${ck[i]?'Prép. '+R[p[i]].p+' min, cuisson '+R[p[i]].c+' min'+(ck[i].n>1?'. Prévoir '+ck[i].n+' repas':''):'À réchauffer'}</span></button>`;
+$('grid').innerHTML=DAY.map((d,j)=>`<div class="day"><b>${d}</b>${cell(j*2)}${cell(j*2+1)}</div>`).join('')+(ed?'<p style="margin-top:14px"><button id="defm">Revenir au menu proposé</button></p>':'')}
+function recIn(r){const x=R[r],b=batches(W).find(b=>b.r===r),m=mult[r]||(b?Math.min(b.n,3):1);return`<div class="in"><div><div class="row" role="group" aria-label="Nombre de repas">${[1,2,3].map(n=>`<button data-m="${n}" data-mr="${r}" aria-pressed="${n===m}">${n} repas</button>`).join('')}</div><ul>${Object.entries(x.i).map(([k,q])=>`<li><span>${esc(A[k][0])}</span><b>${k==='sel'||k==='poivre'?'à votre goût':qty(k,q*m)}</b></li>`).join('')}</ul></div><div><ol>${x.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="note"><b>Pour l'enfant :</b> ${esc(x.k)} Sers-le avant de saler.</p>${x.r?`<p class="m" style="margin-top:8px">${esc(x.r)}</p>`:''}</div></div>`}
+function rRec(op){const was=op?[op]:[...document.querySelectorAll('.rec[open]')].map(e=>e.dataset.k),wk=new Set(plan(W));const K=Object.keys(R).sort((a,b)=>wk.has(b)-wk.has(a)||(wk.has(a)?plan(W).indexOf(a)-plan(W).indexOf(b):0));$('recs').innerHTML=K.map(r=>`<details class="rec" data-k="${r}" id="r-${r}"${was.includes(r)?' open':''}><summary><h3>${esc(R[r].n)}</h3><b>${eur(cost(r))}</b><span class="m">Préparation ${R[r].p} min, cuisson ${R[r].c} min${wk.has(r)?', au menu cette semaine':''}</span><span class="m">par repas</span></summary>${recIn(r)}</details>`).join('')}
+const done=l=>!!(l.home||(l.id?it(l.id):l.x)['c'+W]);
+function rList(M){const{L,X}=M[W],mine=Object.keys(A).filter(i=>it(i).p!=null).length;$('ct').textContent='Courses de la semaine '+(W+1);$('cs').textContent=L.filter(l=>!done(l)).length+X.filter(x=>!done(x)).length+' articles restent à prendre. '+mine+' prix saisis sur '+Object.keys(A).length+'.'+(W?' Les paquets déjà entamés les semaines précédentes sont déduits.':'');
+const row=({id,need,q,home})=>{const t=it(id);return`<div class="it ${t['c'+W]?'ok':''} ${home?'home':''}" data-id="${id}"><input type="checkbox" id="c-${id}" ${t['c'+W]?'checked':''} aria-label="${esc(A[id][0])} dans le caddie"><div class="nmw"><b class="nm">${esc(A[id][0])}</b> <span class="m">${esc(A[id][4])}${id==='sel'||id==='poivre'?'':', besoin '+qty(id,need)}</span><br><button class="hv" aria-pressed="${home}">J'ai déjà</button></div><div class="st"><button data-d="-1" aria-label="Moins">−</button><b class="q">${q}</b><button data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" id="p-${id}" class="pr ${t.p==null?'est':''}" value="${price(id).toFixed(2)}" aria-label="Prix en euros, ${esc(A[id][0])}"><span class="lt"></span></div>`},xrow=({k,x})=>`<div class="it ${x['c'+W]?'ok':''}" data-x="${esc(k)}"><input type="checkbox" ${x['c'+W]?'checked':''} aria-label="Dans le caddie"><div class="nmw"><b class="nm">${esc(x.n)}</b> <span class="m">${x.w==='all'?'chaque semaine':'cette semaine'}</span><br><button class="hv del">Supprimer</button></div><div class="st"><button data-d="-1" aria-label="Moins">−</button><b class="q">${+x.q||1}</b><button data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" class="pr" value="${(+x.p||0).toFixed(2)}" aria-label="Prix en euros"><span class="lt"></span></div>`,todo=L.filter(l=>!done(l)),xt=X.filter(x=>!done(x)),fin=L.filter(done),xf=X.filter(done),sec=(t,k,h)=>`<h3 class="ray"><span>${t}</span><span data-ray="${k}"></span></h3>`+h;
+let h=RAY.map((r,ri)=>{const l=todo.filter(x=>A[x.id][1]===ri);return l.length?sec(r,ri,l.map(row).join('')):''}).join('');if(xt.length)h+=sec('Mes ajouts','x',xt.map(xrow).join(''));if(!h)h='<p class="note">Tout est pris pour cette semaine.</p>';if(fin.length+xf.length)h+=sec('Déjà pris ou à la maison ('+(fin.length+xf.length)+')','d',fin.map(row).join('')+xf.map(xrow).join(''));
+$('list').innerHTML=h;tots(M)}
+function tots(M){const s={};for(const l of M[W].L){const e=document.querySelector(`.it[data-id="${l.id}"] .lt`);if(e)e.textContent=l.home?'–':eur(l.tot);const r=done(l)?'d':A[l.id][1];s[r]=(s[r]||0)+l.tot}for(const x of M[W].X){const e=document.querySelector(`.it[data-x="${CSS.escape(x.k)}"] .lt`);if(e)e.textContent=eur(x.tot);const r=done(x)?'d':'x';s[r]=(s[r]||0)+x.tot}document.querySelectorAll('[data-ray]').forEach(e=>e.textContent=eur(s[e.dataset.ray]||0))}
+function rBud(M){const b=+cfg().budget||0,t=M.reduce((a,m)=>a+m.tot,0),mx=Math.max(b,...M.map(m=>m.tot),1);$('bt').textContent='4 semaines : '+eur(t)+' sur '+eur(b*4);$('bs').textContent=(b*4-t>=0?'Marge de '+eur(b*4-t):'Dépassement de '+eur(t-b*4))+'. La semaine 1 comprend le fond de placard, acheté une seule fois.';
+$('bars').innerHTML=M.map((m,i)=>`<div class="mw"><span>Semaine ${i+1}</span><div><i class="${m.tot>b?'ko':''}" style="width:${m.tot/mx*100}%"></i></div><b>${eur(m.tot)}</b></div>`).join('');
+$('top5').innerHTML=[...M[W].L.map(l=>[A[l.id][0],l.tot]),...M[W].X.map(x=>[x.x.n,x.tot])].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>`<div class="ln"><span>${esc(n)}</span><b>${eur(v)}</b></div>`).join('');
+$('cost').innerHTML=Object.keys(R).sort((a,b)=>cost(a)-cost(b)).map(r=>`<div class="ln"><span>${esc(R[r].n)}</span><b>${eur(cost(r))}</b></div>`).join('')}
+function all(op){rWeeks();const M=head();if(tab==='menus')rMenu();if(tab==='recettes')rRec(op);if(tab==='courses')rList(M);if(tab==='budget-mois')rBud(M)}
+const T=['menus','recettes','courses','budget-mois','reperes'];
+function route(){const h=location.hash.slice(1);tab=T.includes(h)?h:'menus';T.forEach(t=>$('v-'+t).hidden=t!==tab);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));all()}
+addEventListener('hashchange',route);
+$('weeks').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;W=+b.dataset.w;mult={};try{magasin.setItem(KEY+'-w',W)}catch(e){}all();document.querySelector(`[data-w="${W}"]`).focus()};
+
+$('edit').onclick=()=>{ed=!ed;rMenu()};
+$('grid').onclick=e=>{const b=e.target.closest('[data-r]');if(b){const r=b.dataset.r;location.hash='recettes';route();rRec(r);$('r-'+r).scrollIntoView();return}if(e.target.id==='defm'){put('plan'+W,{m:W%2?PB:PA});all()}};
+$('grid').onchange=e=>{const i=e.target.dataset.slot;if(i==null)return;const m=[...plan(W)];m[i]=e.target.value;put('plan'+W,{m});all();$('s'+i).focus()};
+$('recs').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const r=b.dataset.mr;mult[r]=+b.dataset.m;$('r-'+r).querySelector('.in').outerHTML=recIn(r);$('r-'+r).querySelector(`[data-m="${mult[r]}"]`).focus()};
+const line=e=>{const l=e.target.closest('.it');return l&&{l,id:l.dataset.id,x:l.dataset.x}};
+// garde la position de lecture : le focus passe à la ligne suivante, sans défilement
+function moved(l){const n=[...document.querySelectorAll('.it')],y=scrollY,x=n[n.indexOf(l)+1],q=x&&(x.dataset.id?`.it[data-id="${x.dataset.id}"]`:`.it[data-x="${CSS.escape(x.dataset.x)}"]`);all();if(q)document.querySelector(q+' input')?.focus({preventScroll:true});scrollTo(0,y)}
+$('list').oninput=e=>{if(!e.target.matches('.pr'))return;const{id,x}=line(e),v=parseFloat(e.target.value);if(id){const o={...it(id)};if(v>=0)o.p=v;else delete o.p;put('i-'+id,o);e.target.classList.toggle('est',!(v>=0))}else put(x,{...S[x],p:v>=0?v:0});tots(head())};
+$('list').addEventListener('focusin',e=>{if(e.target.matches('.pr'))e.target.select()});
+$('list').addEventListener('change',e=>{const L=line(e);if(!L)return;if(e.target.type==='checkbox'){L.id?setI(L.id,{['c'+W]:e.target.checked}):put(L.x,{...S[L.x],['c'+W]:e.target.checked});moved(L.l)}else if(L.id&&e.target.value==='')e.target.value=price(L.id).toFixed(2)});
+$('list').onclick=e=>{const L=line(e),b=e.target.closest('button');if(!L||!b)return;if(b.dataset.d){const q=Math.max(L.id?0:1,+L.l.querySelector('.q').textContent+ +b.dataset.d);if(L.id){if(it(L.id)[opt(L.id).s?'hs':'h'+W])return;setI(L.id,{['q'+W]:q})}else put(L.x,{...S[L.x],q});L.l.querySelector('.q').textContent=q;tots(head());return}
+if(b.matches('.del')){put(L.x,{...S[L.x],del:true});all();return}const k=opt(L.id).s?'hs':'h'+W;setI(L.id,{[k]:!it(L.id)[k]});moved(L.l)};
+
+$('uncheck').onclick=()=>{for(const k in S)if(/^[ix]-/.test(k)&&S[k]['c'+W])put(k,{...S[k],['c'+W]:false});all()};
+$('copy').onclick=async()=>{const M=month()[W],t=RAY.map((r,i)=>{const l=M.L.filter(x=>A[x.id][1]===i&&x.q);return l.length?r+'\n'+l.map(x=>'- '+x.q+' × '+A[x.id][0]+' ('+A[x.id][4]+')').join('\n'):''}).concat(M.X.length?'Mes ajouts\n'+M.X.map(x=>'- '+(x.x.q||1)+' × '+x.x.n).join('\n'):'').filter(Boolean).join('\n\n');let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){ok=false}$('copy').textContent=ok?'Liste copiée':'Copie refusée';setTimeout(()=>$('copy').textContent='Copier la liste',2000)};
+$('addf').onsubmit=e=>{e.preventDefault();const n=$('xn').value.trim(),p=parseFloat($('xp').value);if(!n||!(p>=0))return;put('x-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),{n,p,q:1,w:$('xw').value==='all'?'all':W});e.target.reset();all()};
+
+window.interne={route,A,R,RAY,DAY,put,setI,it,plan,cfg,month,all,vider(){S={};garder()},get S(){return S},get W(){return W},set W(v){W=v}};route();
+}</script><script>
+/* Ce que Jarvis sait faire dans Courses et menus. */
+{
+  const I = window.interne, fait = (l, w) => l.home || !!(l.id ? I.it(l.id) : l.x)["c" + w], mesPrix = () => Object.keys(I.A).filter(id => I.it(id).p != null);
+  pont.offrir({
+    cocher(id, oui, w = I.W) { if (!id.startsWith("x-") && !I.A[id.slice(2)]) throw new Error("Article introuvable."); I.put(id, { ...I.S[id], ["c" + w]: oui }); I.all(); return id.startsWith("x-") ? I.S[id].n : I.A[id.slice(2)][0] },
+    ajouter(nom, nombre = 1, prix = 0) { I.put("x-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { n: nom, p: prix, q: Math.max(1, Math.round(nombre) || 1), w: I.W }); I.all(); return nom },
+    repas(jour, soir, plat, w = I.W) { if (!I.R[plat]) throw new Error("Plat introuvable."); const m = [...I.plan(w)]; m[jour * 2 + (soir ? 1 : 0)] = plat; I.put("plan" + w, { m }); I.all(); return I.R[plat].n },
+    regler(nom, v) { if (nom === "courses_budget" && !(+v >= 0)) throw new Error("Écris un montant en euros."); v = nom === "courses_budget" ? +v : !!v; I.put("cfg", { ...I.S.cfg, [nom === "courses_budget" ? "budget" : "pdj"]: v }); I.all(); return v },
+    effacerPrix() { const L = mesPrix(); for (const id of L) { const o = { ...I.it(id) }; delete o.p; I.put("i-" + id, o) } I.all(); return L.length },
+    effacer() { I.vider(); I.route() }
+  }, {
+    aller(e) { if (location.hash.slice(1) === e) I.route(); else location.hash = e },
+    semaine(n) { I.W = n; magasin.setItem("courses-famille-1-w", n); I.all() },
+    /* La même synthèse que l'appli affiche, avec de quoi agir. */
+    etat() {
+      return { semaine: I.W + 1, budget: +I.cfg().budget || 0, semaines: I.month().map((m, w) => { const p = I.plan(w), n = i => I.R[p[i]]?.n || "", T = [...m.L, ...m.X];
+        return { total: Math.round(m.tot * 100) / 100, pris: T.filter(l => fait(l, w)).length, menus: I.DAY.map((d, j) => ({ jour: d, midi: n(j * 2), soir: n(j * 2 + 1) })),
+          a_prendre: T.filter(l => !fait(l, w)).map(l => l.id ? { id: "i-" + l.id, nom: I.A[l.id][0], nombre: l.q, detail: I.A[l.id][4], rayon: I.RAY[I.A[l.id][1]] } : { id: l.k, nom: l.x.n, nombre: +l.x.q || 1, detail: "", rayon: "Mes ajouts" }) } }) };
+    },
+    plats: () => Object.entries(I.R).map(([id, r]) => ({ id, nom: r.n })),
+    reglages: () => ({ valeurs: { courses_budget: +I.cfg().budget || 0, courses_petits_dejeuners: !!I.cfg().pdj }, prix: mesPrix().length })
+  });
+}
+</script></body></html>
