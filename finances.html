@@ -116,7 +116,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;fl
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Boutons */
-.b,.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--ligne);background:var(--fond);color:var(--texte);font-weight:600;font-size:16px;line-height:1.3;text-decoration:none}
+.b,.btn{max-width:100%;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--ligne);background:var(--fond);color:var(--texte);font-weight:600;font-size:16px;line-height:1.3;text-decoration:none}
 .b.sm,.btn.sm{min-height:40px;padding:6px 13px;font-size:15px}
 .b.p,.btn:not(.ghost,.danger){background:var(--or);border-color:var(--or);color:var(--encre)}.b.danger,.btn.danger{color:var(--ko)}
 @media(hover:hover){:is(.b,.btn):hover:not(:disabled){border-color:var(--or)}:is(.b.p,.btn:not(.ghost,.danger)):hover:not(:disabled){background:var(--or2)}:is(.b,.btn).danger:hover:not(:disabled){border-color:var(--ko)}}
@@ -206,8 +206,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .jsum{display:none;flex-wrap:wrap;gap:4px 16px;align-items:baseline;background:var(--fond);border-radius:10px;padding:12px 14px;margin-bottom:12px}.jl{font-weight:600}
 .txrow{cursor:pointer}@media(hover:hover){.txrow:hover td{background:color-mix(in srgb,var(--or) 6%,transparent)}}th,td.amount,.mcol{white-space:nowrap}.split-badge{margin-left:6px;padding:1px 8px}.mcol .sm,.m-only{display:none}:is(td,th).droite{text-align:right}td input,td select{min-height:40px;padding-block:6px}.actes{white-space:nowrap}
 /* Mensuel, prévisions */
-.barchart{position:relative;display:flex;align-items:flex-end;gap:10px;height:180px;padding:22px 0 26px}.barchart .b{position:relative;flex:1;min-width:14px;max-width:70px;background:var(--or);border-radius:5px 5px 0 0}.barchart.dense{gap:3px}.barchart.dense .b{min-width:4px}.barchart .b :is(span,em){position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-style:normal;white-space:nowrap}.barchart .b span{bottom:-23px;color:var(--mut)}.barchart .b em{top:-21px;font-weight:600}.barchart.dense .b em{font-size:11px}.barchart.xdense .b em{display:none}.goal-line{position:absolute;inset-inline:0;border-top:2px dashed var(--texte);opacity:.5}
-.chart-svg{width:100%;height:auto;display:block}.chart-svg text{font:500 13px var(--corps)}
+.barchart{position:relative;display:flex;align-items:flex-end;gap:10px;height:180px;padding:22px 0 26px}.barre{position:relative;flex:1 1 0;min-width:0;max-width:70px;background:var(--or);border-radius:5px 5px 0 0}.barre.moins{background:var(--ko)}.barchart.dense{gap:3px}.barre :is(span,em){position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-style:normal;white-space:nowrap}.barre span{bottom:-23px;color:var(--mut)}.barre em{top:-21px;z-index:1;font-weight:600;text-shadow:0 0 2px var(--carte),0 0 3px var(--carte),0 0 4px var(--carte)}.goal-line{position:absolute;inset-inline:0;border-top:2px dashed var(--texte);opacity:.5}@media(max-width:700px){.barchart{gap:6px}}
+.chart-svg{width:100%;height:auto;display:block}.chart-svg text{font:500 13px var(--corps);paint-order:stroke;stroke:var(--carte);stroke-width:4px;stroke-linejoin:round}
 .fc-group{background:var(--carte);border-radius:14px;padding:16px}.fc-group+.fc-group{margin-top:14px}.fc-group summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px}.fc-group summary::-webkit-details-marker{display:none}.fc-group summary::after{content:"›";color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}.fc-group[open] summary::after{transform:rotate(90deg)}
 .fc-gname{font:600 20px/1.2 var(--titre)}.fc-gbudget{margin-left:auto;text-align:right}.fc-gbudget b{font:600 20px/1.2 var(--titre)}.fc-body{margin-top:12px}.fc-body th{white-space:normal;line-height:1.3;vertical-align:bottom}.fc-body :is(th,td){padding-inline:6px}.fc-bar{margin-top:6px}
 .ovrow{cursor:pointer}.ovtop{display:flex;align-items:center;gap:9px}.ovtop b{flex:1;font-weight:600}.ovdot{width:10px;height:10px;border-radius:50%}.ovdiff{font-family:var(--titre);font-weight:600;color:var(--ko);white-space:nowrap}.ovbar{margin:8px 0 6px;background:var(--ko)}.ovsub{font-size:14px;color:var(--mut)}
@@ -218,7 +218,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Fenêtres */
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fgrid .full{grid-column:1/-1}@media(max-width:360px){.fgrid{grid-template-columns:1fr}}.split-toggle{flex-direction:row;gap:11px;align-items:start;padding:11px 13px;border-radius:10px;background:var(--fond);font-weight:400;line-height:1.4;cursor:pointer}.split-toggle b{color:var(--texte)}.liste{margin-top:8px}.sp{margin-left:auto}
 body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
-@media(max-width:600px){.mcol .lg,#screen-journal :is(.col-cat,.col-grp,.col-act){display:none}.mcol .sm{display:inline}#screen-journal .m-only{display:block}#t-tx td:first-child{white-space:nowrap}
+@media(max-width:600px){td.amount .split-badge{display:flex;width:fit-content;margin:4px 0 0}.mcol .lg,#screen-journal :is(.col-cat,.col-grp,.col-act){display:none}.mcol .sm{display:inline}#screen-journal .m-only{display:block}#t-tx td:first-child{white-space:nowrap}
 .sticky1 :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--carte);padding-right:12px}}
 </style></head>
 <body>
@@ -935,7 +935,7 @@ function renderDash(){
 
   $('d-ladder').innerHTML = RANKS.map((r,i)=>{
     const cls = i<ri?'done':(i===ri?'cur':'');
-    const v = target>0 ? Math.round(rankThreshold(r,target)).toLocaleString('fr-FR')+'€' : r.pct+' %';
+    const v = target>0 ? Math.round(rankThreshold(r,target)).toLocaleString('fr-FR')+'\u00a0€' : r.pct+' %';
     return '<div class="lstep '+cls+'" style="--c:'+r.c+'"><div class="rl">'+r.l+'</div><div class="rv">'+v+'</div></div>';
   }).join('');
 
@@ -1207,12 +1207,14 @@ function renderMensuel(){
   const maxv = Math.max(goalEp, ...vdata.map(d=>d.a.epargne), 1);
   const chart = $('h-chart');
   chart.classList.toggle('dense', vdata.length>12);
-  chart.classList.toggle('xdense', vdata.length>26);
+  /* une barre sur deux ou trois garde son montant quand la place manque ; le dernier mois l'a toujours */
+  const court = v => !v ? '' : Math.abs(v)>=1000 ? (Math.round(v/100)/10+'k').replace('.',',') : ''+Math.round(v);
+  const place = (Math.min(innerWidth,1200)-64)/vdata.length, pasM = Math.ceil((Math.max(...vdata.map(d=>court(d.a.epargne).length),1)*7.5+4)/place);
   chart.innerHTML = vdata.map((d,i)=>{
     const h = Math.max(2, d.a.epargne/maxv*100);
-    return '<div class="b" style="height:'+h+'%;--bc:var(--or2)" title="'+mlabel(d.m)+' : '+eur(d.a.epargne)+' épargnés">'+
-      '<em>'+(d.a.epargne? (d.a.epargne>=1000?Math.round(d.a.epargne/100)/10+'k':Math.round(d.a.epargne)) : '')+'</em>'+
-      '<span>'+(i%step===0 ? mabr(d.m) : '')+'</span></div>';
+    return '<div class="barre'+(d.a.epargne<0?' moins':'')+'" style="height:'+h+'%" title="'+mlabel(d.m)+' : '+eur(d.a.epargne)+' épargnés">'+
+      '<em>'+((vdata.length-1-i)%pasM===0 ? court(d.a.epargne) : '')+'</em>'+
+      '<span>'+((vdata.length-1-i)%step===0 ? mabr(d.m) : '')+'</span></div>';
   }).join('');
   if(goalEp>0){
     const gl = document.createElement('div');
