@@ -110,6 +110,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0 0 8px}.cho
 .src{display:grid;gap:4px;font-size:14px}.src a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bas{flex:none;padding:6px 12px 12px;display:grid;gap:6px}
 #idees{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:3px}#idees button{flex:none;min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--ligne);background:none;font-size:15px;font-weight:500}#idees button:hover{border-color:var(--or)}
+#aide{margin:0;padding:4px 6px;font-weight:600}#aide small{display:block;color:var(--mut);font-weight:400;font-size:14px}
 #barre{display:flex;gap:4px;align-items:flex-end;background:var(--carte);border:1px solid var(--ligne);border-radius:16px;padding:5px}#barre:focus-within{border-color:var(--or)}
 #q{flex:1;border:0;background:none;resize:none;max-height:160px;padding:10px;outline:0}
 #barre button{flex:none;min-width:44px;min-height:44px;border:0;border-radius:11px;background:none;display:grid;place-items:center;font-weight:600;font-size:15px;padding:0 8px}#barre button:hover{background:var(--ligne)}
@@ -117,7 +118,9 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0 0 8px}.cho
 
 dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border:1px solid var(--ligne);border-radius:18px;background:var(--carte);color:var(--texte);padding:20px;overflow:auto}dialog::backdrop{background:#0b1019cc}
 dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div{gap:14px}#x-texte{white-space:pre-line}
-#avis{position:fixed;inset-inline:12px;bottom:78px;margin-inline:auto;width:fit-content;max-width:520px;background:var(--texte);color:var(--fond);font-weight:600;padding:10px 16px;border-radius:12px;z-index:9;display:flex;align-items:center;gap:14px}#avis button{border:0;background:none;font-weight:700;text-decoration:underline;min-height:32px;padding:0}
+#avis{position:fixed;inset-inline:12px;bottom:calc(78px + env(safe-area-inset-bottom));margin-inline:auto;width:fit-content;max-width:520px;background:var(--texte);color:var(--fond);font-weight:600;padding:10px 16px;border-radius:12px;z-index:9;display:flex;align-items:center;gap:14px}#avis button{border:0;background:none;font-weight:700;text-decoration:underline;min-height:32px;padding:0}
+/* Pendant une conversation, le message passe sous le titre : en bas il cacherait la saisie. */
+@media(max-width:999px){.causant #avis{bottom:auto;top:calc(env(safe-area-inset-top) + 84px)}}
 
 @media(min-width:1000px){
   body{grid-template:minmax(0,1fr)/92px minmax(0,1fr) auto}
@@ -132,7 +135,9 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
 @media(max-width:360px){#rail button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<style>body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}@media(max-width:999px){#rail{padding-bottom:env(safe-area-inset-bottom)}}</style>
+<style>body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}@media(max-width:999px){#rail{padding-bottom:env(safe-area-inset-bottom)}}
+/* Sur l'écran d'accueil, l'iPhone floute les 30 premiers points sous l'heure. */
+@supports(-webkit-touch-callout:none){@media(display-mode:standalone){body{padding-top:calc(env(safe-area-inset-top) + 14px)}}}</style>
 </head><body data-vue="accueil">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-accueil" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></symbol>
@@ -192,7 +197,7 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
 <aside id="v-jarvis" aria-label="Jarvis, l'assistant">
   <div class="jt"><h2>Jarvis</h2><span id="humeur" class="petit" role="status"></span><button type="button" class="lien" id="neuf" hidden>Nouvelle conversation</button><button type="button" class="lien" id="voix" aria-pressed="false" hidden>Voix</button><span id="son" hidden></span><button type="button" class="rond" id="jferme" aria-label="Fermer Jarvis">×</button></div>
   <div id="fil" role="log"></div>
-  <div id="bas"><div id="idees"></div>
+  <div id="bas"><div id="idees"></div><p id="aide" role="status" hidden>Touche le micro du clavier, parle, puis touche la flèche.<small>Pas de micro sur le clavier ? Réglages de l'iPhone, Général, Clavier, Activer Dictée.</small></p>
     <form id="barre"><button type="button" id="web" aria-pressed="false" hidden>Web</button><textarea id="q" rows="1" aria-label="Ta demande" placeholder="Écris à Jarvis"></textarea>
       <button type="button" id="mic" aria-pressed="false" aria-label="Parler" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button id="envoi" aria-label="Envoyer"><svg viewBox="0 0 24 24"><path id="ic" d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
@@ -1178,13 +1183,31 @@ async function lireVoix(t,id,clic){const x=nu(t);if(!x)return;lu=id;
 function taire(){try{tts?.stop()}catch{}try{if(!window.claude)window.speechSynthesis?.cancel()}catch{}if(etat==="parole")humeur("repos")}
 const aVoix=()=>!!(tts||(window.speechSynthesis&&!window.claude));
 const majVoix=()=>{const b=$("#voix");b.hidden=!aVoix()||plat;b.setAttribute("aria-pressed",!!reg().voix);b.textContent=reg().voix?"Voix active":"Voix"};
-const SR=!window.claude&&(window.SpeechRecognition||window.webkitSpeechRecognition)||null;let rec=null,dit="",tFin;
-const entendu=(t,fin)=>{$("#q").value=(dit+" "+t).trim();haut();if(fin)dit=(dit+" "+t).trim();clearTimeout(tFin);if(dit||t)tFin=setTimeout(finir,1600)};
-async function finir(){clearTimeout(tFin);if(etat!=="ecoute")return;try{dict?await dict.stop():rec?.stop()}catch{}const q=$("#q").value.trim();humeur("repos");dit="";if(q){$("#q").value="";haut();demander(q,{voix:true})}}
-function ecouter(){if(occupe)return;if(etat==="ecoute")return finir();taire();dit="";
-  if(dict){const p=dict.start();humeur("ecoute");p?.catch(e=>{humeur("repos");if(e?.code==="not_granted"){dict=null;$("#mic").hidden=true;humeur("repos");avis("Micro refusé. Tu peux toujours écrire.")}else if(e?.code!=="dismissed")avis("Le micro n'a pas démarré. Réessaie.")})}
-  else if(SR){rec=new SR();rec.lang="fr-FR";rec.interimResults=true;rec.continuous=true;rec.onresult=e=>{let i="";for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)entendu(r[0].transcript.trim(),true);else i+=r[0].transcript}if(i)entendu(i.trim())};
-    rec.onerror=e=>{humeur("repos");avis(e.error==="not-allowed"?"Micro refusé par le navigateur.":"Je n'ai rien entendu.")};rec.onend=()=>{if(etat==="ecoute")finir()};try{rec.start();humeur("ecoute")}catch{avis("Le micro n'est pas disponible ici.")}}}
+/* ============ Écouter ============ */
+/* Dans Claude : sa dictée. Ailleurs : la reconnaissance du navigateur, ou le micro du clavier quand l'iPhone la refuse.
+   WebKit ne la fournit pas aux applis de l'écran d'accueil (bugs.webkit.org, 225298) : elle y est présente mais échoue. */
+const SR=!window.claude&&(window.SpeechRecognition||window.webkitSpeechRecognition)||null,iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+let clavier=!window.claude&&iOS&&(!SR||navigator.standalone===true),dictee=false,rec=null,dit="",ouie=false,tFin,tRien;const DELAI={depart:12000,silence:10000,pause:1600}; // depart : le temps d'accepter le micro
+/* dit : ce qui est déjà acquis (dont un texte tapé avant). ouie : quelque chose a été entendu cette fois. */
+const entendu=(t,fin)=>{if(!t)return;ouie=true;$("#q").value=(dit+" "+t).trim();haut();if(fin)dit=(dit+" "+t).trim();clearTimeout(tFin);tFin=setTimeout(finir,DELAI.pause)};
+/* Rend le micro. Ce qui arrive encore de cette écoute est ignoré. */
+function couper(){clearTimeout(tRien);const r=rec;rec=null;if(r){r.onstart=r.onresult=r.onerror=r.onend=null;try{r.abort()}catch{}}}
+async function finir(){clearTimeout(tFin);if(etat!=="ecoute")return;if(dict)try{await dict.stop()}catch{}couper();const q=$("#q").value.trim();humeur("repos");dit="";if(q&&ouie){$("#q").value="";haut();demander(q,{voix:true})}}
+const RATE={"not-allowed":"Micro refusé. Autorise-le pour ce site dans les réglages du navigateur.","audio-capture":"Je n'ai pas accès au micro. Une autre appli l'utilise peut-être.",network:"La reconnaissance vocale n'a pas pu se connecter. Vérifie Internet, puis réessaie."};
+function rate(code){couper();clearTimeout(tFin);humeur("repos");dit="";
+  if(code==="service-not-allowed"||code==="language-not-supported"||code==="muet"){if(iOS)clavier=true;return avis(iOS?"Safari ne peut pas écouter ici. Touche encore le micro : tu dicteras avec le clavier.":"Ce navigateur ne peut pas écouter ici. Tu peux écrire.")}
+  avis(RATE[code]||"Je n'ai rien entendu. Touche le micro, puis parle tout de suite.")}
+function ouvrirMicro(){const r=rec=new SR();let debut=0;const veille=(ms,code)=>{clearTimeout(tRien);tRien=setTimeout(()=>{if(rec===r&&!ouie)rate(code)},ms)};r.lang="fr-FR";r.interimResults=r.continuous=true;
+  r.onstart=()=>{debut=Date.now();veille(DELAI.silence)};
+  r.onresult=e=>{let i="";for(let k=e.resultIndex;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)entendu(x[0].transcript.trim(),true);else i+=x[0].transcript}if(i)entendu(i.trim())};
+  r.onerror=e=>rate(e.error);r.onend=()=>ouie?finir():rate(debut&&Date.now()-debut>800?"":"muet"); // arrêt immédiat : le service est absent
+  try{r.start();humeur("ecoute");veille(DELAI.depart,"muet")}catch{rate("muet")}}
+/* Le clavier ne s'ouvre que dans le geste lui-même : rien d'asynchrone avant focus(). */
+function dicter(){dictee=true;$("#aide").hidden=false;$("#idees").hidden=true;$("#q").focus()}
+function finDictee(){const d=dictee;dictee=false;$("#aide").hidden=true;$("#idees").hidden=false;if(d){$("#q").blur();try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch{}}return d} // l'iPhone ne lit la réponse que si une lecture a commencé dans un geste
+function ecouter(){if(occupe)return;if(etat==="ecoute")return finir();taire();dit=$("#q").value.trim();ouie=false;
+  if(dict){const p=dict.start();humeur("ecoute");p?.catch(e=>{humeur("repos");if(e?.code==="not_granted"){dict=null;$("#mic").hidden=true;avis("Micro refusé. Tu peux toujours écrire.")}else if(e?.code!=="dismissed")avis("Le micro n'a pas démarré. Réessaie.")})}
+  else if(clavier)dicter();else if(SR)ouvrirMicro()}
 </script><script>
 "use strict";
 /* ============ Le cœur : quatre anneaux, un par domaine ============ */
@@ -1234,10 +1257,11 @@ document.addEventListener("change", async e => { if (!("fich" in e.target.datase
 addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", async e => { e.preventDefault(); const F0 = [...(e.dataTransfer?.files || [])]; if (F0.length) reprendreTextes(await Promise.all(F0.map(f => f.text()))) });
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close() }));
 $("#ft-copie").onclick = () => { $("#ft-texte").select(); copier($("#ft-texte").value) };
-$("#barre").addEventListener("submit", e => { e.preventDefault(); if (occupe) { ctl?.abort(); return } const q = $("#q").value; if (!q.trim()) return; $("#q").value = ""; haut(); demander(q) });
+$("#barre").addEventListener("submit", e => { e.preventDefault(); if (occupe) { ctl?.abort(); return } const q = $("#q").value; if (!q.trim()) return; const voix = finDictee(); $("#q").value = ""; haut(); demander(q, { voix }) });
 $("#q").addEventListener("input", haut); $("#q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!occupe) $("#barre").requestSubmit() } });
-$("#mic").onclick = ecouter; $("#jferme").onclick = () => parler(false);
-$("#parler").onclick = () => { parler(true); if (etat === "parole") return taire(); if (dict || SR) ecouter(); else $("#q").focus() };
+$("#mic").onclick = ecouter; $("#q").addEventListener("blur", () => { if (dictee) setTimeout(() => { if (document.activeElement !== $("#q")) finDictee() }, 300) }); // après le clic sur la flèche, s'il y en a un
+ $("#jferme").onclick = () => parler(false);
+$("#parler").onclick = () => { parler(true); if (etat === "parole") return taire(); if (dict || SR || clavier) ecouter(); else $("#q").focus() };
 const basculerVoix = () => { const v = !reg().voix; regler({ voix: v }); majVoix(); v ? lireVoix("Voix activée. Je t'écoute.") : taire(); peindreReglages() }; $("#voix").onclick = basculerVoix;
 $("#web").onclick = () => { webOn = !webOn; $("#web").setAttribute("aria-pressed", webOn); const n = $("#note"); n.hidden = !webOn; n.textContent = "Recherche web active : ta question part seule, sans tes données ni la conversation." };
 large.addEventListener("change", () => { $("#noyau").removeAttribute("aria-current"); parler(large.matches && innerWidth >= 1280) });
@@ -1245,7 +1269,7 @@ addEventListener("visibilitychange", () => { for (const k in F) try { F[k].win?.
 
 /* ============ Démarrage ============ */
 if (msgs().some(m => m.p?.some(c => c.etat === "encours"))) M.conv = { ...M.conv, m: msgs().map(m => m.p ? { ...m, p: m.p.map(c => c.etat === "encours" ? { ...c, etat: "erreur", err: "Interrompu. Vérifie dans l'agenda ou Gmail avant de réessayer." } : c) } : m) };
-$("#mic").hidden = !SR; horloge(); setInterval(horloge, 5000); humeur("repos"); peindre(true); requestAnimationFrame(boucle); if (large.matches) { $("#d-sem").open = true; if (innerWidth >= 1280) parler(true) }
+$("#mic").hidden = !(SR || clavier); horloge(); setInterval(horloge, 5000); humeur("repos"); peindre(true); requestAnimationFrame(boucle); if (large.matches) { $("#d-sem").open = true; if (innerWidth >= 1280) parler(true) }
 /* Minuit passé, page restée ouverte : l'accueil change de jour. */
 { let j0 = jour(); setInterval(() => { if (jour() !== j0) { j0 = jour(); etatC = null; peindreAccueil(true); try { F.hub?.J?.rafraichir() } catch {} } }, 30000) }
 base(); if (attente) setTimeout(() => { if (!attente) return; if (["hub", "train", "fin", "chess"].some(k => lireVivant(k))) libre(); else { lent = true; peindreReprise(); $("#etat-d").textContent = "Je n'arrive pas à joindre tes données pour l'instant. Je continue d'essayer." } }, 8000);

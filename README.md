@@ -15,6 +15,8 @@ Pour mettre à jour : renvoie les fichiers, ils remplacent les anciens. Recharge
 
 iPhone (Safari) : Partager → Sur l'écran d'accueil. Android (Chrome) : ⋮ → Installer l'application.
 
+L'iPhone ne donne pas la reconnaissance vocale aux pages ajoutées à l'écran d'accueil : le bouton micro y ouvre le clavier, dont le micro sert à dicter (Réglages de l'iPhone → Général → Clavier → Activer Dictée).
+
 ## Données
 
 Elles restent dans le navigateur de l'appareil : rien n'est envoyé, rien ne passe d'un appareil à l'autre tout seul. Réglages → Données → « Tout sauvegarder » crée un fichier ; « Choisir des fichiers » le reprend.
