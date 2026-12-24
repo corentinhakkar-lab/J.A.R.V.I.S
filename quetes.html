@@ -28,12 +28,12 @@
     };
     window.alert = texte => void J.dire(texte);
 
-    /* --- Couleur et prénom, choisis dans Réglages. La couleur porte les noms que chaque appli utilise. --- */
+    /* --- Couleur et prénom, choisis dans Réglages --- */
     const suiveurs = [];
     const habiller = () => {
-      const c = pont.couleurs = J.couleurs(), r = document.documentElement.style, nom = J.prenom().toUpperCase();
-      for (const [k, v] of Object.entries({ "--acc": c.a, "--acc2": c.b, "--accent": c.a, "--accent-hover": c.b, "--acc-rgb": c.rgb, "--acc2-rgb": c.rgb2, "--on-acc": c.encre, "--ink": c.encre })) r.setProperty(k, v);
-      document.querySelectorAll("[data-prenom]").forEach(e => e.textContent = e.dataset.prenom ? nom.slice(0, +e.dataset.prenom) : nom);
+      const c = pont.couleurs = J.couleurs(), r = document.documentElement.style, nom = J.prenom();
+      for (const [k, v] of Object.entries({ "--or": c.a, "--or2": c.b, "--encre": c.encre })) r.setProperty(k, v);
+      document.querySelectorAll("[data-prenom]").forEach(e => e.textContent = nom);
       for (const fn of suiveurs) try { fn(c) } catch (e) { console.error(e) }
     };
 
@@ -66,7 +66,7 @@
     window.cancelAnimationFrame = id => { attente.delete(id); if (vifs.has(id)) { caf(vifs.get(id)); vifs.delete(id) } };
 
     window.pont = {
-      ecran: J.ecranVoulu(app) || null, couleurs: null, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
+      ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")) } },
@@ -74,6 +74,11 @@
       offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
+    /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
+    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => {
+      const cadrer = () => { const a = n.querySelector(".on,.active,[aria-current]"), x = a && a.offsetLeft - n.offsetLeft; if (a && (x < n.scrollLeft + 24 || x + a.offsetWidth > n.scrollLeft + n.clientWidth - 24)) n.scrollLeft = x - (n.clientWidth - a.offsetWidth) / 2 };
+      new MutationObserver(cadrer).observe(n, { subtree: true, childList: true, attributeFilter: ["class", "aria-current"] }); addEventListener("resize", cadrer); cadrer();
+    }));
     /* Un lien vers le menu Réglages : data-reglages="section" */
     addEventListener("click", e => { const b = e.target.closest?.("[data-reglages]"); if (b) J.reglages(b.dataset.reglages) });
   }
@@ -89,532 +94,136 @@
 <title>SYSTÈME — Solo Leveling</title>
 <meta name="apple-mobile-web-app-title" content="SYSTÈME">
 <meta name="application-name" content="SYSTÈME">
-<style>
-:root{
-  --bg:#111827;
-  --glass:rgba(255,255,255,.075); --glass2:rgba(255,255,255,.12);
-  --line:rgba(255,255,255,.12); --edge:rgba(255,255,255,.16); --edge2:color-mix(in srgb,var(--acc) 55%,transparent);
-  --txt:#F7F3EC; --mut:#CBC4BA; --dim:#948C81;
-  --acc:#F0762C; --acc2:var(--acc2); --ok:#3BCBAB; --warn:#FFA14E; --bad:#EF4444;
-  --str:#FF8A3D; --vit:#35CBA8; --int:#7FA8FF; --cha:#E4C98F; --wis:#A98BE8;
-  --r:22px; --rs:12px;
-  --fhead:'Oswald','Arial Narrow',sans-serif;
-  --fbody:'Inter',system-ui,sans-serif;
-}
-*{box-sizing:border-box}
-html{scrollbar-color:#4a4038 var(--bg)}
-body{margin:0;font-family:var(--fbody);font-size:15px;color:var(--txt);min-height:100vh;overflow-x:hidden;
-  background:
-    radial-gradient(1000px 700px at 82% -8%,rgba(240,140,60,.26),transparent 60%),
-    radial-gradient(900px 700px at -8% 12%,rgba(70,110,76,.34),transparent 60%),
-    radial-gradient(700px 500px at 12% 96%,rgba(214,120,50,.16),transparent 65%),
-    radial-gradient(900px 900px at 55% 115%,rgba(84,58,96,.18),transparent 70%),
-    linear-gradient(180deg,#1F2937,#111827 55%,#111827);
-  background-attachment:fixed}
-/* bokeh chaud flouté derrière le verre */
-body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;filter:blur(46px);opacity:.85;
-  background:
-    radial-gradient(120px 120px at 15% 78%,rgba(255,170,80,.30),transparent 70%),
-    radial-gradient(90px 90px at 78% 22%,rgba(255,190,110,.22),transparent 70%),
-    radial-gradient(150px 150px at 88% 72%,rgba(120,180,120,.14),transparent 70%),
-    radial-gradient(80px 80px at 40% 12%,rgba(255,140,70,.18),transparent 70%),
-    radial-gradient(110px 110px at 58% 88%,rgba(210,120,220,.08),transparent 70%)}
-#fx{position:fixed;inset:0;z-index:1;pointer-events:none}
-main,header{position:relative;z-index:2}
-a{color:var(--acc2)}
-h1,h2,h3{margin:0 0 .4em}
-::selection{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"><style>
+/* L'habillage de Jarvis et de ses six applis : couleurs, écritures, cartes, boutons, champs, onglets, badges, fenêtres.
+   Chargé avant la feuille de chaque page, qui n'ajoute que sa mise en page. Un changement ici vaut partout.
+   Titres en Oswald, texte en Inter. 16 px pour lire, 14 pour le secondaire, 13 pour les badges et les en-têtes de tableau. */
+:root{color-scheme:dark;--fond:#111827;--carte:#1F2937;--ligne:#374151;--or:#D4AF37;--or2:#E5C158;--encre:#111827;--texte:#F3F4F6;--mut:#A7AFBD;--ok:#7FDDB4;--ko:#F58A8A;--alerte:#F3C078;
+  --titre:Oswald,"Arial Narrow",sans-serif;--corps:Inter,system-ui,sans-serif;
+  /* Les mêmes, sous les noms que le code des applis utilise. */
+  --acc:var(--or);--acc2:var(--or2);--line:var(--ligne);--txt:var(--texte);--dim:var(--mut);--bad:var(--ko);--warn:var(--alerte);--fhead:var(--titre)}
+*,::before,::after{box-sizing:border-box}*{min-width:0;scrollbar-color:var(--ligne) transparent}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 var(--corps)}
+h1,h2,h3,h4{font-family:var(--titre);font-weight:600;line-height:1.2;margin:0;text-wrap:balance}h1{font-size:28px}h2{font-size:22px}h3{font-size:20px}h4{font-size:17px;color:var(--mut)}
+p,ul,ol{margin:0}a{color:var(--or2)}::selection{background:color-mix(in srgb,var(--or) 35%,transparent)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;flex-shrink:0}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--or2);outline-offset:2px}
+.mut,.muted,.dim,.sub{color:var(--mut)}.petit,.dim,.sub{font-size:14px;line-height:1.45}
+.amount,.num{font-family:var(--titre);font-weight:600}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* ====== HEADER (barre de verre) ====== */
-header{padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;position:sticky;top:0;z-index:30;
-  background:rgba(54,45,39,.62);border-bottom:1px solid var(--line);
-  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
-header::after{content:'';position:absolute;left:0;right:0;top:0;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent)}
-@keyframes gempulse{0%,100%{box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}50%{box-shadow:0 8px 26px color-mix(in srgb,var(--acc) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}}
-.online{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-right:5px;animation:blink 2.4s infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-nav button{font-family:var(--fbody);background:transparent;border:1px solid transparent;color:var(--mut);padding:8px 15px;cursor:pointer;
-  font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;transition:.18s;border-radius:999px}
-nav button:hover{color:var(--txt);background:var(--glass);border-color:var(--line)}
-nav button.active{color:#fff;background:linear-gradient(160deg,var(--acc),var(--acc));border-color:rgba(255,255,255,.22);
-  box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+/* Boutons */
+.b,.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--ligne);background:var(--fond);color:var(--texte);font-weight:600;font-size:16px;line-height:1.3;text-decoration:none}
+.b.sm,.btn.sm{min-height:40px;padding:6px 13px;font-size:15px}
+.b.p,.btn:not(.ghost,.danger){background:var(--or);border-color:var(--or);color:var(--encre)}.b.danger,.btn.danger{color:var(--ko)}
+@media(hover:hover){:is(.b,.btn):hover:not(:disabled){border-color:var(--or)}:is(.b.p,.btn:not(.ghost,.danger)):hover:not(:disabled){background:var(--or2)}:is(.b,.btn).danger:hover:not(:disabled){border-color:var(--ko)}}
+.icobtn,.icon-btn,.pm,.calnav{flex:none;width:40px;height:40px;display:inline-grid;place-items:center;padding:0;border:1px solid var(--ligne);border-radius:10px;background:var(--fond);color:var(--texte);font-size:17px;line-height:1}
+.icobtn.nu{border-color:transparent;background:none;color:var(--mut)}@media(hover:hover){:is(.icobtn,.icon-btn,.pm,.calnav):hover{border-color:var(--or)}}
 
+/* Champs */
+:where(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),select,textarea){min-height:44px;padding:9px 12px;border:1px solid var(--ligne);border-radius:10px;background:var(--fond)}
+:where(input,select,textarea):focus{outline:0;border-color:var(--or)}
+:where(textarea){resize:vertical}:where(input[type=date],input[type=time],input[type=month]){appearance:none}
+:where(select){appearance:none;background:var(--fond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23A7AFBD' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:32px}
+::placeholder{color:var(--mut);opacity:.8;font-weight:400}
+.fld{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:14px;color:var(--mut)}.fld :is(input,select,textarea){color:var(--texte);font-weight:500;font-size:16px}.fld>:is(input:not([type=checkbox],[type=color]),select,textarea){width:100%}
 
-main{padding:26px 22px 60px;max-width:1180px;margin:0 auto}
-.screen{display:none;animation:screenin .3s ease}
-.screen.active{display:block}
-@keyframes screenin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.grid{display:grid;gap:16px}
-.row{display:flex;gap:16px;flex-wrap:wrap}
-.muted{color:var(--mut)}.dim{color:var(--dim)}
+.ajout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-/* ====== PANNEAU DE VERRE ====== */
-.panel{position:relative;border-radius:var(--r);padding:22px;
-  background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.035) 45%,rgba(255,255,255,.05));
-  border:1px solid var(--line);
-  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
-  box-shadow:0 14px 40px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.12)}
-.panel::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(115deg,rgba(255,255,255,.10),transparent 32%)}
-.panel h3{font-family:var(--fhead);font-size:11.5px;text-transform:uppercase;letter-spacing:2.5px;color:var(--txt);
-  margin-bottom:14px;display:flex;align-items:center;gap:8px}
-.panel h3::before{content:'';width:8px;height:8px;border-radius:3px;background:linear-gradient(160deg,var(--acc),var(--acc2));
-  box-shadow:0 0 10px color-mix(in srgb,var(--acc) 55%,transparent);flex-shrink:0}
+/* Cases : la même partout, qu'elle soit un champ ou un bouton du code. */
+:where(input[type=checkbox]:not([role=switch])),.ck2,.tq-check,.vbtn,.plan .k,.todo .ck{appearance:none;flex:none;width:26px;height:26px;margin:0;padding:0;display:inline-grid;place-items:center;position:relative;border:2px solid var(--mut);border-radius:8px;background:none;color:var(--ko);font-size:0;cursor:pointer}
+input[type=checkbox]:not([role=switch]):checked,:is(.ck2,.vbtn,.plan .k).on,.tq.done .tq-check,.todo.done .ck{background:var(--or);border-color:var(--or)}
+input[type=checkbox]:not([role=switch]):checked::after,:is(.ck2,.vbtn,.plan .k).on::after,.tq.done .tq-check::after,.todo.done .ck::after{content:"";width:6px;height:11px;border:solid var(--encre);border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+.ck2.ko,.tq.fail .tq-check{border-color:var(--ko);font:700 14px/1 var(--corps)}:is(.ck2,.vbtn)::before{content:"";position:absolute;inset:-10px}
 
-/* ====== BOUTONS / CHAMPS ====== */
-.btn{font-family:var(--fbody);background:linear-gradient(160deg,var(--acc),var(--acc));
-  border:1px solid rgba(255,255,255,.22);color:#fff;padding:10px 20px;cursor:pointer;font-weight:700;letter-spacing:1.2px;
-  font-size:13px;text-transform:uppercase;transition:.18s;border-radius:999px;
-  box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
-.btn:hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 10px 26px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
-.btn.ghost{background:var(--glass);border-color:var(--line);color:var(--mut);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.btn.ghost:hover{color:var(--txt);border-color:var(--edge);background:var(--glass2)}
-.btn.sm{padding:6px 13px;font-size:11.5px}
-.btn.danger{background:linear-gradient(160deg,color-mix(in srgb,var(--bad) 85%,transparent),rgba(190,55,75,.85));border-color:rgba(255,255,255,.18);
-  box-shadow:0 8px 20px color-mix(in srgb,var(--bad) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
-input,select,textarea{font-family:var(--fbody);background:rgba(0,0,0,.16);border:1px solid var(--line);color:var(--txt);
-  padding:9px 12px;font-size:16px;border-radius:var(--rs)}html{touch-action:manipulation;-webkit-text-size-adjust:100%}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
-label.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);letter-spacing:.5px}
+/* Cartes, et cases plus sombres dans une carte */
+article,.grp,.panel{position:relative;background:var(--carte);border-radius:14px;padding:16px}
+.tete{display:flex;justify-content:space-between;align-items:center;gap:4px 12px}.panel>:is(h3,.tete){margin-bottom:12px}h3 .dim{font:400 14px/1.4 var(--corps)}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat,.statcard{background:var(--fond);border-radius:10px;padding:12px 14px;display:grid;gap:2px;align-content:start}
+.stat .v,.statcard b{font:600 22px/1.2 var(--titre)}.stat .c,.statcard span{all:unset;font-size:14px;line-height:1.35;color:var(--mut)}.statcard b span{font:inherit;font-size:16px}
+.note,.penalty{background:var(--carte);border:1px solid var(--or);border-radius:14px;padding:14px 16px}.penalty{border-color:var(--ko)}.penalty.ok{border-color:var(--ok)}
+.empty{color:var(--mut);text-align:center;padding:24px 8px}
 
-table{width:100%;border-collapse:collapse;font-size:14px}
-.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
-.tablewrap table{min-width:100%}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
-th{font-family:var(--fhead);color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:700}
-tr.curlevel{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 16%,transparent),rgba(255,178,94,.06));box-shadow:inset 3px 0 0 var(--acc)}
-tr.curlevel td:first-child{border-radius:10px 0 0 10px}
-tr.curlevel td:last-child{border-radius:0 10px 10px 0}
+/* Lignes d'une liste, séparées d'un trait */
+.ligne{display:flex;align-items:center;gap:10px;min-height:44px}
+.ligne,.tq,.ql,.hf,.quest,.leak,.ovrow,.catrow,.lvrow,.dayitem,.titlecard,.perkcard,.rrow,.exoline,.rcard{padding:8px 0}
+:is(.ligne,.tq,.ql,.hf,.quest,.leak,.ovrow,.catrow,.lvrow,.dayitem,.titlecard,.perkcard,.rrow,.exoline,.rcard)+:is(.ligne,.tq,.ql,.hf,.quest,.leak,.ovrow,.catrow,.lvrow,.dayitem,.titlecard,.perkcard,.rrow,.exoline,.rcard){border-top:1px solid var(--ligne)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--ligne)}th{font-weight:600;font-size:13px;color:var(--mut)}
+:is(th,td):first-child{padding-left:0}:is(th,td):last-child{padding-right:0}tbody tr:last-child td{border-bottom:0}.tablewrap,.tbl-wrap,.tblwrap{overflow-x:auto}
 
-/* ====== HERO / STATUT ====== */
-.hero{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;overflow:hidden}
-.hero .scanglow{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
-  background:linear-gradient(120deg,transparent 35%,rgba(255,255,255,.05) 50%,transparent 65%);
-  background-size:250% 100%;animation:herosweep 7s linear infinite}
-@keyframes herosweep{from{background-position:200% 0}to{background-position:-50% 0}}
-.lvlwrap{position:relative;width:150px;height:150px;display:grid;place-items:center}
-.lvlwrap::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px dashed color-mix(in srgb,var(--acc) 40%,transparent);animation:spin 18s linear infinite}
-.lvlwrap::after{content:'';position:absolute;inset:9px;border-radius:50%;border:1px solid rgba(255,178,94,.35);animation:spinrev 24s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes spinrev{to{transform:rotate(-360deg)}}
-.lvlbadge{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;text-align:center;position:relative;z-index:1;
-  background:radial-gradient(circle at 50% 30%,rgba(255,178,94,.4),color-mix(in srgb,var(--acc) 18%,transparent) 55%,rgba(0,0,0,.35));
-  border:1px solid rgba(255,255,255,.28);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-  box-shadow:0 12px 34px color-mix(in srgb,var(--acc) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.4);
-  animation:badgepulse 4s ease-in-out infinite}
-@keyframes badgepulse{0%,100%{box-shadow:0 10px 28px color-mix(in srgb,var(--acc) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}50%{box-shadow:0 14px 42px color-mix(in srgb,var(--acc) 50%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}}
-.lvlbadge .lab{font-size:11px;letter-spacing:4px;color:var(--mut);font-weight:700}
-.lvlbadge .num{font-family:var(--fhead);font-size:44px;font-weight:900;line-height:1.05;color:#fff;text-shadow:0 2px 14px color-mix(in srgb,var(--acc) 70%,transparent)}
-.player-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:2px}
-.player-name{font-family:var(--fhead);font-size:24px;font-weight:900;letter-spacing:4px;color:#fff}
-.rankchip{font-family:var(--fhead);font-weight:900;letter-spacing:2px;padding:4px 16px;font-size:14px;display:inline-block;border-radius:999px;
-  background:linear-gradient(160deg,var(--acc),var(--acc));border:1px solid rgba(255,255,255,.25);color:#fff;
-  box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
-.title-chip{font-size:12px;letter-spacing:1.5px;color:var(--wis);border:1px solid rgba(169,139,232,.4);padding:4px 14px;text-transform:uppercase;
-  font-weight:700;background:rgba(169,139,232,.12);border-radius:999px}
-.kpi{display:flex;gap:10px;align-items:baseline}
-.kpi b{font-family:var(--fhead);font-size:26px;color:#fff}
+/* Badges : teintés de leur propre couleur. Pastilles : des badges que l'on touche. */
+.pill,.tag,.rankchip,.title-chip,.streakchip,.claimchip,.rcur,.titleactive,.wchip,.split-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:999px;font:600 13px/1.45 var(--corps);color:var(--mut);background:color-mix(in srgb,currentColor 15%,transparent);white-space:nowrap}
+.pill{margin:2px 4px 2px 0}.claimchip,.title-chip,.rankchip,.tag{color:var(--or2)}.claimchip{min-height:40px;padding-inline:14px;cursor:pointer}
+.pastille,.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--ligne);border-radius:22px;background:none;color:var(--texte);font:500 15px/1.3 var(--corps);text-align:left;text-decoration:none;cursor:pointer}
+@media(hover:hover){:is(.pastille,.chip):hover{border-color:var(--or)}}:is(.pastille,.chip):is(.on,.sel){border-color:var(--or);color:var(--or2);background:color-mix(in srgb,var(--or) 12%,transparent)}
 
-/* barre XP */
-.xpbar{height:16px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.1);overflow:hidden;position:relative;border-radius:999px;
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
-.xpbar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2));position:relative;
-  transition:width .7s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 14px color-mix(in srgb,var(--acc) 60%,transparent)}
-.xpbar>i::after{content:'';position:absolute;top:0;bottom:0;width:70px;border-radius:999px;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sheen 2.6s linear infinite}
-@keyframes sheen{from{left:-80px}to{left:100%}}
+/* Barres */
+.bar,.xpbar,.obar,.hpbar,.zbar,.liveprog,.perkbar,.ovbar,.fc-bar{height:8px;border-radius:4px;background:var(--ligne);overflow:hidden}:is(.bar,.xpbar,.obar,.hpbar,.zbar,.liveprog,.perkbar,.ovbar,.fc-bar)>i{display:block;height:100%;border-radius:4px;background:var(--oc,var(--or));transition:width .4s}.hpbar>i{background:var(--ko)}
 
-/* attributs */
-.stats-flex{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
-.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;min-width:260px}
-.stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);padding:14px 12px;text-align:center;position:relative;
-  transition:.2s;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.stat:hover{border-color:var(--edge2);background:rgba(255,255,255,.08);transform:translateY(-2px)}
-.stat .v{font-family:var(--fhead);font-size:26px;font-weight:900}
-.stat .c{font-size:11.5px;letter-spacing:3px;font-weight:700;margin-top:2px}
-#radar{flex:0 0 auto;margin:0 auto}
-.STR{color:var(--str)}.VIT{color:var(--vit)}.INT{color:var(--int)}.CHA{color:var(--cha)}.WIS{color:var(--wis)}.FOR{color:#FF8A3D}.VOL{color:#9AA5B5}.SAG{color:#35CBA8}.SOC{color:#E4C98F}.PRO{color:#A98BE8}
-.ed-row{display:flex;gap:6px}.ed-b{flex:1;min-width:0;font-size:22px;line-height:1.1;padding:8px 0;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);color:inherit;cursor:pointer}.ed-b.on{border-color:var(--acc);background:rgba(255,255,255,.16)}.bdg{font-size:12px;margin-left:4px}.stat .c{letter-spacing:1px!important;font-size:11.5px!important}
+/* Onglets : en haut de chaque appli, à toutes les tailles d'écran */
+.onglets{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding-inline:max(4px,calc((100% - 1204px)/2))}:is(.onglets,.sous-onglets)::-webkit-scrollbar{display:none}
+.onglets>*{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;background:none;color:var(--mut);font:600 15px/1.2 var(--corps);text-decoration:none;white-space:nowrap}
+@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}
+.sous-onglets{display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding:7px max(10px,calc((100% - 1192px)/2)) 8px}
+.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets .on{background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets .on:hover{color:var(--or2)}}
+/* Page d'une appli */
+:where([data-app]) :where(main){max-width:1208px;margin:0 auto;padding:14px 14px 32px}
+.screen{display:none}.screen.active{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.defile{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.defile::-webkit-scrollbar{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row:has(>.panel){gap:14px;align-items:stretch}.row>.panel{flex:1 1 300px}.grid{display:grid;gap:12px}
 
-.tag{font-family:var(--fhead);font-size:11px;padding:4px 11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border-radius:999px}
-.tag.enc{background:rgba(255,161,78,.14);color:var(--warn);border:1px solid rgba(255,161,78,.4)}
-.tag.acc{background:rgba(59,203,171,.14);color:var(--ok);border:1px solid rgba(59,203,171,.4)}
-.pill{display:inline-block;padding:3px 11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:12.5px;
-  font-weight:600;letter-spacing:.5px;margin:2px;border-radius:999px}
+/* Le personnage : médaille, rang, points (Quêtes, Sport, Argent) */
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center}.avance{grid-column:1/-1;display:grid;gap:8px}.qui{display:grid;gap:7px;justify-items:start}.puces{display:flex;flex-wrap:wrap;gap:6px}
+.medaille{width:92px;height:92px;border-radius:50%;display:grid;place-content:center;justify-items:center;border:3px solid var(--rc,var(--or));background:color-mix(in srgb,var(--rc,var(--or)) 14%,transparent)}.medaille .lab{font-size:13px;line-height:1.2;color:var(--mut)}.medaille b{font:600 32px/1.1 var(--titre);color:var(--rc,var(--texte))}
+.player-name{font:600 24px/1.15 var(--titre)}.hero .rankchip{color:var(--rc,var(--or2))}.hero .xpbar{--oc:var(--rc)}.kpi{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.kpi b{font:600 22px/1.2 var(--titre)}
+.ranks{display:grid;gap:8px}.rankcard{display:flex;align-items:center;gap:14px;background:var(--fond);border:1px solid transparent;border-radius:10px;padding:11px 13px}.rankcard.cur{border-color:var(--c)}
+.rbadge{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font:600 20px/1 var(--titre)}.rinfo{flex:1}.rlabel2{font-weight:600}.rdesc2{font-size:14px;line-height:1.4;color:var(--mut)}.rcur{color:var(--c)}.rmin{font-size:14px;color:var(--mut);white-space:nowrap}
+.curlevel{background:color-mix(in srgb,var(--or) 12%,transparent)}
 
-/* grille des dailies */
-.daily-grid td .day{display:inline-grid;place-items:center;width:31px;height:31px;border:1px solid rgba(255,255,255,.12);cursor:pointer;user-select:none;
-  font-size:12px;font-weight:700;color:var(--dim);margin:2px;transition:.15s;background:rgba(255,255,255,.04);border-radius:9px}
-.daily-grid td .day:hover{border-color:var(--edge2);color:var(--txt);background:rgba(255,255,255,.08)}
-.daily-grid td .day:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
-.daily-grid td .day.on{background:linear-gradient(160deg,var(--acc),var(--acc));color:#fff;border-color:rgba(255,255,255,.3);
-  box-shadow:0 4px 12px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.3);animation:dayon .25s ease}
-@keyframes dayon{from{transform:scale(.6)}to{transform:scale(1)}}
-.daily-grid td .day.ko{background:color-mix(in srgb,var(--bad) 14%,transparent);border-color:color-mix(in srgb,var(--bad) 55%,transparent);color:var(--bad);animation:dayon .25s ease}
-.daily-grid td .day.today{outline:1px solid var(--acc2);outline-offset:1px}
-.week-prev{font-size:13px;color:var(--mut)}
-.note{font-size:13px;color:var(--warn);background:rgba(255,161,78,.08);border:1px solid rgba(255,161,78,.28);padding:14px 16px;border-radius:var(--rs);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-
-.phase{border-left:3px solid var(--acc);padding:4px 0 4px 14px;margin-bottom:14px}
-
-/* KPI de synthèse (archives) */
-.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.kpi-card{position:relative;border-radius:16px;padding:16px 16px 14px;overflow:hidden;
-  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.kpi-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--kc,var(--acc));box-shadow:0 0 12px var(--kc,var(--acc))}
-.kpi-lab{font-family:var(--fhead);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700}
-.kpi-val{font-family:var(--fhead);font-size:26px;font-weight:900;color:#fff;line-height:1.15;margin-top:6px;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
-.kpi-val .u{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:1px}
-.kpi-val.up{color:var(--ok)}.kpi-val.down{color:var(--bad)}.kpi-val.flat{color:var(--mut)}
-.kpi-sub{font-size:11.5px;color:var(--mut);margin-top:5px;letter-spacing:.3px}
-.kpi-method{font-size:11px;color:var(--dim);margin-top:12px;letter-spacing:.2px}
-@media(max-width:620px){.kpi-grid{grid-template-columns:1fr}}
-
-/* ====== TOAST ====== */
-.toast{position:fixed;top:78px;left:50%;transform:translate(-50%,-16px);border-radius:18px;overflow:hidden;
-  background:rgba(60,50,43,.72);border:1px solid rgba(255,255,255,.18);color:#fff;min-width:300px;max-width:90vw;z-index:100;
-  opacity:0;pointer-events:none;transition:.3s;
-  -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
-  box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15)}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-.toast .th{font-family:var(--fhead);font-size:11px;letter-spacing:3px;color:var(--acc2);padding:9px 16px 6px;
-  border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:8px}
-.toast .th::before{content:'!';display:inline-grid;place-items:center;width:15px;height:15px;border-radius:5px;font-size:9px;
-  background:linear-gradient(160deg,var(--acc),var(--acc));color:var(--ink)}
-.toast .tb{padding:10px 16px 13px;font-size:14.5px;font-weight:600;letter-spacing:.4px}
-
-/* ====== MODALE ====== */
-.modal-bg{position:fixed;inset:0;background:rgba(8,6,5,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-  display:none;place-items:center;z-index:60;padding:20px}
-.modal-bg.show{display:grid}
-.modal{background:rgba(62,52,45,.78);border:1px solid rgba(255,255,255,.18);padding:26px;max-width:min(470px,100%);width:100%;min-width:0;max-height:min(86vh,86dvh);overflow-y:auto;border-radius:24px;
-  -webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);
-  box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);position:relative;animation:modalin .22s ease}
-@keyframes modalin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
-.modal h2{font-family:var(--fhead);letter-spacing:2px;text-transform:uppercase;color:var(--acc2);font-size:16px}
-.statrewards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.statrewards .fld,.modal .fld{min-width:0}
-.modal input,.modal select,.modal textarea{width:100%;min-width:0}
-.modal .row{flex-wrap:wrap}
-
-/* ====== RANGS ====== */
-.ranks{display:flex;flex-direction:column;gap:10px}
-.rankcard{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);
-  padding:12px 16px;position:relative;overflow:hidden;transition:.2s;border-radius:16px}
-.rankcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c);box-shadow:0 0 10px var(--c)}
-.rankcard.cur{border-color:var(--c);background:rgba(255,255,255,.07)}
-.rbadge{font-family:var(--fhead);width:46px;height:46px;border-radius:14px;background:var(--c);display:grid;place-items:center;
-  font-size:1.2rem;font-weight:900;color:rgba(0,0,0,.78);box-shadow:0 6px 16px var(--c);flex-shrink:0;border:1px solid rgba(255,255,255,.3)}
-.rankcard.s .rbadge{animation:rglow 2.4s ease-in-out infinite}
-@keyframes rglow{0%,100%{box-shadow:0 4px 14px #F2B84B}50%{box-shadow:0 6px 28px #F2B84B,0 0 44px rgba(242,184,75,.4)}}
-.rinfo{flex:1}
-.rlabel2{font-family:var(--fhead);font-size:.85rem;font-weight:700;color:var(--c);letter-spacing:3px}
-.rdesc2{font-size:.78rem;color:var(--mut);margin-top:2px}
-.rcur{font-family:var(--fhead);font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--c);border:1px solid var(--c);padding:4px 12px;border-radius:999px}
-.rhex{font-size:.62rem;font-family:'Space Mono',monospace;color:rgba(255,255,255,.15)}
-
-/* ====== LEVEL UP ====== */
-.lvlup{position:fixed;inset:0;z-index:200;display:none;place-items:center;background:rgba(8,6,5,.6);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden}
-.lvlup.show{display:grid}
-.lvlup .rays{position:absolute;width:900px;height:900px;border-radius:50%;
-  background:conic-gradient(from 0deg,transparent 0 10deg,color-mix(in srgb,var(--acc) 7%,transparent) 10deg 14deg,transparent 14deg 30deg,rgba(255,178,94,.06) 30deg 34deg,transparent 34deg 60deg);
-  animation:spin 26s linear infinite}
-.lvlup-box{position:relative;text-align:center;padding:50px 70px;border-radius:30px;
-  background:rgba(62,52,45,.72);border:1px solid rgba(255,255,255,.2);
-  -webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);
-  box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 60px color-mix(in srgb,var(--acc) 25%,transparent),inset 0 1px 0 rgba(255,255,255,.18);
-  animation:lvlin .5s cubic-bezier(.2,1.4,.3,1)}
-@keyframes lvlin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-.lu-alert{width:56px;height:56px;margin:0 auto 18px;display:grid;place-items:center;border-radius:18px;
-  background:linear-gradient(160deg,var(--acc),var(--acc));border:1px solid rgba(255,255,255,.3);
-  box-shadow:0 10px 30px color-mix(in srgb,var(--acc) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.35);animation:gempulse 1.8s ease-in-out infinite}
-.lu-alert span{font-family:var(--fhead);font-size:26px;font-weight:900;color:#fff}
-.lu-title{font-family:var(--fhead);font-size:34px;font-weight:900;letter-spacing:9px;
-  background:linear-gradient(90deg,var(--acc2),#fff,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 4px 16px color-mix(in srgb,var(--acc) 50%,transparent));margin-bottom:6px}
-.lu-num{font-family:var(--fhead);font-size:88px;font-weight:900;line-height:1;color:#fff;text-shadow:0 6px 34px color-mix(in srgb,var(--acc) 80%,transparent);margin:8px 0}
-.lu-sub{font-size:15px;color:var(--mut);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
-.lu-reward{font-size:15px;color:var(--warn);margin:10px 0 22px}
-.lu-part{position:absolute;width:5px;height:5px;background:var(--acc2);box-shadow:0 0 8px var(--acc);border-radius:50%;animation:part 1.4s ease-out forwards}
-@keyframes part{from{opacity:1;transform:translate(0,0)}to{opacity:0;transform:translate(var(--dx),var(--dy))}}
-
-/* ====== GAME FEEL : anneau XP, streak, quêtes du jour, XP flottant, flash, boot ====== */
-.lvlwrap .xpring{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
-  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
-  mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
-  filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 50%,transparent));transition:background .5s}
-.streakchip{font-family:var(--fhead);font-size:12px;font-weight:700;letter-spacing:2px;color:var(--warn);
-  border:1px solid rgba(255,161,78,.45);padding:4px 14px;background:rgba(255,161,78,.12);border-radius:999px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
-.today-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.tq{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
-  padding:11px 13px;cursor:pointer;font-family:var(--fbody);color:var(--txt);text-align:left;transition:.18s;
-  border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.tq:hover{border-color:var(--edge2);background:rgba(255,255,255,.08);transform:translateY(-1px)}
-.tq:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
-.tq .tq-check{width:22px;height:22px;border:1px solid rgba(255,255,255,.16);border-radius:8px;display:grid;place-items:center;
-  font-weight:900;flex-shrink:0;font-size:13px;transition:.15s}
-.tq .tq-label{flex:1;font-weight:600;font-size:14px}
-.tq .tq-xp{font-family:var(--fhead);font-size:11px;color:var(--acc2);letter-spacing:1px;white-space:nowrap}
-.tq.done{border-color:rgba(255,255,255,.22);background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 30%,transparent),rgba(216,97,28,.16))}
-.tq.done .tq-check{background:linear-gradient(160deg,var(--acc),var(--acc));color:#fff;border-color:rgba(255,255,255,.3);
-  box-shadow:0 4px 10px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
-.tq.done .tq-label{text-decoration:line-through;color:var(--mut)}
-.tq.fail{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
-.tq.fail .tq-check{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 12%,transparent)}
-.xpfloat{position:fixed;z-index:150;font-family:var(--fhead);font-weight:900;font-size:15px;color:var(--acc2);
-  text-shadow:0 2px 12px color-mix(in srgb,var(--acc) 90%,transparent);pointer-events:none;letter-spacing:1px;transform:translate(-50%,0);
-  animation:xpfloat 1s ease-out forwards}
-.xpfloat.neg{color:var(--bad);text-shadow:0 2px 12px color-mix(in srgb,var(--bad) 80%,transparent)}
-@keyframes xpfloat{0%{opacity:0;transform:translate(-50%,4px) scale(.7)}15%{opacity:1;transform:translate(-50%,-6px) scale(1.18)}100%{opacity:0;transform:translate(-50%,-48px) scale(1)}}
-.flashfx{position:fixed;inset:0;z-index:90;pointer-events:none;
-  background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--acc) 24%,transparent),transparent 65%);
-  animation:flashfx .55s ease-out forwards}
-@keyframes flashfx{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
-#boot{position:fixed;inset:0;z-index:400;display:grid;place-items:center;cursor:pointer;
-  background:radial-gradient(900px 600px at 50% 38%,#374151,#111827);transition:opacity .45s}
-#boot.out{opacity:0;pointer-events:none}
-#boot .bgem{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;margin:0 auto 24px;
-  background:linear-gradient(160deg,var(--acc),var(--acc));border:1px solid rgba(255,255,255,.3);
-  box-shadow:0 10px 30px color-mix(in srgb,var(--acc) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.35);animation:gempulse 1.6s ease-in-out infinite}
-#boot .bgem span{font-family:var(--fhead);font-size:26px;font-weight:900;color:#fff}
-#boot .bt2{font-family:var(--fhead);font-size:30px;font-weight:900;letter-spacing:12px;text-align:center;
-  background:linear-gradient(90deg,var(--acc2),#fff,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 4px 16px color-mix(in srgb,var(--acc) 55%,transparent));animation:bootin .8s ease}
-#boot .bs2{text-align:center;color:var(--dim);letter-spacing:5px;font-size:11px;margin-top:12px;text-transform:uppercase;animation:blink 1.1s infinite}
-@keyframes bootin{from{opacity:0;letter-spacing:26px;filter:blur(6px)}to{opacity:1;letter-spacing:12px;filter:blur(0) drop-shadow(0 4px 16px color-mix(in srgb,var(--acc) 55%,transparent))}}
-
-/* ====== GAMIFICATION v2 : pénalité, gate, titres, récompenses, streak hebdo ====== */
-.penalty{border:1px solid color-mix(in srgb,var(--bad) 50%,transparent);background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad);
-  padding:13px 17px;border-radius:var(--rs);font-weight:600;letter-spacing:.4px;margin-bottom:16px;font-size:14px;
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:penpulse 2.2s ease-in-out infinite}
-@keyframes penpulse{0%,100%{box-shadow:0 0 0 color-mix(in srgb,var(--bad) 0%,transparent)}50%{box-shadow:0 0 24px color-mix(in srgb,var(--bad) 28%,transparent)}}
-.penalty.ok{border-color:rgba(59,203,171,.45);background:rgba(59,203,171,.08);color:var(--ok);animation:none}
-.streakchip.wk{color:var(--acc2);border-color:color-mix(in srgb,var(--acc) 50%,transparent);background:color-mix(in srgb,var(--acc) 12%,transparent)}
-.claimchip{font-family:var(--fhead);font-size:12px;font-weight:700;letter-spacing:1px;color:#F2B84B;cursor:pointer;
-  border:1px solid rgba(242,184,75,.5);padding:4px 12px;background:rgba(242,184,75,.12);border-radius:999px;
-  animation:claimpulse 2s ease-in-out infinite}
-.claimchip:hover{background:rgba(242,184,75,.22)}
-@keyframes claimpulse{0%,100%{box-shadow:0 0 0 rgba(242,184,75,0)}50%{box-shadow:0 0 16px rgba(242,184,75,.35)}}
-.gatepanel h3::before{background:linear-gradient(160deg,var(--wis),#7D5FC0);box-shadow:0 0 10px rgba(169,139,232,.55)}
-.titlecard{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);
-  padding:10px 14px;border-radius:14px;margin-bottom:8px}
-.titlecard.locked{opacity:.42}
-.titlecard .tbadge{font-size:18px;flex-shrink:0}
-.titleactive{font-family:var(--fhead);font-size:11px;letter-spacing:2px;color:var(--wis);border:1px solid var(--wis);
-  padding:3px 10px;border-radius:999px;font-weight:800;margin-left:8px;white-space:nowrap}
-
-/* ====== GAMIFICATION v3 : boss HP, coffres, perks, rapport de donjon, heatmap, jours manqués ====== */
-.hpbar{height:10px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1);border-radius:999px;overflow:hidden;margin:7px 0 4px;box-shadow:inset 0 1px 4px rgba(0,0,0,.4)}
-.hpbar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#EF4444,#ff8a5f);box-shadow:0 0 10px color-mix(in srgb,var(--bad) 50%,transparent);transition:width .45s cubic-bezier(.2,.8,.2,1)}
-.steprow{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
-.stepchip{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;cursor:pointer;user-select:none;transition:.15s;
-  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:var(--mut)}
-.stepchip:hover{border-color:var(--edge2);color:var(--txt)}
-.stepchip.hit{background:linear-gradient(160deg,color-mix(in srgb,var(--bad) 30%,transparent),rgba(190,55,75,.2));border-color:color-mix(in srgb,var(--bad) 50%,transparent);color:#fff;text-decoration:line-through}
-.daily-grid td .day.miss{border-color:color-mix(in srgb,var(--bad) 30%,transparent);color:color-mix(in srgb,var(--bad) 60%,transparent);background:color-mix(in srgb,var(--bad) 5%,transparent)}
-.claimchip.chest{color:var(--acc2);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acc) 14%,transparent)}
-.chestbig{font-size:64px;text-align:center;margin:10px 0;filter:drop-shadow(0 8px 24px color-mix(in srgb,var(--acc) 50%,transparent));animation:chestshake 1.2s ease-in-out infinite}
-@keyframes chestshake{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(1deg)}}
-.chestres{font-family:var(--fhead);font-size:19px;font-weight:900;text-align:center;color:var(--acc2);margin:8px 0;animation:lvlin .4s cubic-bezier(.2,1.4,.3,1)}
-.perkcard{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);padding:10px 14px;border-radius:14px;margin-bottom:8px}
-.perkcard.locked{opacity:.45}
-.perkcard .tbadge{font-size:18px;flex-shrink:0}
-.perkbar{height:6px;border-radius:999px;background:rgba(0,0,0,.18);overflow:hidden;margin-top:6px}
-.perkbar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
-.report-box{position:relative;text-align:left;padding:32px 36px;border-radius:30px;max-width:480px;width:calc(100% - 32px);
-  background:rgba(64,54,47,.82);border:1px solid rgba(255,255,255,.2);
-  -webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);
-  box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 60px color-mix(in srgb,var(--acc) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.18);
-  animation:lvlin .5s cubic-bezier(.2,1.4,.3,1);max-height:88vh;overflow-y:auto}
-.report-box h2{font-family:var(--fhead);font-size:17px;letter-spacing:3px;color:var(--acc2);text-transform:uppercase;text-align:center;margin-bottom:4px}
-.rrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14.5px}
-.rrow b{font-family:var(--fhead);font-size:13px;text-align:right}
-.rfinal{font-family:var(--fhead);font-size:34px;font-weight:900;color:#fff;text-align:center;margin:14px 0 4px;text-shadow:0 4px 24px color-mix(in srgb,var(--acc) 70%,transparent)}
-.hm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);grid-auto-columns:12px;gap:3px;overflow-x:auto;padding:4px 0 8px}
-.hm i{width:12px;height:12px;border-radius:3px;background:rgba(255,255,255,.07)}
-.hm i.l1{background:color-mix(in srgb,var(--acc) 25%,transparent)}.hm i.l2{background:color-mix(in srgb,var(--acc) 50%,transparent)}.hm i.l3{background:color-mix(in srgb,var(--acc) 75%,transparent)}.hm i.l4{background:var(--acc);box-shadow:0 0 6px color-mix(in srgb,var(--acc) 50%,transparent)}
-.hmlabels{display:flex;gap:10px;font-size:11.5px;color:var(--dim);letter-spacing:1px;margin-top:2px;flex-wrap:wrap}
-
-@media (prefers-reduced-motion: reduce){
-  .hero .scanglow,.lvlwrap::before,.lvlwrap::after,.xpbar>i::after,.lvlup .rays,.xpfloat,.flashfx,.chestbig{animation:none}
-}
-@media(max-width:760px){
-  .stat-grid{grid-template-columns:repeat(3,1fr)}
-  .hero{grid-template-columns:1fr;text-align:center;justify-items:center}
-  .player-row{justify-content:center}
-  main{padding:18px 12px 50px}
-  .panel{padding:18px;border-radius:20px}
-  .lvlup-box{padding:36px 26px}
-  .lu-title{font-size:24px;letter-spacing:6px}
-  .lu-num{font-size:64px}
-}
-/* ====== AJUSTEMENTS MOBILE : tout doit tenir dans la largeur de l'écran ====== */
-@media(max-width:760px){
-  body{max-width:100%}
-  main,header,.screen,.row>*,.panel{min-width:0!important;max-width:100%}
-  header{padding:10px 12px}
-  .panel{padding:16px 12px}
-  .panel table{width:100%;font-size:12px}
-  .panel th,.panel td{padding:7px 3px;overflow-wrap:break-word;word-break:normal}
-  .panel th{font-size:11px!important;letter-spacing:.6px!important;white-space:normal}
-  .panel .pill{font-size:11px;padding:2px 6px;white-space:normal;line-height:1.2;max-width:100%}
-  .daily-grid td .day{width:22px;height:22px;margin:1px;font-size:11px;border-radius:6px}
-  .tablewrap{margin:0;padding:0;overflow-x:auto;max-width:100%}
-  .stat-grid,.kpi-grid{min-width:0}
-  .stats-flex{flex-direction:column;align-items:stretch}
-  .stats-flex .stat-grid{width:100%}
-  #radar{max-width:100%!important;height:auto!important}
-}
-/* Mobile : les panneaux côte à côte (Statut, Quêtes) s'empilent en pleine largeur */
-@media(max-width:760px){
-  .row:has(>.panel){flex-direction:column;flex-wrap:nowrap}
-  .row>.panel{flex:none!important;width:100%}
-}
-/* Mobile : en-tête compact et toujours visible (sticky) avec les onglets */
-@media(max-width:760px){
-  header{padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));gap:6px 8px;position:sticky;top:0}
-
-  nav{order:3;flex:1 0 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;gap:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  nav::-webkit-scrollbar{display:none}
-  nav button{padding:7px 11px;font-size:11px;letter-spacing:1.2px;white-space:nowrap;flex:0 0 auto}
-}
-.cgrid{display:grid;grid-template-columns:54px repeat(7,1fr);gap:4px;align-items:center;text-align:center;margin:10px 0}
-.cc{border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:7px 0;font-size:11px;background:rgba(255,255,255,.08);color:var(--mut);cursor:pointer;font-family:inherit}
-.cc.l1{background:rgba(200,101,31,.2)}.cc.l2{background:rgba(200,101,31,.4);color:var(--txt)}.cc.l3{background:rgba(200,101,31,.65);color:#fff}.cc.l4{background:var(--acc);color:var(--ink);font-weight:700}
-.cc.sel{outline:2px solid var(--txt)}.cc.fut{border:none;background:none;cursor:default;opacity:.4;padding:7px 0}
-
-/* ====== Lignes de quêtes boss / monthly (v-mobile) ====== */
-.ql{padding:11px 0;border-bottom:1px solid var(--line)}
-.ql:last-child{border-bottom:0}
-.ql-head{display:flex;gap:10px;align-items:flex-start;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ql-title{flex:1;min-width:0;font-weight:600;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
-.ql-chev{color:var(--dim);font-size:14px;line-height:1.4;padding:0 2px}
-.ql-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:5px;font-size:12px;color:var(--dim);cursor:pointer}
-.ql-st{font-size:11px;font-weight:600;color:var(--warn)}
-.ql-st::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
-.ql-st.acc{color:var(--ok)}.ql-st.acc::before{display:none}
-.ql.ready .ql-st{color:var(--ok)}
-.ql-prog{margin-left:auto;font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums}
-.ql .ql-bar{height:6px;margin:7px 0 0}
-.ql.done .ql-title{opacity:.65;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.3)}
-.ql-body{margin-top:10px;display:grid;gap:10px}
-.ql-rw{display:flex;flex-wrap:wrap;gap:5px}.ql-rw:empty{display:none}
-.ql-rw .pill{font-size:11px}
-.ql-cnt{display:flex;gap:8px;align-items:center}
-.ql-cnt .btn{min-width:48px;min-height:40px}
-.ql-val{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.18);padding:0 10px;font-size:13px;color:var(--dim)}
-.ql-val input{width:5.5ch;min-width:0;background:transparent;border:0;color:var(--txt);font:600 16px var(--fbody,inherit);text-align:right;padding:0;outline:none;-moz-appearance:textfield}
-.ql-val input::-webkit-outer-spin-button,.ql-val input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.ql-val:focus-within{border-color:var(--acc)}
-.ql-act{display:flex;gap:8px;flex-wrap:wrap}
-.ql-act .btn{flex:1;min-height:40px;white-space:nowrap;padding-left:8px;padding-right:8px}
-.ql-main{background:var(--acc);color:var(--ink);border-color:transparent}
+/* Fenêtres et messages */
+.modal-bg,.lvlup,.restover,#ov{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:16px 12px;background:#0b1019cc}:is(.modal-bg,.lvlup,.restover).show,#ov.on{display:grid}.lvlup,.restover{z-index:90}
+.modal,.lvlup-box,.report-box,.restover-box,#ov .panel{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--ligne);border-radius:18px;background:var(--carte);padding:20px}.modal h2,.report-box h2{margin-bottom:14px}.modal :is(input:not([type=checkbox],[type=color]),select,textarea){width:100%}.modal>.row:last-child{margin-top:16px;justify-content:flex-end}
+.lvlup-box,.restover-box{position:relative;overflow:visible;text-align:center;width:min(420px,100%);padding:28px 20px}.lu-title,.restover-title{font:600 24px/1.2 var(--titre)}.lu-num{font:600 72px/1.15 var(--titre);color:var(--or2)}.lu-sub,.restover-sub{color:var(--mut)}.restover-sub{margin:4px 0 18px}.lu-reward{color:var(--or2);margin:8px 0 20px}
+.lu-part{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--or);animation:part 1.4s ease-out forwards}@keyframes part{to{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.toast,#ts{position:fixed;inset-inline:12px;bottom:16px;margin-inline:auto;width:fit-content;max-width:520px;z-index:100;background:var(--texte);color:var(--fond);font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}.toast.show,#ts.s{opacity:1;transform:none}
 </style>
-<style id="hub-skin">
-:root{--bg:#111827;--glass:#1F2937;--glass2:#374151;--line:#374151;--edge:#374151;--edge2:color-mix(in srgb,var(--acc) 55%,transparent);--txt:#F3F4F6;--mut:#9CA3AF;--dim:#9CA3AF;--acc:#D4AF37;--acc2:#E5C158;--ok:#22C55E;--warn:#F59E0B;--bad:#EF4444;--fhead:'Oswald','Arial Narrow',sans-serif;--fbody:'Inter',system-ui,sans-serif}
-html,body{background:transparent!important}
-body{background:none!important}
-body::before,body::after{background:none!important;box-shadow:none!important}
-header{display:none!important}
-.rankchip{background:rgba(255,255,255,.06)!important;box-shadow:none!important}
-h1,h2,h3,.bt{font-family:var(--fhead)!important;letter-spacing:.04em}
-
-/* ====== Typo harmonisée avec le hub : Oswald (titres) + Inter (texte) + Space Mono (chiffres) ; 11 px minimum ====== */
-.lvlbadge .lab{letter-spacing:2.5px}
-.kpi-lab,th,.titleactive{letter-spacing:1.2px}
-.toast .th{letter-spacing:2px}
-.stat .c{letter-spacing:.5px!important}
-.tag{letter-spacing:1px}
-.dim,.muted{line-height:1.45}
-
-/* ====== Daily quests : une carte par quête, 7 jours sur une seule ligne (mobile) ====== */
-@media(max-width:760px){
-  .daily-grid thead{display:none}
-  .daily-grid,.daily-grid tbody{display:block;width:100%}
-  .daily-grid tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"q q" "d n";gap:8px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-  .daily-grid tr:last-child{border-bottom:0}
-  .daily-grid td{display:block;padding:0!important;border:0!important}
-  .daily-grid td:nth-child(1){grid-area:q}
-  .daily-grid td:nth-child(2){display:none}
-  .daily-grid td:nth-child(3){grid-area:d;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-  .daily-grid td:nth-child(4){grid-area:n;font-size:13px;white-space:nowrap;text-align:right;min-width:34px}
-  .daily-grid td .day{width:auto!important;height:34px!important;margin:0!important;font-size:12px!important;border-radius:9px!important;display:grid;place-items:center}
-}
-.dq-xp{color:var(--acc2);font-family:var(--fhead);font-size:11px;letter-spacing:.5px;margin-left:8px;white-space:nowrap}
-@media(min-width:761px){.dq-xp{display:none}.daily-grid td:nth-child(3){white-space:nowrap}}
-
-/* ====== Fluidité (point 9) ======
-   - Le flou d'arrière-plan des panneaux est retiré : dans une iframe transparente, il ne floute rien de visible mais coûte un calque GPU par panneau.
-   - Les reflets/pulsations qui repeignent à chaque image passent en transform/opacity ou s'arrêtent après quelques cycles.
-   - Toutes les animations sont en pause quand l'onglet Quêtes n'est pas affiché. */
-.panel,.note,.penalty{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.xpbar>i{overflow:hidden}
-.xpbar>i::after{left:0!important;width:70px;transform:translateX(-80px);animation:sheen2 2.6s linear 3!important;will-change:transform}
-@keyframes sheen2{from{transform:translateX(-80px)}to{transform:translateX(calc(100vw))}}
-.ql .xpbar>i::after{display:none}
-.hero .scanglow{animation-iteration-count:2!important}
-.lvlbadge{animation-iteration-count:3!important}
-.lvlwrap::before,.lvlwrap::after{will-change:transform}
-html.paused *,html.paused *::before,html.paused *::after{animation-play-state:paused!important}
-@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
-/* ====== Weekly quests : une carte par quête (mobile) ====== */
-.weekly-grid .wq-bar,.weekly-grid .wq-obj{display:none}
-.weekly-grid .wq-val{margin:0 8px}
-@media(max-width:760px){
-  .weekly-grid thead{display:none}
-  .weekly-grid,.weekly-grid tbody{display:block;width:100%}
-  .weekly-grid tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}
-  .weekly-grid tr:last-child{border-bottom:0}
-  .weekly-grid td{display:block;padding:0!important;border:0!important}
-  .weekly-grid td:nth-child(2),.weekly-grid td:nth-child(3){display:none}
-  .weekly-grid .wq-bar{display:block;height:6px;margin:8px 0 0}
-  .weekly-grid .wq-bar>i::after{display:none}
-  .weekly-grid .wq-obj{display:inline;color:var(--dim);font-weight:500;font-size:13px}
-  .weekly-grid .wq-ctl{display:flex!important;gap:8px;align-items:center;margin-top:10px}
-  .weekly-grid .wq-ctl .btn{min-width:48px;min-height:40px;padding:0 10px}
-  .weekly-grid .wq-val{flex:1;margin:0;display:flex;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.18);gap:4px;font-size:16px;font-variant-numeric:tabular-nums}
-  .weekly-grid tr.wq-ok .wq-val{border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
-}
-
-/* ====== Archives : détail de constance + hauts faits ====== */
-.ccd-l{display:flex;gap:8px;align-items:flex-start}
-.ccd-l>span:first-child{flex:none}
-.ccd-l.ko{color:var(--dim)}
-.hf{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
-.hf:last-child{border-bottom:0}
-.hf-ic{font-size:20px;line-height:1.2;flex:none}
-.hf-main{flex:1;min-width:0}
-.hf-title{font-weight:600;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
-.hf-meta{color:var(--dim);font-size:12px;margin-top:3px}
-.hf-rw{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.hf-rw .pill{font-size:11.5px;white-space:nowrap}
-</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"><style>
-/* Mise en page des applis dans Jarvis. */
-html[data-app=chess] .logo{display:none!important}
-html[data-app=courses] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-html[data-app=courses] header{padding-block:18px}
-html[data-app=fin] .sidebar{padding-top:16px}
-@media(max-width:640px){
-  html[data-app=hub]{--h:56px!important}html[data-app=hub] body.sq{--h:102px!important}
-  html[data-app=hub] header{gap:8px}html[data-app=hub] header #nav{order:0;flex:1 1 0;min-width:0}html[data-app=hub] #sub{order:3}
-}
-@media(max-width:699px){
-  html[data-app=chess] header{display:flex!important;align-items:center;gap:6px;position:sticky;top:0;z-index:20;padding:8px 0 0 12px}
-  html[data-app=chess] header .w,html[data-app=chess] .marque{display:contents!important}html[data-app=chess] .auj{margin-bottom:8px}
-  html[data-app=chess] header nav{flex:1;min-width:0;border:0}
-}
+<style>
+/* Quêtes : ce que commun.css ne sait pas faire. Les onglets sont affichés par la Journée. */
+.FOR,.STR{color:#FF9A57}.INT{color:#8FB4FF}.VOL{color:#A9B7CC}.SAG,.VIT{color:var(--ok)}.SOC,.CHA{color:#E4C98F}.PRO,.WIS{color:#B9A8FF}
+.stats-flex{display:grid;gap:14px;justify-items:center}.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;width:100%}#radar{max-width:100%;height:auto!important}@media(min-width:760px){.stats-flex{grid-template-columns:1fr auto;align-items:center}}
+.stat .c{color:var(--mut)}.bdg{margin-left:4px;font-size:14px}
+/* Quêtes du jour */
+.tq{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;text-align:left}.tq-label{flex:1;line-height:1.35}.tq-xp{font-size:14px;color:var(--mut);white-space:nowrap}
+.tq.done .tq-label{color:var(--mut);text-decoration:line-through}.tq.passe{opacity:.7}.tq.mtn .tq-label{color:var(--or2)}
+.porte{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.porte>:first-child{flex:1 1 220px;font-weight:600}
+/* Semaine : une ligne par quête, sept jours */
+:is(.daily-grid,.weekly-grid){display:block}:is(.daily-grid,.weekly-grid) thead{display:none}:is(.daily-grid,.weekly-grid) tbody{display:block}:is(.daily-grid,.weekly-grid) td{display:block;padding:0;border:0}
+:is(.daily-grid,.weekly-grid) tr{display:grid;gap:8px 10px;padding:14px 0}:is(.daily-grid,.weekly-grid) tr+tr{border-top:1px solid var(--ligne)}:is(.daily-grid,.weekly-grid) tr:first-child{padding-top:0}
+.daily-grid tr{grid-template:"q q" "d n"/1fr auto;align-items:center}.daily-grid td:nth-child(1){grid-area:q}.daily-grid td:nth-child(2),.weekly-grid td:is(:nth-child(2),:nth-child(3)){display:none}.daily-grid td:nth-child(3){grid-area:d;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.daily-grid td:nth-child(4){grid-area:n;min-width:30px;text-align:right}
+:is(.daily-grid,.weekly-grid) .q-tete{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px}.q-tete .dim{grid-column:1}.q-tete .icobtn{grid-area:1/2/3/3}.dq-xp{margin-left:8px;color:var(--or2);white-space:nowrap}
+.day{display:grid;place-items:center;height:40px;border:1px solid var(--ligne);border-radius:10px;background:var(--fond);color:var(--mut);font-weight:600;font-size:14px;cursor:pointer;user-select:none}.day.today{border-color:var(--or);color:var(--texte)}.day.ko{color:var(--ko);background:color-mix(in srgb,var(--ko) 12%,transparent);border-color:transparent}.day.on{background:var(--or);border-color:var(--or);color:var(--encre)}
+.wq-bar,.ql-bar{margin-top:8px}.wq-ctl,.ql-cnt{display:flex!important;gap:8px;align-items:center}.wq-val,.ql-val{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:10px;background:var(--fond);font-weight:600}.wq-obj,.ql-val{color:var(--mut)}.wq-obj{font-weight:400}
+.ql-val input{width:6ch;min-height:0;border:0;background:none;padding:0;color:var(--texte);font-weight:600;text-align:right;appearance:textfield}
+/* Boss et quêtes du mois */
+.ql-head{display:flex;gap:10px;align-items:start;cursor:pointer}.ql-title{flex:1;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.ql-chev{color:var(--mut)}.ql-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px;font-size:14px;color:var(--mut);cursor:pointer}.ql-st{color:var(--alerte)}.ql-st.acc,.ready .ql-st{color:var(--ok)}.ql-prog{margin-left:auto;color:var(--texte);font-weight:600}
+.ql.done .ql-title{color:var(--mut);text-decoration:line-through}.ql .hpbar{margin-top:8px}.ql-body{margin:12px 0 4px;display:grid;gap:10px}.ql-rw:empty{display:none}.ql-act{display:flex;flex-wrap:wrap;gap:8px}.ql-act .btn{flex:1;white-space:nowrap}
+.steprow{display:flex;flex-wrap:wrap;gap:6px}.stepchip{padding:7px 12px;border:1px solid var(--ligne);border-radius:22px;font-size:14px;cursor:pointer}.stepchip.hit{border-color:transparent;background:color-mix(in srgb,var(--ko) 16%,transparent);color:var(--ko);text-decoration:line-through}
+/* Titres, atouts, hauts faits */
+.titlecard,.perkcard,.hf{display:flex;gap:12px;align-items:center}.locked{opacity:.6}.tbadge,.hf-ic{font-size:20px;width:26px;text-align:center}.titleactive{margin-left:8px;color:var(--or2)}.perkbar{margin-top:6px}.hf{align-items:start}.hf-main{flex:1}.hf-title{font-weight:600;line-height:1.35}.hf-meta{font-size:14px;color:var(--mut)}.hf-rw{margin-top:6px}
+/* Archives */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.kpi-card{display:grid;align-content:start;background:var(--fond);border-radius:10px;padding:12px 14px}.kpi-lab,.kpi-sub,.kpi-method{font-size:14px;line-height:1.4;color:var(--mut)}.kpi-method{margin-top:12px}.kpi-val{order:-1;font:600 22px/1.3 var(--titre)}.kpi-val .u{font-size:16px;color:var(--mut)}.kpi-val.up{color:var(--ok)}.kpi-val.down{color:var(--ko)}
+.cgrid{display:grid;grid-template-columns:auto repeat(7,1fr);gap:5px;align-items:center;text-align:center;margin:12px 0}.cc{min-height:40px;border:0;border-radius:8px;padding:0;font-size:14px;background:var(--fond);color:var(--mut)}.cc.l1{background:color-mix(in srgb,var(--or) 25%,var(--fond))}.cc.l2{background:color-mix(in srgb,var(--or) 45%,var(--fond));color:var(--texte)}.cc.l3{background:color-mix(in srgb,var(--or) 70%,var(--fond));color:var(--texte)}.cc.l4{background:var(--or);color:var(--encre);font-weight:600}.cc.sel{outline:2px solid var(--texte)}.cc.fut{display:grid;place-items:center;background:none;opacity:.5}
+.detail{background:var(--fond);border-radius:10px;padding:12px 14px}.ccd-l{display:flex;gap:8px}.ccd-l.ko{color:var(--mut)}.pq{margin-top:10px;font-size:15px}.pq>div:first-child{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}.pq b{flex:none;white-space:nowrap}
+/* Fenêtres */
+.ed-row{display:flex;gap:6px}.ed-b{flex:1;min-height:44px;padding:6px 0;font-size:20px;line-height:1.2;background:var(--fond);border:1px solid var(--ligne);border-radius:10px}.ed-b.on{border-color:var(--or);background:color-mix(in srgb,var(--or) 18%,var(--fond))}.ed-b span{display:block;font-size:12px}
+.statrewards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.jours-actifs{display:flex;justify-content:space-between}.jours-actifs label{display:grid;justify-items:center;gap:4px;font-size:14px}
+.chestbig{font-size:56px;line-height:1.3;text-align:center}.chestres{font:600 20px/1.3 var(--titre);text-align:center;color:var(--or2);margin:8px 0}.rrow{display:flex;justify-content:space-between;align-items:center;gap:12px}.rrow :last-child{text-align:right}.rfinal{font:600 34px/1.2 var(--titre);text-align:center;margin:14px 0 4px;color:var(--or2)}
+.xpfloat{position:fixed;z-index:150;font:600 18px/1 var(--titre);color:var(--or2);pointer-events:none;animation:xpfloat 1s ease-out forwards}.xpfloat.neg{color:var(--ko)}@keyframes xpfloat{0%{opacity:0;transform:translate(-50%,4px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-44px)}}
 </style></head>
 <body>
-<canvas id="fx"></canvas>
-<header>
+<header hidden>
   <nav id="nav">
     <button data-s="dashboard" class="active">Statut</button>
     <button data-s="week">Quêtes</button>
@@ -627,65 +236,57 @@ html[data-app=fin] .sidebar{padding-top:16px}
 
 <!-- ================= STATUT (dashboard) ================= -->
 <section class="screen active" id="screen-dashboard">
-  <div class="panel hero" style="margin-bottom:16px">
-    <div class="scanglow"></div>
-    <div class="lvlwrap"><div class="xpring" id="d-xpring"></div><div class="lvlbadge"><div><div class="lab">NIVEAU</div><div class="num" id="d-level">1</div></div></div></div>
-    <div style="flex:1;width:100%">
-      <div class="player-row">
-        <span class="player-name" data-prenom></span>
-        <span class="rankchip" id="d-rank">E</span>
-        <span class="title-chip" id="d-title"></span>
-        <span class="streakchip" id="d-streak" style="display:none" title="Jours consécutifs avec au moins une daily validée"></span>
-        <span class="streakchip wk" id="d-wstreak" style="display:none" title="Semaines actives consécutives (≥ 200 XP base) — multiplicateur appliqué à la prochaine clôture"></span>
-        <span class="claimchip" id="d-claims" style="display:none" onclick="showScreen('progression')" title="Récompenses de niveau à réclamer — clique pour ouvrir Progression"></span>
-        <span class="claimchip chest" id="d-chests" style="display:none" onclick="openChest()" title="Coffres du Système — clique pour ouvrir"></span>
-        <span style="margin-left:auto" class="kpi"><span class="dim">XP TOTAL</span> <b id="d-xp">0</b></span>
-      </div>
-      <div class="muted" id="d-rankname" style="margin-bottom:10px;letter-spacing:.5px"></div>
-      <div class="xpbar"><i id="d-xpbar" style="width:0%"></i></div>
-      <div class="dim" id="d-xpinfo" style="font-size:13px;margin-top:7px;letter-spacing:.4px"></div>
-    </div>
+  <div class="panel hero">
+    <div class="medaille"><span class="lab">Niveau</span><b id="d-level">1</b></div>
+    <div class="qui"><span class="player-name" data-prenom></span>
+      <div class="puces"><span class="rankchip" id="d-rank">Rang E</span><span class="title-chip" id="d-title"></span></div>
+      <div class="kpi"><b id="d-xp">0</b><span class="dim">XP au total</span></div></div>
+    <div class="avance"><p id="d-rankname"></p><div class="xpbar"><i id="d-xpbar"></i></div><p class="dim" id="d-xpinfo"></p>
+      <div class="puces"><span class="streakchip" id="d-streak" style="display:none" title="Jours consécutifs avec au moins une daily validée"></span>
+      <span class="streakchip" id="d-wstreak" style="display:none" title="Semaines actives consécutives (≥ 200 XP base) : multiplicateur appliqué à la prochaine clôture"></span>
+      <button type="button" class="claimchip" id="d-claims" style="display:none" onclick="showScreen('progression')" title="Récompenses de niveau à réclamer"></button>
+      <button type="button" class="claimchip" id="d-chests" style="display:none" onclick="openChest()" title="Coffres du Système à ouvrir"></button></div></div>
   </div>
+
 
   <div id="d-penalty" class="penalty" style="display:none"></div>
 
-  <div class="panel" style="margin-bottom:16px">
-    <h3>Quêtes du jour <span id="d-todaylabel" class="dim" style="font-weight:400;text-transform:none;letter-spacing:0"></span></h3>
+  <div class="panel">
+    <h3>Quêtes du jour <span id="d-todaylabel" class="dim"></span></h3>
     <div class="today-grid" id="d-today"></div>
-    <div class="dim" style="font-size:12px;margin-top:10px">Un clic : validé ✓ → raté ✕ → vide. Même logique que la grille de l'onglet Quêtes.</div>
+    <div class="dim" style="margin-top:10px">Touche une fois pour valider, deux fois pour raté, trois fois pour vider.</div>
   </div>
 
-  <div class="panel gatepanel" style="margin-bottom:16px">
-    <h3>⛩ Dungeon Gate <span id="d-gateweek" class="dim" style="font-weight:400;text-transform:none;letter-spacing:0"></span></h3>
-    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-      <div id="d-gatetext" style="flex:1;min-width:220px;font-size:15px;font-weight:600;letter-spacing:.3px"></div>
+  <div class="panel">
+    <h3>Dungeon Gate <span id="d-gateweek" class="dim"></span></h3>
+    <div class="porte"><div id="d-gatetext"></div>
       <button class="btn sm" id="d-gatebtn"></button>
     </div>
-    <div class="dim" style="font-size:12px;margin-top:8px">Un défi surprise par semaine (rotation sur 15). Franchis-le quand tu veux dans la semaine → +75 XP · 📦 +1 coffre.</div>
-    <div class="dim" id="d-gateweak" style="font-size:12px;margin-top:4px"></div>
+    <div class="dim" style="margin-top:8px">Un défi surprise par semaine, parmi 15. Franchis-le quand tu veux : 75 XP et un coffre.</div>
+    <div class="dim" id="d-gateweak" style="margin-top:4px"></div>
   </div>
 
-  <div class="panel" style="margin-bottom:16px">
+  <div class="panel">
     <h3>Attributs</h3>
     <div class="stats-flex">
       <div class="stat-grid" id="d-stats"></div>
       <canvas id="radar" width="300" height="250"></canvas>
     </div>
-    <div class="dim" style="font-size:12px;margin-top:10px">= stats Archives + Hauts faits + boss/monthly « Accompli ».</div>
+    <div class="dim" style="margin-top:10px">Somme des archives, des hauts faits, et des boss et monthly accomplis.</div>
   </div>
 
   <div class="row">
-    <div class="panel" style="flex:1;min-width:280px">
-      <h3>Semaine en cours <span id="d-weekid" class="dim" style="font-weight:400;text-transform:none;letter-spacing:0"></span></h3>
-      <div class="kpi"><span class="dim">XP semaine</span> <b id="d-weekxp" style="font-size:24px">0</b></div>
+    <div class="panel">
+      <h3>Semaine en cours <span id="d-weekid" class="dim"></span></h3>
+      <div class="kpi"><span class="dim">XP semaine</span> <b id="d-weekxp">0</b></div>
       <div class="week-prev" id="d-weekstats" style="margin-top:8px"></div>
     </div>
-    <div class="panel" style="flex:1;min-width:280px">
-      <h3>Boss Fights <span id="d-shadows" class="dim" style="font-weight:400;text-transform:none;letter-spacing:0"></span></h3>
+    <div class="panel">
+      <h3>Boss Fights <span id="d-shadows" class="dim"></span></h3>
       <div id="d-boss"></div>
     </div>
-    <div class="panel" style="flex:1;min-width:280px">
-      <h3>Monthly Quests <span id="d-month" class="dim" style="font-weight:400;text-transform:none"></span></h3>
+    <div class="panel">
+      <h3>Monthly Quests <span id="d-month" class="dim"></span></h3>
       <div id="d-monthly"></div>
     </div>
   </div>
@@ -693,48 +294,45 @@ html[data-app=fin] .sidebar{padding-top:16px}
 
 <!-- ================= QUÊTES (semaine active) ================= -->
 <section class="screen" id="screen-week">
-  <div class="panel" style="margin-bottom:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-    <div><h3 style="margin:0">Quêtes de la semaine</h3><span class="dim" id="w-id"></span></div>
-    <div style="margin-left:auto;text-align:right">
-      <div class="kpi" style="justify-content:flex-end"><span class="dim">XP cette semaine</span> <b id="w-xp">0</b></div>
-      <div class="week-prev" id="w-statprev"></div>
-    </div>
-    <button class="btn" id="w-close">Clôturer la semaine</button>
-    <div id="w-pending" style="display:none;flex-basis:100%;padding:8px 12px;border:1px solid color-mix(in srgb,var(--bad) 55%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);font-size:13px">
-      ⚠️ Semaine passée non clôturée — corrige les cases si besoin, puis clique « Clôturer la semaine ». Les jours non cochés ont été marqués ✕ automatiquement.</div>
+  <div class="panel">
+    <h3>Quêtes de la semaine</h3>
+    <p class="dim" id="w-id"></p><div class="kpi"><b id="w-xp">0</b><span class="dim">XP cette semaine</span></div>
+    <div class="week-prev" id="w-statprev"></div>
+    <button class="btn" id="w-close" style="margin-top:12px">Clôturer la semaine</button>
+    <div id="w-pending" class="penalty" style="display:none;margin-top:12px">
+      Semaine passée non clôturée : corrige les cases si besoin, puis clique « Clôturer la semaine ». Les jours non cochés ont été marqués ✕ automatiquement.</div>
   </div>
 
   <div class="row">
-    <div class="panel" style="flex:1;min-width:320px">
-      <h3>Daily quests — validation par jour</h3>
+    <div class="panel">
+      <h3>Daily quests</h3>
       <table class="daily-grid"><thead><tr><th>Quête</th><th>XP/j</th><th>L M M J V S D</th><th>✓</th></tr></thead>
       <tbody id="w-dailies"></tbody></table>
-      <div class="dim" style="font-size:12px;margin-top:8px">Clic sur un jour : validé ✓ → non validé ✕ → vide. Les jours passés non cochés passent automatiquement en ✕ (rouge) — clic pour corriger (✓ ↔ ✕). ≥ 5 jours validés → +1 stat associée à la daily. Seuls les jours validés donnent de l'XP.</div>
+      <div class="dim" style="margin-top:8px">Touche un jour : validé, raté, puis vide. Les jours passés non cochés deviennent ratés, tu peux les corriger. À partir de 5 jours validés, la daily rapporte +1 dans sa stat. Seuls les jours validés donnent de l'XP.</div>
     </div>
-    <div class="panel" style="flex:1;min-width:320px">
-      <h3>Weekly quests — compteurs</h3>
+    <div class="panel">
+      <h3>Weekly quests</h3>
       <table class="weekly-grid"><thead><tr><th>Quête</th><th>XP/u</th><th>Objectif</th><th>Réalisé</th></tr></thead>
       <tbody id="w-weeklies"></tbody></table>
-      <div class="dim" style="font-size:12px;margin-top:8px">Chaque unité réalisée paie son XP immédiatement. Objectif atteint : +1 unité d'XP offerte + stats. Bonus hebdo : +100 XP & +1 Sagesse si toutes les quêtes marquées « bonus » atteignent leur objectif.</div>
+      <div class="dim" style="margin-top:8px">Chaque unité réalisée paie son XP immédiatement. Objectif atteint : +1 unité d'XP offerte + stats. Bonus hebdo : +100 XP & +1 Sagesse si toutes les quêtes marquées « bonus » atteignent leur objectif.</div>
     </div>
   </div>
 </section>
 
 <!-- ================= PROGRESSION ================= -->
 <section class="screen" id="screen-progression">
-  <div class="panel" style="margin-bottom:16px"><h3>Titres <span id="p-titlecur" class="dim" style="font-weight:400;text-transform:none;letter-spacing:0"></span></h3>
+  <div class="panel"><h3>Titres <span id="p-titlecur" class="dim"></span></h3>
     <div id="p-titles"></div>
-    <div class="dim" style="font-size:12px;margin-top:6px">Le dernier titre débloqué de la liste devient ton titre actif, affiché sur le Statut.</div>
+    <div class="dim" style="margin-top:6px">Le dernier titre débloqué de la liste devient ton titre actif, affiché sur le Statut.</div>
   </div>
-  <div class="panel" style="margin-bottom:16px"><h3>Perks de stats</h3>
+  <div class="panel"><h3>Perks de stats</h3>
     <div id="p-perks"></div>
-    <div class="dim" style="font-size:12px;margin-top:6px">Atteins 10 dans une stat pour débloquer son perk passif — il modifie réellement l'économie d'XP (détail dans l'onglet Guide).</div>
+    <div class="dim" style="margin-top:6px">Atteins 10 dans une stat pour débloquer son perk passif — il modifie réellement l'économie d'XP (détail dans l'onglet Guide).</div>
   </div>
-  <div class="panel" style="margin-bottom:16px"><h3>Hunter Ranks</h3><div class="ranks" id="ranks-legend"></div></div>
+  <div class="panel"><h3>Hunter Ranks</h3><div class="ranks" id="ranks-legend"></div></div>
   <div class="panel">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h3 style="margin:0">20 niveaux / 6 rangs</h3>
-      <button class="btn ghost sm" style="margin-left:auto" id="p-edit">✎ Éditer les récompenses</button></div>
-    <div class="dim" style="font-size:12px;margin:10px 0">Seuils repris de corentin_leveling_v4.xlsx. Tu peux personnaliser le texte des récompenses.</div>
+    <div class="tete"><h3>20 niveaux, 6 rangs</h3><button class="btn ghost sm" id="p-edit">Modifier</button></div>
+    <div class="dim" style="margin-bottom:10px">Seuils repris de corentin_leveling_v4.xlsx. « Modifier » change le texte des récompenses.</div>
     <div class="tablewrap"><table><thead><tr><th>Niv.</th><th>Rang</th><th>XP requis (≥)</th><th>Récompense</th></tr></thead>
     <tbody id="p-table"></tbody></table></div>
   </div>
@@ -742,38 +340,38 @@ html[data-app=fin] .sidebar{padding-top:16px}
 
 <!-- ================= ARCHIVES ================= -->
 <section class="screen" id="screen-history">
-  <div class="panel" style="margin-bottom:16px"><h3>Hauts faits — XP sécurisée <span id="hv-total" class="dim" style="font-weight:400;text-transform:none;letter-spacing:0"></span></h3>
+  <div class="panel"><h3>Hauts faits <span id="hv-total" class="dim"></span></h3>
     <div id="h-vault"></div>
   </div>
-  <div class="panel" style="margin-bottom:16px"><h3>Synthèse de performance</h3>
+  <div class="panel"><h3>Synthèse de performance</h3>
     <div class="kpi-grid" id="h-kpi"></div>
     <div class="kpi-method" id="h-method"></div>
     <div id="h-empty" class="dim" style="text-align:center;padding:30px">Aucune semaine archivée. Clôture une semaine depuis « Quêtes ».</div>
   </div>
-  <div class="panel" style="margin-bottom:16px"><h3>Constance — jours validés par semaine</h3>
-    <div class="dim" style="font-size:12px">Chaque case = nombre de dailies validées ce jour-là (ex. 5/7). Touche une case pour voir lesquelles.</div>
+  <div class="panel"><h3>Constance</h3>
+    <div class="dim">Chaque case = nombre de dailies validées ce jour-là (ex. 5/7). Touche une case pour voir lesquelles.</div>
     <div id="h-heat"></div>
     <div id="h-detail"></div>
     <div id="h-perq"></div>
   </div>
   <div class="panel"><h3>Archive hebdomadaire</h3>
-    <div class="tablewrap"><table><thead><tr><th>Semaine</th><th>XP</th><th>🔥</th><th class="FOR">Force</th><th class="INT">Intelligence</th><th class="VOL">Volonté</th><th class="SAG">Sagesse</th><th class="SOC">Social</th><th class="PRO">Prospérité</th><th></th></tr></thead>
+    <div class="tablewrap"><table><thead><tr><th>Semaine</th><th>XP</th><th>Série</th><th class="FOR">Force</th><th class="INT">Intelligence</th><th class="VOL">Volonté</th><th class="SAG">Sagesse</th><th class="SOC">Social</th><th class="PRO">Prospérité</th><th></th></tr></thead>
     <tbody id="h-table"></tbody></table></div>
   </div>
 </section>
 
 <!-- ================= SYSTÈME (guide) ================= -->
 <section class="screen" id="screen-guide">
-  <div class="panel" style="margin-bottom:16px"><h3>Règles d'XP — générées en direct</h3>
+  <div class="panel"><h3>Règles d'XP</h3>
     <div id="g-rules"></div>
   </div>
-  <div class="panel" style="margin-bottom:16px"><h3>Cycle de vie des quêtes</h3>
-    <p class="muted" style="line-height:1.7">
+  <div class="panel"><h3>Cycle de vie des quêtes</h3>
+    <p class="muted">
     <b>Boss fight :</b> une fois validé, il reste affiché (XP comptée). Pour nettoyer la liste sans perdre l'XP, clique 🏆 → il part dans les <b>Hauts faits</b> (onglet Archives), XP et stats conservées définitivement. ⚠️ Supprimer (✎ → Supprimer) efface aussi son XP.<br>
     <b>Monthly quest :</b> rien à clôturer — au premier chargement d'un nouveau mois, l'XP des monthly accomplies est automatiquement versée aux Hauts faits, puis les quêtes repassent « En cours » pour le nouveau mois. 🏆 permet aussi d'en retirer une définitivement (elle ne reviendra plus).<br>
     <b>Semaine :</b> seule la semaine se clôture manuellement (bouton dans l'onglet Quêtes, le dimanche soir). En cas d'oubli, le Système te propose au chargement suivant d'ouvrir le Rapport de Donjon de la semaine passée (avec possibilité de corriger avant) ; elle est archivée sous son vrai numéro de semaine.</p>
   </div>
-  <div class="note" style="margin-bottom:16px">
+  <div class="note">
     <b>Points de transparence :</b><br>
     • Seuils des 20 niveaux = valeurs exactes lues dans corentin_leveling_v4.xlsx.<br>
     • Toutes les quêtes (dailies, weeklies, boss, monthly) sont personnalisables via ✎ — le guide ci-dessus reflète toujours ta configuration actuelle.<br>
@@ -784,12 +382,10 @@ html[data-app=fin] .sidebar{padding-top:16px}
 
 <!-- modal / toast / level-up -->
 <div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
-<div class="toast" id="toast"><div class="th">NOTIFICATION SYSTÈME</div><div class="tb" id="toast-body"></div></div>
+<div class="toast" id="toast" role="status"></div>
 <div class="lvlup" id="lvlup">
-  <div class="rays"></div>
   <div class="lvlup-box" id="lvlup-box">
-    <div class="lu-alert"><span>!</span></div>
-    <div class="lu-title" id="lu-title">LEVEL UP</div>
+    <div class="lu-title" id="lu-title">Niveau supérieur</div>
     <div class="lu-num" id="lu-num">2</div>
     <div class="lu-sub" id="lu-sub"></div>
     <div class="lu-reward" id="lu-reward"></div>
@@ -797,7 +393,6 @@ html[data-app=fin] .sidebar{padding-top:16px}
   </div>
 </div>
 <div class="lvlup" id="dreport">
-  <div class="rays"></div>
   <div class="report-box" id="dreport-box"></div>
 </div>
 
@@ -886,7 +481,7 @@ function checkTitles(){
   TITLES.forEach(t=>{
     if(t.cond()&&!S.titlesSeen.includes(t.id)){
       S.titlesSeen.push(t.id);
-      if(t.id!=='novice'){sfx('quest');toast('🏅 Titre débloqué : '+t.name);screenFlash();}
+      if(t.id!=='novice'){sfx('quest');toast('Titre débloqué : '+t.name);}
     }
   });
 }
@@ -898,8 +493,8 @@ function claimableCount(){
 }
 function claimReward(lv){
   if(!S.claimed)S.claimed={};
-  S.claimed[lv]=true; sfx('quest'); screenFlash();
-  toast('🎁 Récompense niveau '+lv+' réclamée : '+(rewardFor(lv)||'—'));
+  S.claimed[lv]=true; sfx('quest'); 
+  toast('Récompense niveau '+lv+' réclamée : '+(rewardFor(lv)||'—'));
   render();
 }
 
@@ -907,14 +502,14 @@ function claimReward(lv){
 const STORE='solo_leveling_v4'; // v4 : remise à zéro (l'ancienne sauvegarde v3 reste intacte dans le navigateur)
 const STATS=['FOR','INT','VOL','SAG','SOC','PRO'];
 const COMP={
-  FOR:{name:'Force',ic:'🐂',desc:'Santé, mouvement, sport',color:'#C4561A'},
-  INT:{name:'Intelligence',ic:'🦉',desc:'Apprentissage, créativité, curiosité',color:'#3C6FC4'},
-  VOL:{name:'Volonté',ic:'🐺',desc:'Motivation, discipline, concentration',color:'#5E6B7C'},
-  SAG:{name:'Sagesse',ic:'🦌',desc:'Introspection, calme, gratitude',color:'#1F8F6E'},
-  SOC:{name:'Social',ic:'🦁',desc:'Relations, amitié, famille',color:'#B8892B'},
-  PRO:{name:'Prospérité',ic:'🦅',desc:'Projets, finances, ambition',color:'#7B52C4'}
+  FOR:{name:'Force',ic:'🐂',desc:'Santé, mouvement, sport',color:'#FF9A57'},
+  INT:{name:'Intelligence',ic:'🦉',desc:'Apprentissage, créativité, curiosité',color:'#8FB4FF'},
+  VOL:{name:'Volonté',ic:'🐺',desc:'Motivation, discipline, concentration',color:'#A9B7CC'},
+  SAG:{name:'Sagesse',ic:'🦌',desc:'Introspection, calme, gratitude',color:'#7FDDB4'},
+  SOC:{name:'Social',ic:'🦁',desc:'Relations, amitié, famille',color:'#E4C98F'},
+  PRO:{name:'Prospérité',ic:'🦅',desc:'Projets, finances, ambition',color:'#B9A8FF'}
 };
-function pauseHTML(q,dow){return `<div style="display:grid;gap:8px"><label class="fld" style="flex-direction:row;align-items:center;gap:8px"><input id="ps-pause" type="checkbox" ${q&&q.paused?'checked':''} style="width:auto"> ⏸ Mettre en pause (masquée, sans impact sur tes stats)</label>${dow?`<div><div class="dim" style="font-size:11px;margin-bottom:4px">Jours actifs</div><div style="display:flex;gap:10px">${['L','M','M','J','V','S','D'].map((l,i)=>`<label style="display:flex;flex-direction:column;align-items:center;font-size:11px;gap:2px"><input class="ps-dow" type="checkbox" ${!q||!q.dow||q.dow[i]!==false?'checked':''} style="width:auto">${l}</label>`).join('')}</div></div>`:''}</div>`;}
+function pauseHTML(q,dow){return `<div style="display:grid;gap:8px"><label class="row"><input id="ps-pause" type="checkbox" ${q&&q.paused?'checked':''}> Mettre en pause (masquée, sans impact sur tes stats)</label>${dow?`<div><div class="dim" style="margin-bottom:6px">Jours actifs</div><div class="jours-actifs">${['L','M','M','J','V','S','D'].map((l,i)=>`<label><input class="ps-dow" type="checkbox" ${!q||!q.dow||q.dow[i]!==false?'checked':''}>${l}</label>`).join('')}</div></div>`:''}</div>`;}
 function readPause(dow){const o={paused:!!document.getElementById('ps-pause').checked};if(dow)o.dow=[...document.querySelectorAll('.ps-dow')].map(c=>c.checked);return o;}
 function qArr(k){return k==='boss'?S.boss:S.monthly;}
 function qStep(q){if(q&&q.step>0)return q.step;return /page/i.test((q&&q.unit)||'')?10:1;}
@@ -940,10 +535,10 @@ function edSet(k,v){
 function edInner(){
   const xps=DIFF_XP[ED.kind],D=DIFFS[ED.diff-1],mo=MOMENTS.find(x=>x.k===ED.moment)||MOMENTS[4],cs=ED.comps;
   const xpTxt=ED.touched?('+'+xps[ED.diff-1]+' XP'):(ED.curXp+' XP actuels');
-  const sec=(t,r,sub,items)=>`<div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:13px">${t}</b><span style="font-size:13px">${r}</span></div><div class="dim" style="font-size:11px;margin:2px 0 6px">${sub}</div><div class="ed-row">${items}</div></div>`;
+  const sec=(t,r,sub,items)=>`<div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>${t}</b><span>${r}</span></div><div class="dim" style="margin:2px 0 6px">${sub}</div><div class="ed-row">${items}</div></div>`;
   const dI=DIFFS.map((x,i)=>`<button type="button" class="ed-b${ED.diff===i+1?' on':''}" onclick="edSet('diff',${i+1})" title="${x.name} · +${xps[i]} XP">${x.ic}</button>`).join('');
   const mI=MOMENTS.map(x=>`<button type="button" class="ed-b${ED.moment===x.k?' on':''}" onclick="edSet('moment','${x.k}')" title="${x.name}">${x.ic}</button>`).join('');
-  const cI=STATS.map(k=>`<button type="button" class="ed-b${cs.includes(k)?' on':''}" onclick="edSet('comp','${k}')" title="${COMP[k].name}"${cs.includes(k)?` style="border-color:${COMP[k].color}"`:''}>${COMP[k].ic}<span class="${k}" style="display:block;font-size:10px;letter-spacing:1px">${k}</span></button>`).join('');
+  const cI=STATS.map(k=>`<button type="button" class="ed-b${cs.includes(k)?' on':''}" onclick="edSet('comp','${k}')" title="${COMP[k].name}">${COMP[k].ic}<span class="${k}">${k}</span></button>`).join('');
   const n=(ED.kind==='quest'&&ED.diff>=4)?2:1;
   const hint=(ED.kind==='daily'?'+1 par compétence si ≥ 5 jours dans la semaine':ED.kind==='weekly'?'+1 par compétence si objectif atteint':'+'+n+' par compétence à la validation');
   const right=cs.length===0?'Aucune':cs.length===1?COMP[cs[0]].name:cs.length===STATS.length?'Toutes (6)':cs.length+' compétences';
@@ -976,6 +571,7 @@ function isoWeekId(d){
   const wk=Math.ceil((((d-ys)/86400000)+1)/7);
   return d.getUTCFullYear()+'-S'+String(wk).padStart(2,'0');
 }
+function semaineTxt(id){ const m=/^\d{4}-S0?(\d+)$/.exec(id); return m?'Semaine '+m[1]:id; }
 function weekPending(){ return !!S.week.weekId && S.week.weekId!==isoWeekId(new Date()); }
 /* Jours passés non cochés -> ✕ automatique (rouge). Semaine entière passée non clôturée -> tous les vides en ✕. */
 function autoFailPastDays(){
@@ -1070,7 +666,7 @@ function loot(){
 }
 function grantChest(n,why){
   S.chests=(S.chests||0)+(n||1);
-  toast('📦 '+(n>1?n+' coffres du Système obtenus':'Coffre du Système obtenu')+' — '+why);
+  toast((n>1?n+' coffres du Système obtenus':'Coffre du Système obtenu')+' — '+why);
 }
 function rollChest(){
   const r=Math.random();
@@ -1106,9 +702,8 @@ function openChest(){
     const res=rollChest(), lo=loot();
     if(res.xp){lo.xp+=res.xp;lo.log.push({date:dstr(0),label:res.label,xp:res.xp});xpFloat('+'+res.xp+' XP');}
     else if(res.buff){if(!Array.isArray(S.buffs))S.buffs=[];S.buffs.push(res.buff);lo.log.push({date:dstr(0),label:res.label,xp:0});}
-    sfx('quest');screenFlash();
+    sfx('quest');
     document.getElementById('ch-icon').textContent='🎁';
-    document.getElementById('ch-icon').style.animation='none';
     document.getElementById('ch-results').insertAdjacentHTML('beforeend','<div class="chestres">'+esc(res.label)+'</div>');
     document.getElementById('ch-sub').textContent=S.chests>0?(S.chests+' coffre'+(S.chests>1?'s':'')+' restant'+(S.chests>1?'s':'')):'Stock épuisé';
     const ob=document.getElementById('ch-open');
@@ -1152,23 +747,23 @@ const RENDERERS={dashboard:renderDashboard,week:renderWeek,progression:renderPro
 function activeScreenId(){const el=document.querySelector('.screen.active');return el?el.id.replace('screen-',''):'dashboard';}
 function render(){autoFailPastDays();const fn=RENDERERS[activeScreenId()];if(fn)fn();checkTitles();save();checkLevelUp();}
 
-const RANK_COLORS={S:'#F2B84B',A:'#A98BE8',B:'#7FA8FF',C:'#35CBA8',D:'#C07B45',E:'#948C81'};
+const RANK_COLORS=pont.rangs;
 function rankColor(r){return RANK_COLORS[r]||'var(--acc)';}
 const RANK_INFO=[
-  {r:'S',c:'#F2B84B',d:"Suprême — Hunters d'élite absolue"},
-  {r:'A',c:'#A98BE8',d:"Puissant — Tier supérieur"},
-  {r:'B',c:'#7FA8FF',d:"Confirmé — Niveau intermédiaire haut"},
-  {r:'C',c:'#35CBA8',d:"Standard — Niveau intermédiaire"},
-  {r:'D',c:'#C07B45',d:"Débutant — Faible puissance"},
-  {r:'E',c:'#948C81',d:"Bas niveau — Point de départ"},
+  {r:'S',c:RANK_COLORS.S,d:"Suprême, hunters d'élite absolue"},
+  {r:'A',c:RANK_COLORS.A,d:"Puissant, tier supérieur"},
+  {r:'B',c:RANK_COLORS.B,d:"Confirmé, niveau intermédiaire haut"},
+  {r:'C',c:RANK_COLORS.C,d:"Standard, niveau intermédiaire"},
+  {r:'D',c:RANK_COLORS.D,d:"Débutant, faible puissance"},
+  {r:'E',c:RANK_COLORS.E,d:"Bas niveau, point de départ"},
 ];
 function renderRanks(curRank){
   const el=document.getElementById('ranks-legend'); if(!el)return;
   el.innerHTML=RANK_INFO.map(o=>{const isCur=o.r===curRank;
-    return `<div class="rankcard ${o.r==='S'?'s':''} ${isCur?'cur':''}" style="--c:${o.c}${isCur?';box-shadow:0 0 16px '+o.c+'66':''}">
+    return `<div class="rankcard ${isCur?'cur':''}" style="--c:${o.c}">
       <div class="rbadge">${o.r}</div>
-      <div class="rinfo"><div class="rlabel2">RANG ${o.r}</div><div class="rdesc2">${esc(o.d)}</div></div>
-      ${isCur?'<span class="rcur">ACTUEL</span>':`<span class="rhex">${o.c}</span>`}
+      <div class="rinfo"><div class="rlabel2">Rang ${o.r}</div><div class="rdesc2">${esc(o.d)}</div></div>
+      ${isCur?'<span class="rcur">Actuel</span>':''}
     </div>`;}).join('');
 }
 
@@ -1189,37 +784,32 @@ function renderDashboard(){
   const xp=totalXP(); const lv=levelFromXP(xp);
   document.getElementById('d-level').textContent=lv.level;
   const _rc=rankColor(lv.rank);
-  const _re=document.getElementById('d-rank');_re.textContent='RANG '+lv.rank;_re.style.color=_rc;_re.style.borderColor=_rc;
+  const _re=document.getElementById('d-rank');_re.textContent='Rang '+lv.rank;document.querySelector('.hero').style.setProperty('--rc',_rc);
   const _at=activeTitle();
   const _te=document.getElementById('d-title');
   _te.textContent=_at.name;_te.title=_at.desc+' — voir tous les titres dans Progression';
-  const _bd=document.querySelector('#screen-dashboard .lvlbadge');
-  if(_bd){_bd.style.borderColor=_rc;_bd.style.boxShadow='0 0 30px '+_rc+'66, inset 0 0 24px '+_rc+'40';}
   document.getElementById('d-rankname').textContent=rewardFor(lv.level)||('Rang '+lv.rank);
   animXP(document.getElementById('d-xp'),xp);
-  let pct=100,info='Rang S — niveau max atteint';
+  let pct=100,info='Rang S : niveau maximal atteint.';
   if(lv.next){
     const span=lv.next.xpMin-lv.xpMin; const into=xp-lv.xpMin;
     pct=Math.max(0,Math.min(100, span>0?(into/span*100):100));
-    info=`${fmt(into)} / ${fmt(span)} XP vers niveau ${lv.next.level} (rang ${lv.next.rank}) · ${fmt(lv.next.xpMin-xp)} XP restants`;
+    info=`${fmt(into)} / ${fmt(span)} XP vers le niveau ${lv.next.level} (rang ${lv.next.rank}), encore ${fmt(lv.next.xpMin-xp)}.`;
   }
   const bar=document.getElementById('d-xpbar');
   bar.style.width=pct.toFixed(1)+'%';
-  bar.style.background='linear-gradient(90deg,'+_rc+'cc,'+_rc+')';
   document.getElementById('d-xpinfo').textContent=info;
-  const ring=document.getElementById('d-xpring');
-  if(ring)ring.style.background='conic-gradient('+_rc+' '+pct.toFixed(1)+'%, rgba(255,255,255,.15) 0)';
   const sk=document.getElementById('d-streak');
-  if(sk){const n=(S.streak&&S.streak.count)||0;sk.style.display=n>0?'':'none';sk.textContent='🔥 '+n+' J';}
+  if(sk){const n=(S.streak&&S.streak.count)||0;sk.style.display=n>0?'':'none';sk.textContent=n+(n>1?' jours':' jour')+' de suite';}
   const wsk=document.getElementById('d-wstreak');
-  if(wsk){const ws=weekStreakLast();wsk.style.display=ws>0?'':'none';wsk.textContent='⚡ '+ws+' SEM ×'+multFor(ws+1);}
+  if(wsk){const ws=weekStreakLast();wsk.style.display=ws>0?'':'none';wsk.textContent=ws+(ws>1?' semaines actives':' semaine active')+', XP ×'+String(multFor(ws+1)).replace('.',',');}
   const cc=document.getElementById('d-claims');
-  if(cc){const n=claimableCount();cc.style.display=n>0?'':'none';cc.textContent='🎁 '+n+' récompense'+(n>1?'s':'');}
+  if(cc){const n=claimableCount();cc.style.display=n>0?'':'none';cc.textContent=n+' récompense'+(n>1?'s':'')+' à prendre';}
   const chp=document.getElementById('d-chests');
-  if(chp){const n=S.chests||0;chp.style.display=n>0?'':'none';chp.textContent='📦 '+n+' coffre'+(n>1?'s':'');}
+  if(chp){const n=S.chests||0;chp.style.display=n>0?'':'none';chp.textContent=n+' coffre'+(n>1?'s':'')+' à ouvrir';}
   renderPenalty();renderGate();
   const sh=document.getElementById('d-shadows');
-  if(sh){const n=bossKillCount();sh.textContent=n>0?('· ☠ '+n+' ombre'+(n>1?'s':'')):'';}
+  if(sh){const n=bossKillCount();sh.textContent=n>0?(n+' ombre'+(n>1?'s':'')):'';}
   renderToday();
 
   const cs=cumulativeStats();
@@ -1228,13 +818,13 @@ function renderDashboard(){
   try{drawRadar(cs);}catch(e){console.error(e);} // un souci de radar ne doit jamais masquer boss/monthly
 
   const wk=calcWeek(S.week);
-  document.getElementById('d-weekid').textContent='· '+(S.week.weekId||isoWeekId(new Date()))+(weekPending()?' — à clôturer':'');
+  document.getElementById('d-weekid').textContent=semaineTxt(S.week.weekId||isoWeekId(new Date()))+(weekPending()?', à clôturer':'');
   document.getElementById('d-weekxp').textContent=fmt(wk.xp);
   document.getElementById('d-weekstats').innerHTML=Object.keys(wk.stats).filter(s=>wk.stats[s])
       .map(s=>`<span class="pill ${s}">+${wk.stats[s]} ${cn(s)}</span>`).join('')||'<span class="dim">Aucune stat gagnée pour l\'instant cette semaine.</span>';
 
   document.getElementById('d-boss').innerHTML = S.boss.length? S.boss.map(b=>questLine(b,'boss')).join('') : '<span class="dim">Aucun boss fight.</span>';
-  document.getElementById('d-month').textContent='· '+curMonth();
+  document.getElementById('d-month').textContent=curMonth();
   document.getElementById('d-monthly').innerHTML = S.monthly.length? S.monthly.map(m=>questLine(m,'monthly')).join('') : '<span class="dim">Aucune quête mensuelle.</span>';
 }
 /* ====== QUÊTE DE PÉNALITÉ (dernière semaine archivée à 0 XP) ====== */
@@ -1245,29 +835,29 @@ function renderPenalty(){
   const sc=(S.streak&&S.streak.count)||0;
   if(sc>=3){
     el.className='penalty ok';
-    el.innerHTML='<b>✔ QUÊTE DE PÉNALITÉ ACCOMPLIE</b> — 3 jours consécutifs, le Système te pardonne. Clôture une semaine active pour effacer la trace.';
+    el.innerHTML='<b>Quête de pénalité accomplie.</b> 3 jours consécutifs, le Système te pardonne. Clôture une semaine active pour effacer la trace.';
   }else{
     el.className='penalty';
-    el.innerHTML='<b>⚠️ QUÊTE DE PÉNALITÉ</b> — dernière semaine archivée à 0 XP. Rachat : valide au moins une daily 3 jours consécutifs ('+sc+'/3).';
+    el.innerHTML='<b>Quête de pénalité.</b> Dernière semaine archivée à 0 XP. Rachat : valide au moins une daily 3 jours consécutifs ('+sc+'/3).';
   }
-  el.style.display='flex';
+  el.style.display='block';
 }
 /* ====== DUNGEON GATE DE LA SEMAINE ====== */
 function renderGate(){
   const t=document.getElementById('d-gatetext'); if(!t)return;
   const wid=isoWeekId(new Date());
-  document.getElementById('d-gateweek').textContent='· '+wid;
+  document.getElementById('d-gateweek').textContent=semaineTxt(wid).toLowerCase();
   t.textContent=gateForWeek(wid);
   const b=document.getElementById('d-gatebtn');
   const done=!!(S.gates&&S.gates[wid]);
-  b.textContent=done?'✔ Franchie +'+GATE_XP+' XP':'Franchir la gate (+'+GATE_XP+' XP)';
+  b.textContent=done?'Franchie, +'+GATE_XP+' XP':'Franchir la gate (+'+GATE_XP+' XP)';
   b.className='btn sm'+(done?' ghost':'');
   b.onclick=toggleGate;
   const gw=document.getElementById('d-gateweak');
   if(gw){
     const cs=cumulativeStats();
     let ws=STATS[0];STATS.forEach(s=>{if(cs[s]<cs[ws])ws=s;});
-    gw.innerHTML='Le Système cible ta faiblesse : <b class="'+ws+'">'+ws+' '+cs[ws]+'</b> — garde-la en tête en franchissant la gate.';
+    gw.innerHTML='Le Système cible ta faiblesse : <b class="'+ws+'">'+ws+' '+cs[ws]+'</b>. Garde-la en tête en franchissant la gate.';
   }
 }
 function toggleGate(){
@@ -1279,28 +869,27 @@ function toggleGate(){
   }
   S.gates[wid]=true;
   S.chests=(S.chests||0)+1;
-  sfx('quest');xpFloat('+'+GATE_XP+' XP');screenFlash();
-  toast('⛩ Gate franchie ! +'+GATE_XP+' XP · 📦 +1 coffre du Système');
+  sfx('quest');xpFloat('+'+GATE_XP+' XP');
+  toast('Gate franchie ! +'+GATE_XP+' XP et un coffre du Système');
   render();
 }
 /* ====== QUÊTES DU JOUR (validation en un clic depuis le Statut) ====== */
 function renderToday(){
   const el=document.getElementById('d-today'); if(!el)return;
   if(weekPending()){
-    el.innerHTML=`<div class="dim" style="line-height:1.6">⚠️ La semaine ${esc(S.week.weekId)} n'a pas été clôturée.
-      <button class="btn sm" style="margin-left:8px" onclick="showScreen('week')">Vérifier &amp; clôturer</button></div>`;
-    const lb0=document.getElementById('d-todaylabel'); if(lb0)lb0.textContent='· semaine à clôturer';
+    el.innerHTML=`<div class="porte"><span>La semaine ${esc(S.week.weekId)} n\'a pas été clôturée.</span><button class="btn sm" onclick="showScreen('week')">Vérifier &amp; clôturer</button></div>`;
+    const lb0=document.getElementById('d-todaylabel'); if(lb0)lb0.textContent='semaine à clôturer';
     return;
   }
   const todayIdx=(new Date().getDay()+6)%7;
   const dayNames=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
   const lb=document.getElementById('d-todaylabel');
-  if(lb)lb.textContent='· '+dayNames[todayIdx];
+  if(lb)lb.textContent=dayNames[todayIdx];
   const mrank=q=>{const i=MOMENTS.findIndex(x=>x.k===q.moment);return i<0?MOMENTS.length-1:i;};
   el.innerHTML=S.week.dailies.map((d,di)=>({d,di})).sort((a,b)=>mrank(a.d)-mrank(b.d)||a.di-b.di).filter(({d})=>!d.paused&&!(d.dow&&d.dow[todayIdx]===false)).map(({d,di})=>{
     const v=d.days[todayIdx];
     return `<button class="tq ${v===true?'done':(v==='ko'?'fail':'')}" onclick="toggleDay(${di},${todayIdx})">
-      <span class="tq-check">${v===true?'✓':(v==='ko'?'✕':'')}</span>
+      <span class="tq-check">${v==='ko'?'✕':''}</span>
       <span class="tq-label">${esc(d.label)}${bdg(d,d.statRewards)}</span>
       <span class="tq-xp">+${d.xp} XP</span></button>`;
   }).join('')||'<span class="dim">Aucune daily configurée.</span>';
@@ -1332,12 +921,12 @@ function questLine(q,kind){
       <div class="ql-title">${esc(q.label)}${bdg(q,q.rewards)}</div>
       <span class="ql-chev">${open?'▴':'▾'}</span>
     </div>
-    <div class="ql-meta" onclick="qToggle('${q.id}')"><span class="ql-st${acc?' acc':''}">${acc?'✓ Accompli':(ready?'Objectif atteint':'En cours')}</span><span>${q.xp} XP</span>${prog?`<span class="ql-prog">${prog}</span>`:''}</div>
+    <div class="ql-meta" onclick="qToggle('${q.id}')"><span class="ql-st${acc?' acc':''}">${acc?'Accompli':(ready?'Objectif atteint':'En cours')}</span><span>${q.xp} XP</span>${prog?`<span class="ql-prog">${prog}</span>`:''}</div>
     ${mini}
     ${open?`<div class="ql-body"><div class="ql-rw">${rw}</div>${steps}${cnt}
-      <div class="ql-act"><button class="btn sm ${acc?'ghost':'ql-main'}" onclick="toggleQuest('${kind}','${q.id}')">${acc?'Rouvrir':'Valider'}</button>
-      ${acc?`<button class="btn sm ghost" onclick="archiveQuest('${kind}','${q.id}')" title="Archiver dans les Hauts faits (XP conservée définitivement)">🏆 Archiver</button>`:''}
-      <button class="btn sm ghost" onclick="editQuest('${kind}','${q.id}')" aria-label="Modifier">✎ Modifier</button></div></div>`:''}
+      <div class="ql-act"><button class="btn sm ${acc?'ghost':''}" onclick="toggleQuest('${kind}','${q.id}')">${acc?'Rouvrir':'Valider'}</button>
+      ${acc?`<button class="btn sm ghost" onclick="archiveQuest('${kind}','${q.id}')" title="Archiver dans les Hauts faits (XP conservée définitivement)">Archiver</button>`:''}
+      <button class="btn sm ghost" onclick="editQuest('${kind}','${q.id}')" aria-label="Modifier">Modifier</button></div></div>`:''}
   </div>`;
 }
 
@@ -1366,16 +955,16 @@ function drawRadar(cs){
   ctx.beginPath();
   for(let i=0;i<=N;i++){const v=vals[i%N];const[x,y]=pt(i%N,R*Math.max(.04,v/max)); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
   // Le canvas ne comprend ni var() ni color-mix() : on résout l'accent en r,g,b
-  let rgb='240,118,44';
-  try{const v=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
+  let rgb='212,175,55';
+  try{const v=getComputedStyle(document.documentElement).getPropertyValue('--or').trim();
     if(v){ctx.fillStyle='#000';ctx.fillStyle=v;const h=ctx.fillStyle;if(/^#[0-9a-f]{6}$/i.test(h))rgb=[1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(',');}}catch(e){}
   const grad=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);
-  grad.addColorStop(0,'rgba('+rgb+',.40)');grad.addColorStop(1,'rgba(255,178,94,.30)');
+  grad.addColorStop(0,'rgba('+rgb+',.40)');grad.addColorStop(1,'rgba('+rgb+',.22)');
   ctx.fillStyle=grad;ctx.fill();
   ctx.strokeStyle='rgba('+rgb+',.95)';ctx.lineWidth=1.6;
-  ctx.shadowColor='rgba('+rgb+',.70)';ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;
+  ctx.stroke();
   // points + labels
-  ctx.font='600 12px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='600 13px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(let i=0;i<N;i++){
     const s=STATS[i],v=vals[i];
     const[px,py]=pt(i,R*Math.max(.04,v/max));
@@ -1388,7 +977,7 @@ function drawRadar(cs){
 function renderWeek(){
   const _now=new Date();
   const _pending=weekPending();
-  document.getElementById('w-id').textContent=(S.week.weekId||isoWeekId(_now))+' \u00b7 '+_now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('w-id').textContent=semaineTxt(S.week.weekId||isoWeekId(_now))+', '+_now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const _pb=document.getElementById('w-pending'); if(_pb)_pb.style.display=_pending?'block':'none';
   const tb=document.getElementById('w-dailies');
   const dn=['L','M','M','J','V','S','D'];
@@ -1397,7 +986,7 @@ function renderWeek(){
     const cells=d.days.map((v,i)=>`<span class="day ${v===true?'on':(v==='ko'?'ko':'')}${(i===todayIdx&&!_pending)?' today':''}" role="button" tabindex="0" onclick="toggleDay(${di},${i})" title="${dn[i]}${v===true?' \u2014 valid\u00e9':(v==='ko'?' \u2014 non valid\u00e9':'')}">${v==='ko'?'\u2715':dn[i]}</span>`).join('');
     const n=d.days.filter(v=>v===true).length;
     const rw=Object.keys(d.statRewards||{}).map(s=>'+'+d.statRewards[s]+' '+s).join(' ');
-    return `<tr><td><b>${esc(d.label)}</b>${bdg(d,d.statRewards)}${d.season?' <span class="pill" style="font-size:11px;padding:1px 6px">HABITUDE</span>':''} <button class="btn sm ghost" style="padding:0 6px" onclick="openDailyModal('${d.id}')" title="Modifier la daily">✎</button><div class="dim" style="font-size:11px">→ ${rw?rw+' si ≥5j':'pas de stat'}<span class="dq-xp">+${d.xp} XP/j</span></div></td>
+    return `<tr><td class="q-tete"><b>${esc(d.label)}${bdg(d,d.statRewards)}${d.season?' <span class="pill">habitude</span>':''}</b><button class="icobtn nu" onclick="openDailyModal('${d.id}')" title="Modifier la daily" aria-label="Modifier">✎</button><div class="dim">${rw?rw+' dès 5 jours':'pas de stat'}<span class="dq-xp">+${d.xp} XP par jour</span></div></td>
       <td>${d.xp}</td><td>${cells}</td>
       <td><b class="${n>=5?'VIT':''}">${n}</b>/7</td></tr>`;
   }).join('');
@@ -1406,21 +995,20 @@ function renderWeek(){
     const obj=w.objective||0; const ok=w.current>=obj;
     const rw=Object.keys(w.statRewards||{}).map(s=>'+'+w.statRewards[s]+' '+s).join(' ');
     const pc=obj>0?Math.min(100,w.current/obj*100):0;
-    return `<tr class="${ok?'wq-ok':''}"><td><b>${esc(w.label)}</b>${bdg(w,w.statRewards)}${w.season?' <span class="pill" style="font-size:11px;padding:1px 6px">HABITUDE</span>':''}<div class="dim" style="font-size:11px">${rw?'≥ obj. → '+rw:'pas de stat'}${w.bonus?' · compte bonus':''}<span class="dq-xp">+${w.xpPerUnit} XP/u</span></div><div class="xpbar wq-bar"><i style="width:${pc.toFixed(1)}%"></i></div></td><td>${w.xpPerUnit}</td>
+    return `<tr class="${ok?'wq-ok':''}"><td><div class="q-tete"><b>${esc(w.label)}${bdg(w,w.statRewards)}${w.season?' <span class="pill">habitude</span>':''}</b><button class="icobtn nu" onclick="openWeeklyModal('${w.id}')" title="Modifier la quête" aria-label="Modifier">✎</button><div class="dim">${rw?rw+' à l’objectif':'pas de stat'}${w.bonus?', compte pour le bonus':''}<span class="dq-xp">+${w.xpPerUnit} XP l’unité</span></div></div><div class="xpbar wq-bar"><i style="width:${pc.toFixed(1)}%"></i></div></td><td>${w.xpPerUnit}</td>
       <td>${obj}</td>
       <td class="wq-ctl"><button class="btn sm ghost" onclick="bumpWeekly(${wi},-1)" aria-label="Retirer 1">−</button>
           <b class="wq-val ${ok?'VIT':''}">${w.current}<span class="wq-obj"> / ${obj}</span></b>
-          <button class="btn sm ghost" onclick="bumpWeekly(${wi},1)" aria-label="Ajouter 1">+</button>
-          <button class="btn sm ghost" onclick="openWeeklyModal('${w.id}')" title="Modifier la quête" aria-label="Modifier">✎</button></td></tr>`;
+          <button class="btn sm ghost" onclick="bumpWeekly(${wi},1)" aria-label="Ajouter 1">+</button></td></tr>`;
   }).join('');
   const wk=calcWeek(S.week);
   document.getElementById('w-xp').textContent=fmt(wk.xp);
   const _act=wk.xp>=ACTIVE_WEEK_XP, _st=_act?weekStreakLast()+1:0, _m=multFor(_st);
   const _stline=_act
-    ?`<div class="dim" style="font-size:12px;margin-top:4px">⚡ Semaine active — clôture ×${_m}${_m>1?' (streak '+_st+' sem) → '+fmt(Math.round(wk.xp*_m))+' XP':''}</div>`
-    :`<div class="dim" style="font-size:12px;margin-top:4px">Semaine active à partir de ${ACTIVE_WEEK_XP} XP — en dessous, le streak hebdo retombe à 0</div>`;
+    ?`<div class="dim" style="margin-top:4px">Semaine active, clôture ×${_m}${_m>1?' (série de '+_st+' semaines), soit '+fmt(Math.round(wk.xp*_m))+' XP':''}</div>`
+    :`<div class="dim" style="margin-top:4px">Semaine active à partir de ${ACTIVE_WEEK_XP} XP. En dessous, la série retombe à 0.</div>`;
   document.getElementById('w-statprev').innerHTML=Object.keys(wk.stats).filter(s=>wk.stats[s])
-      .map(s=>`<span class="pill ${s}">+${wk.stats[s]} ${cn(s)}</span>`).join('')+(wk.bonus?' <span class="pill" style="color:var(--ok)">BONUS ✓</span>':'')+_stline;
+      .map(s=>`<span class="pill ${s}">+${wk.stats[s]} ${cn(s)}</span>`).join('')+(wk.bonus?' <span class="pill" style="color:var(--ok)">bonus complet</span>':'')+_stline;
 }
 /* ====================== PROGRESSION ====================== */
 let progEdit=false;
@@ -1433,24 +1021,24 @@ function renderProgression(){
   document.getElementById('p-table').innerHTML=LEVELS.map(l=>{
     const claim = l.level<=cur
       ? (S.claimed[l.level]
-          ? '<div class="dim" style="font-size:11px;margin-top:4px">✔ réclamée</div>'
-          : `<div style="margin-top:6px"><button class="btn sm" onclick="claimReward(${l.level})">🎁 Réclamer</button></div>`)
+          ? '<div class="dim" style="margin-top:4px">réclamée</div>'
+          : `<div style="margin-top:6px"><button class="btn sm" onclick="claimReward(${l.level})">Réclamer</button></div>`)
       : '';
     return `<tr class="${l.level===cur?'curlevel':''}"><td><b>${l.level}</b></td>
-     <td style="color:${rankColor(l.rank)};font-weight:800;font-family:var(--fhead)">${l.rank}</td>
+     <td style="color:${rankColor(l.rank)};font-family:var(--fhead)">${l.rank}</td>
      <td>${fmt(l.xpMin)}</td>
      <td class="muted">${progEdit?`<input value="${esc(rewardFor(l.level))}" onchange="progSetReward(${l.level},this.value)" style="width:100%">`:esc(rewardFor(l.level))}${claim}</td></tr>`;}).join('');
   const tp=document.getElementById('p-titles');
   if(tp){
     const act=activeTitle();
     const pc=document.getElementById('p-titlecur');
-    if(pc)pc.textContent='· actif : '+act.name;
+    if(pc)pc.textContent='actif : '+act.name;
     tp.innerHTML=TITLES.map(t=>{
       const u=t.cond();
       return `<div class="titlecard ${u?'':'locked'}">
         <span class="tbadge">${u?'🏅':'🔒'}</span>
-        <div style="flex:1"><b style="color:var(--wis)">${esc(t.name)}</b>${u&&t.id===act.id?'<span class="titleactive">ACTIF</span>':''}
-        <div class="dim" style="font-size:12px">${esc(t.desc)}</div></div></div>`;}).join('');
+        <div style="flex:1"><b>${esc(t.name)}</b>${u&&t.id===act.id?'<span class="titleactive">Actif</span>':''}
+        <div class="dim">${esc(t.desc)}</div></div></div>`;}).join('');
   }
   const pp=document.getElementById('p-perks');
   if(pp){
@@ -1459,8 +1047,8 @@ function renderProgression(){
       const p=PERKS[s], u=cs[s]>=PERK_AT, pc=Math.min(100,cs[s]/PERK_AT*100);
       return `<div class="perkcard ${u?'':'locked'}">
         <span class="tbadge">${u?'✨':'🔒'}</span>
-        <div style="flex:1"><b class="${s}">${cn(s)} ${PERK_AT} — ${esc(p.name)}</b>
-          <div class="dim" style="font-size:12px">${esc(p.eff)} · ${cs[s]}/${PERK_AT}</div>
+        <div style="flex:1"><b class="${s}">${cn(s)} ${PERK_AT} : ${esc(p.name)}</b>
+          <div class="dim">${esc(p.eff)} · ${cs[s]}/${PERK_AT}</div>
           <div class="perkbar"><i style="width:${pc.toFixed(0)}%"></i></div></div></div>`;
     }).join('');
   }
@@ -1474,16 +1062,16 @@ function renderHistory(){
   if(ve){
     const v=S.vault;
     if(v&&v.log&&v.log.length){
-      vt.textContent='· '+fmt(v.xp||0)+' XP';
+      vt.textContent=fmt(v.xp||0)+' XP';
       const nsh=v.log.filter(e=>e.type==='boss').length;
       if(nsh)vt.textContent+=' · ☠ '+nsh+' ombre'+(nsh>1?'s':'');
       if(S.loot&&S.loot.xp)vt.textContent+=' · 📦 loot +'+fmt(S.loot.xp)+' XP';
       ve.innerHTML=v.log.slice().reverse().map(e=>{
-        const rw=Object.keys(e.rewards||{}).filter(k=>e.rewards[k]).map(k=>`<span class="pill ${k}" style="font-size:11px">+${e.rewards[k]} ${cn(k)}</span>`).join('');
+        const rw=Object.keys(e.rewards||{}).filter(k=>e.rewards[k]).map(k=>`<span class="pill ${k}">+${e.rewards[k]} ${cn(k)}</span>`).join('');
         return `<div class="hf">
           <span class="hf-ic">${e.type==='boss'?'☠':'🏆'}</span>
           <div class="hf-main"><div class="hf-title">${esc(e.label)}</div>
-            <div class="hf-meta">${e.type==='boss'?'Ombre — Boss Fight':'Monthly'} · ${esc(e.date||'')}</div>
+            <div class="hf-meta">${e.type==='boss'?'Boss':'Monthly'} · ${esc(e.date||'')}</div>
             <div class="hf-rw"><span class="pill" style="color:var(--ok)">+${fmt(e.xp)} XP</span>${rw}</div></div>
         </div>`;}).join('');
     } else {
@@ -1497,7 +1085,7 @@ function renderHistory(){
   if(!h.length){
     empty.style.display='block'; kpi.style.display='none'; if(method)method.style.display='none';
   } else {
-    empty.style.display='none'; kpi.style.display='grid'; if(method)method.style.display='block';
+    empty.style.display='none'; kpi.style.display=''; if(method)method.style.display='block';
     const n=h.length;
     // Moyenne : XP total / nb semaines
     const total=h.reduce((s,r)=>s+(r.xp||0),0);
@@ -1505,9 +1093,9 @@ function renderHistory(){
     // Écart des deux dernières semaines archivées = XP dernière − XP avant-dernière
     let deltaCard;
     if(n<2){
-      deltaCard=`<div class="kpi-card" style="--kc:var(--dim)">
+      deltaCard=`<div class="kpi-card">
         <div class="kpi-lab">Dernière vs précédente</div>
-        <div class="kpi-val flat">—</div>
+        <div class="kpi-val">—</div>
         <div class="kpi-sub">≥ 2 semaines requises</div></div>`;
     } else {
       const prev=h[n-2], last=h[n-1];
@@ -1517,13 +1105,13 @@ function renderHistory(){
       const arrow=delta>0?'▲':delta<0?'▼':'▬';
       const sign=delta>0?'+':'';
       const pct=((prev.xp||0)>0)?` · ${sign}${Math.round(delta/prev.xp*100)} %`:'';
-      deltaCard=`<div class="kpi-card" style="--kc:var(--${kc})">
+      deltaCard=`<div class="kpi-card">
         <div class="kpi-lab">Dernière vs précédente</div>
         <div class="kpi-val ${cls}">${arrow} ${sign}${fmt(delta)} <span class="u">XP</span></div>
         <div class="kpi-sub">${wlab(prev.weekId)} → ${wlab(last.weekId)}${pct}</div></div>`;
     }
     kpi.innerHTML=
-      `<div class="kpi-card" style="--kc:var(--int)">
+      `<div class="kpi-card">
         <div class="kpi-lab">Moyenne / semaine</div>
         <div class="kpi-val">${fmt(avg)} <span class="u">XP</span></div>
         <div class="kpi-sub">${fmt(total)} XP sur ${n} sem.</div></div>`+
@@ -1533,11 +1121,11 @@ function renderHistory(){
   }
   renderConstance(h);
   document.getElementById('h-table').innerHTML = h.length? h.map((r,i)=>{
-    const stk=r.streak?('🔥'+r.streak+((r.mult||1)>1?' <span class="dim">×'+r.mult+'</span>':'')):'<span class="dim">—</span>';
-    const xpcell=(r.mult||1)>1?`<b>${fmt(r.xp)}</b> <span class="dim" style="font-size:11px">(${fmt(weekBase(r))})</span>`:`<b>${fmt(r.xp)}</b>`;
+    const stk=r.streak?(r.streak+((r.mult||1)>1?' <span class="dim">×'+r.mult+'</span>':'')):'<span class="dim">—</span>';
+    const xpcell=(r.mult||1)>1?`<b>${fmt(r.xp)}</b> <span class="dim">(${fmt(weekBase(r))})</span>`:`<b>${fmt(r.xp)}</b>`;
     return `<tr><td>${r.weekId}</td><td>${xpcell}</td><td style="white-space:nowrap">${stk}</td>
      ${STATS.map(k=>`<td class="${k}">${r[k]||0}</td>`).join('')}
-     <td><button class="btn sm danger" onclick="delHistory(${i})">✕</button></td></tr>`;}).join('')
+     <td><button class="icobtn nu" onclick="delHistory(${i})" aria-label="Supprimer">✕</button></td></tr>`;}).join('')
     : '<tr><td colspan="10" class="dim" style="text-align:center">Vide</td></tr>';
 }
 
@@ -1546,45 +1134,45 @@ function renderGuide(){
   const el=document.getElementById('g-rules'); if(!el)return;
   const stat=r=>{
     const ks=Object.keys(r||{}).filter(s=>r[s]);
-    return ks.length?ks.map(s=>`<span class="pill ${s}" style="font-size:11px">+${r[s]} ${cn(s)}</span>`).join(''):'<span class="dim">—</span>';
+    return ks.length?ks.map(s=>`<span class="pill ${s}">+${r[s]} ${cn(s)}</span>`).join(''):'<span class="dim">—</span>';
   };
   const dRows=S.week.dailies.map(d=>
     `<tr><td><b>${esc(d.label)}</b></td><td>${d.xp} XP/jour</td><td>${stat(d.statRewards)}</td></tr>`).join('');
   const wRows=S.week.weeklies.map(q=>
-    `<tr><td><b>${esc(q.label)}</b></td><td>${q.xpPerUnit} XP/unité</td><td>≥ ${q.objective||0}</td><td>${stat(q.statRewards)}</td><td>${q.bonus?'<span class="pill" style="color:var(--ok);font-size:11px">BONUS</span>':'<span class="dim">—</span>'}</td></tr>`).join('');
+    `<tr><td><b>${esc(q.label)}</b></td><td>${q.xpPerUnit} XP/unité</td><td>≥ ${q.objective||0}</td><td>${stat(q.statRewards)}</td><td>${q.bonus?'<span class="pill" style="color:var(--ok)">bonus</span>':'<span class="dim">—</span>'}</td></tr>`).join('');
   const bonusList=S.week.weeklies.filter(q=>q.bonus).map(q=>'<b>'+esc(q.label)+'</b>').join(' · ');
   el.innerHTML=`
     <p class="muted" style="margin-top:0">Ce guide est généré automatiquement depuis tes quêtes actuelles — modifie une quête (✎) dans l'onglet Quêtes et il se met à jour tout seul.</p>
     <h3 style="margin-top:16px">Dailies</h3>
     <p class="muted" style="margin:0 0 8px">XP gagnée pour chaque jour validé · stats gagnées si la quête est validée <b>≥ 5 jours</b> dans la semaine.</p>
-    <table><thead><tr><th>Quête</th><th>XP</th><th>Stats si ≥ 5 j</th></tr></thead><tbody>${dRows}</tbody></table>
+    <div class="tablewrap"><table><thead><tr><th>Quête</th><th>XP</th><th>Stats si ≥ 5 j</th></tr></thead><tbody>${dRows}</tbody></table></div>
     <h3 style="margin-top:20px">Weeklies</h3>
     <p class="muted" style="margin:0 0 8px">Chaque unité réalisée paie <b>immédiatement</b> son XP (réalisé × XP/unité). Objectif atteint : <b>+1 unité d'XP offerte</b> + les stats.</p>
-    <table><thead><tr><th>Quête</th><th>XP</th><th>Objectif</th><th>Stats si atteint</th><th>Bonus</th></tr></thead><tbody>${wRows}</tbody></table>
+    <div class="tablewrap"><table><thead><tr><th>Quête</th><th>XP</th><th>Objectif</th><th>Stats si atteint</th><th>Bonus</th></tr></thead><tbody>${wRows}</tbody></table></div>
     <p class="muted" style="margin-top:10px">Bonus hebdo complet : si ${bonusList||'aucune quête bonus définie'} atteignent toutes leur objectif → <b>+100 XP +1 Sagesse</b>.</p>
     <h3 style="margin-top:20px">Streak hebdo & multiplicateur</h3>
-    <p class="muted" style="margin:0;line-height:1.7">Une semaine est <b>active</b> si elle est clôturée avec ≥ ${ACTIVE_WEEK_XP} XP de base.
+    <p class="muted" style="margin:0">Une semaine est <b>active</b> si elle est clôturée avec ≥ ${ACTIVE_WEEK_XP} XP de base.
     Semaines actives consécutives → l'XP de la clôture est multipliée : <b>≥ 2 sem ×1.1 · ≥ 4 sem ×1.25 · ≥ 8 sem ×1.5</b>.
     Une semaine sous le seuil remet le streak à 0 (mais l'XP déjà gagnée reste acquise).</p>
     <h3 style="margin-top:20px">Dungeon Gate</h3>
-    <p class="muted" style="margin:0;line-height:1.7">Un défi surprise par semaine (rotation sur ${GATES.length} défis), affiché sur le Statut. Franchi → <b>+${GATE_XP} XP</b>.</p>
+    <p class="muted" style="margin:0">Un défi surprise par semaine (rotation sur ${GATES.length} défis), affiché sur le Statut. Franchi → <b>+${GATE_XP} XP</b>.</p>
     <h3 style="margin-top:20px">Quête de pénalité</h3>
-    <p class="muted" style="margin:0;line-height:1.7">Semaine archivée à <b>0 XP</b> → le Système exige un rachat : valider au moins une daily <b>3 jours consécutifs</b>. La bannière disparaît à la prochaine semaine active.</p>
+    <p class="muted" style="margin:0">Semaine archivée à <b>0 XP</b> → le Système exige un rachat : valider au moins une daily <b>3 jours consécutifs</b>. La bannière disparaît à la prochaine semaine active.</p>
     <h3 style="margin-top:20px">Titres & récompenses</h3>
-    <p class="muted" style="margin:0;line-height:1.7"><b>Titres :</b> débloqués par tes actes (streaks, boss, rang) — le plus prestigieux devient ton titre actif (voir Progression).<br>
+    <p class="muted" style="margin:0"><b>Titres :</b> débloqués par tes actes (streaks, boss, rang) — le plus prestigieux devient ton titre actif (voir Progression).<br>
     <b>Récompenses de niveau :</b> chaque niveau atteint offre une récompense réelle à <b>réclamer</b> (bouton 🎁 dans Progression). Une récompense non prise est une dette du Système envers toi.</p>
     <h3 style="margin-top:20px">Coffres du Système</h3>
-    <p class="muted" style="margin:0;line-height:1.7">Gagnés par : <b>gate franchie</b> (+1) · <b>daily parfaite 7/7</b> à la clôture (+1 chacune) · <b>bonus hebdo complet</b> (+1).
+    <p class="muted" style="margin:0">Gagnés par : <b>gate franchie</b> (+1) · <b>daily parfaite 7/7</b> à la clôture (+1 chacune) · <b>bonus hebdo complet</b> (+1).
     Contenu tiré au sort à l'ouverture : 40 % +25 XP · 30 % +50 XP · 15 % +75 XP · 10 % buff ×2 sur une daily du lendemain · 5 % +150 XP (Relique royale).</p>
     <h3 style="margin-top:20px">Perks de stats (palier ${PERK_AT})</h3>
-    <p class="muted" style="margin:0;line-height:1.7">Force / Social / Prospérité → +5 XP/unité sur les weeklies concernés · Intelligence / Volonté → +2 XP/jour sur les dailies concernés · Sagesse → bonus hebdo à 150 XP.
+    <p class="muted" style="margin:0">Force / Social / Prospérité → +5 XP/unité sur les weeklies concernés · Intelligence / Volonté → +2 XP/jour sur les dailies concernés · Sagesse → bonus hebdo à 150 XP.
     Actifs automatiquement dans tous les calculs dès le palier atteint (progression dans l'onglet Progression).</p>
     <h3 style="margin-top:20px">Boss à barre de vie</h3>
-    <p class="muted" style="margin:0;line-height:1.7">Ajoute des <b>étapes</b> à un boss (✎, une par ligne — ex. paliers 120/130/140/150 kg) : chaque étape cochée porte un coup et fait chuter sa barre de vie. À 0 HP, le boss est vaincu et son XP versée automatiquement.</p>
+    <p class="muted" style="margin:0">Ajoute des <b>étapes</b> à un boss (✎, une par ligne — ex. paliers 120/130/140/150 kg) : chaque étape cochée porte un coup et fait chuter sa barre de vie. À 0 HP, le boss est vaincu et son XP versée automatiquement.</p>
     <h3 style="margin-top:20px">Rapport de Donjon</h3>
-    <p class="muted" style="margin:0;line-height:1.7">La clôture de semaine affiche d'abord le bilan complet (XP, streak, multiplicateur, stats, meilleure daily, butin) — rien n'est archivé avant confirmation. Les jours validés sont conservés et alimentent la heatmap de constance (Archives).</p>
+    <p class="muted" style="margin:0">La clôture de semaine affiche d'abord le bilan complet (XP, streak, multiplicateur, stats, meilleure daily, butin) — rien n'est archivé avant confirmation. Les jours validés sont conservés et alimentent la heatmap de constance (Archives).</p>
     <h3 style="margin-top:20px">Boss fights & Monthly</h3>
-    <p class="muted" style="margin:0;line-height:1.7">
+    <p class="muted" style="margin:0">
     <b>Boss fights :</b> XP libre (300–500 conseillé) + stats personnalisées, comptés au passage en « Accompli ».<br>
     <b>Monthly :</b> XP + stats au passage en « Accompli » · reset automatique chaque début de mois, l'XP des quêtes accomplies étant sécurisée dans les <b>Hauts faits</b>.</p>`;
 }
@@ -1616,7 +1204,7 @@ function toggleDay(di,i){
       loot().xp+=d.xp;
       loot().log.push({date:dstr(0),label:'Buff ×2 consommé — '+d.label,xp:d.xp});
       gain=d.xp*2;
-      toast('⚡ Buff ×2 consommé sur « '+d.label+' » !');
+      toast('Buff ×2 consommé sur « '+d.label+' » !');
     }
     xpFloat('+'+gain+' XP'); if(!weekPending())bumpStreak(i);
   }
@@ -1633,7 +1221,7 @@ function bumpStreak(dayIdx){
   if(S.streak.last===today)return;
   S.streak.count = S.streak.last===dstr(-1) ? S.streak.count+1 : 1;
   S.streak.last=today;
-  if(S.streak.count>=2)toast('🔥 Streak : '+S.streak.count+' jours consécutifs !');
+  if(S.streak.count>=2)toast(S.streak.count+' jours de suite !');
 }
 function bumpWeekly(wi,delta){
   const w=S.week.weeklies[wi];
@@ -1645,7 +1233,7 @@ function bumpWeekly(wi,delta){
   const after=w.current>=(w.objective||0);
   sfx(delta>0?'tick':'untick');
   if(delta>0)xpFloat(after?'+'+w.xpPerUnit+' XP':'+1');
-  if(!before&&after){sfx('quest');toast(`Objectif « ${w.label} » atteint !`);screenFlash();}
+  if(!before&&after){sfx('quest');toast(`Objectif « ${w.label} » atteint !`);}
   render();
 }
 function toggleQuest(kind,id){
@@ -1654,7 +1242,7 @@ function toggleQuest(kind,id){
   q.status = q.status==='accompli'?'en_cours':'accompli';
   if(q.status==='accompli'){
     if(kind==='boss'&&Array.isArray(q.steps))q.steps.forEach(s=>s.done=true); // validation manuelle = tous les coups portés
-    sfx('quest');toast(`« ${q.label} » accompli ! +${q.xp} XP`);xpFloat('+'+q.xp+' XP');screenFlash();
+    sfx('quest');toast(`« ${q.label} » accompli ! +${q.xp} XP`);xpFloat('+'+q.xp+' XP');
   }
   else{toast('Quête rouverte');xpFloat('−'+q.xp+' XP',true);}
   render();
@@ -1667,11 +1255,11 @@ function hitBoss(id,si){
   if(st.done){
     if(done===q.steps.length){
       q.status='accompli';
-      sfx('quest');toast(`☠ BOSS VAINCU : « ${q.label} » ! +${q.xp} XP`);xpFloat('+'+q.xp+' XP');screenFlash();
+      sfx('quest');toast(`☠ BOSS VAINCU : « ${q.label} » ! +${q.xp} XP`);xpFloat('+'+q.xp+' XP');
     } else {
       sfx('tick');
       const hp=Math.max(0,100-Math.round(done/q.steps.length*100));
-      toast(`⚔️ Coup porté — « ${q.label} » à ${hp}% HP`);
+      toast(`Coup porté : « ${q.label} » à ${hp} % HP`);
     }
   } else {
     sfx('untick');
@@ -1701,17 +1289,17 @@ function openReport(){
   const gateDone=!!(S.gates&&S.gates[wid]);
   const box=document.getElementById('dreport-box');
   box.innerHTML=`<h2>Rapport de Donjon</h2>
-    <div class="dim" style="text-align:center;letter-spacing:2px;margin-bottom:10px">${wid}</div>
+    <p class="dim">${semaineTxt(wid)}</p>
     <div class="rrow"><span>XP de la semaine</span><b>${fmt(wk.xp)}</b></div>
-    <div class="rrow"><span>Statut</span><b style="color:${active?'var(--ok)':'var(--bad)'}">${active?'SEMAINE ACTIVE ⚡':'sous '+ACTIVE_WEEK_XP+' XP — streak remis à 0'}</b></div>
+    <div class="rrow"><span>Statut</span><b style="color:${active?'var(--ok)':'var(--bad)'}">${active?'semaine active':'sous '+ACTIVE_WEEK_XP+' XP, série remise à 0'}</b></div>
     <div class="rrow"><span>Streak hebdo</span><b>${streak||0} sem${mult>1?' · ×'+mult:''}</b></div>
     <div class="rrow"><span>Stats gagnées</span><span style="text-align:right">${statPills}</span></div>
     <div class="rrow"><span>Meilleure daily</span><b>${best?esc(best.label)+' · '+best.n+'/7':'—'}</b></div>
-    <div class="rrow"><span>Dungeon Gate</span><b style="color:${gateDone?'var(--ok)':'var(--dim)'}">${gateDone?'✔ franchie':'non franchie'}</b></div>
-    <div class="rrow"><span>Bonus hebdo</span><b style="color:${wk.bonus?'var(--ok)':'var(--dim)'}">${wk.bonus?'✔ complet':'—'}</b></div>
-    ${chests?`<div class="rrow"><span>Butin</span><b style="color:var(--acc2)">📦 ${chests} coffre${chests>1?'s':''}${perfect?' · '+perfect+' daily parfaite'+(perfect>1?'s':''):''}${wk.bonus?' · bonus complet':''}</b></div>`:''}
+    <div class="rrow"><span>Dungeon Gate</span><b style="color:${gateDone?'var(--ok)':'var(--dim)'}">${gateDone?'franchie':'non franchie'}</b></div>
+    <div class="rrow"><span>Bonus hebdo</span><b style="color:${wk.bonus?'var(--ok)':'var(--dim)'}">${wk.bonus?'complet':'—'}</b></div>
+    ${chests?`<div class="rrow"><span>Butin</span><b style="color:var(--acc2)">${chests} coffre${chests>1?'s':''}${perfect?' · '+perfect+' daily parfaite'+(perfect>1?'s':''):''}${wk.bonus?' · bonus complet':''}</b></div>`:''}
     <div class="rfinal">+${fmt(final)} XP</div>
-    <div class="dim" style="text-align:center;font-size:12px;margin-bottom:14px">${mult>1?fmt(wk.xp)+' × '+mult+' — ':''}sera archivé, puis la semaine repart à zéro</div>
+    <div class="dim" style="text-align:center;margin-bottom:14px">${mult>1?fmt(wk.xp)+' × '+mult+'. ':''}Ce total sera archivé, puis la semaine repart à zéro.</div>
     <div class="row" style="justify-content:center">
       <button class="btn ghost sm" id="rp-cancel">Pas encore</button>
       <button class="btn sm" id="rp-ok">Clôturer la semaine</button>
@@ -1730,8 +1318,8 @@ function weekRolloverCheck(){
   if(!weekPending())return;
   const wk=calcWeek(S.week);
   const m=document.getElementById('modal');
-  m.innerHTML=`<h2 style="font-size:15px">Semaine ${esc(S.week.weekId)} non clôturée</h2>
-    <p class="muted" style="line-height:1.6;margin:10px 0 0">La semaine précédente n'a pas été clôturée dimanche.
+  m.innerHTML=`<h2>Semaine ${esc(S.week.weekId)} non clôturée</h2>
+    <p class="muted" style="margin:10px 0 0">La semaine précédente n'a pas été clôturée dimanche.
     Elle vaut actuellement <b>+${fmt(wk.xp)} XP</b> (avant multiplicateur de streak).<br>
     Tu peux ouvrir le Rapport de Donjon maintenant, ou d'abord vérifier / corriger les cases dans l'onglet Quêtes.</p>
     <div class="row" style="margin-top:18px;justify-content:flex-end">
@@ -1754,7 +1342,7 @@ function renderConstance(h){
   let html='<div class="cgrid"><span></span>'+['L','M','M','J','V','S','D'].map(x=>`<span class="dim">${x}</span>`).join('');
   rows.forEach((r,ri)=>{
     const p=(r.id||'').split('-S')[1];
-    html+=`<span class="dim" style="font-size:11px;text-align:right">${r.cur?'En cours':(p?'S'+p:'')}</span>`;
+    html+=`<span class="dim">${r.cur?'En cours':(p?'S'+p:'')}</span>`;
     for(let i=0;i<7;i++){
       if(r.cur&&i>todayI){html+='<span class="cc fut">·</span>';continue;}
       const sel=CONST_SEL&&CONST_SEL[0]===ri&&CONST_SEL[1]===i?' sel':'';
@@ -1772,14 +1360,14 @@ function renderConstance(h){
         const ok=r.dq[i],ko=r.dl.filter(l=>!ok.includes(l));
         body=ok.map(l=>`<div class="ccd-l"><span>✅</span><span>${esc(l)}</span></div>`).join('')+ko.map(l=>`<div class="ccd-l ko"><span>⬜</span><span>${esc(l)}</span></div>`).join('');
       }else body='<div class="dim">Le détail des quêtes n\'a pas été conservé pour cette semaine (seul le nombre l\'était).</div>';
-      dt.innerHTML=`<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.22);color:var(--txt);font-size:13.5px;line-height:1.6"><b style="text-transform:capitalize">${lab}</b> — ${r.days[i]}/${r.nd}${body}</div>`;
+      dt.innerHTML=`<div class="detail"><b style="text-transform:capitalize">${lab}</b> : ${r.days[i]}/${r.nd}${body}</div>`;
     }
   }
   if(pq){
     const st={};
     rows.forEach(r=>{if(!r.dq||!r.dl)return;const n=r.cur?todayI+1:7;r.dl.forEach(l=>{const o=st[l]||(st[l]={d:0,t:0});o.t+=n;for(let i=0;i<n;i++)if(r.dq[i].includes(l))o.d++;});});
     const list=Object.entries(st).map(([l,o])=>({l,p:Math.round(100*o.d/Math.max(1,o.t)),d:o.d,t:o.t})).sort((a,b)=>b.p-a.p);
-    pq.innerHTML=list.length?`<div style="margin-top:14px"><b style="font-size:13px">Constance par quête</b><div class="dim" style="font-size:11px;margin-bottom:6px">Sur les semaines dont le détail est conservé</div>`+list.map(x=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span>${esc(x.l)}</span><b style="white-space:nowrap;flex:none">${x.p}% <span class="dim">(${x.d}/${x.t})</span></b></div><div style="height:6px;border-radius:4px;background:rgba(255,255,255,.15)"><div style="width:${x.p}%;height:100%;border-radius:4px;background:var(--acc)"></div></div></div>`).join('')+'</div>':'';
+    pq.innerHTML=list.length?`<div style="margin-top:18px"><h4>Constance par quête</h4><p class="dim">Sur les semaines dont le détail est conservé</p>`+list.map(x=>`<div class="pq"><div><span>${esc(x.l)}</span><b>${x.p} % <span class="dim">(${x.d}/${x.t})</span></b></div><div class="xpbar"><i style="width:${x.p}%"></i></div></div>`).join('')+'</div>':'';
   }
 }
 function constDetail(ri,i){CONST_SEL=(CONST_SEL&&CONST_SEL[0]===ri&&CONST_SEL[1]===i)?null:[ri,i];renderConstance(S.history);}
@@ -1791,7 +1379,7 @@ function performClose(wid,wk,x){
   S.week.weeklies.forEach(q=>q.current=0);
   S.week.weekId=isoWeekId(new Date()); // nouvelle semaine active = semaine courante
   S.weekCounter=(S.weekCounter||0)+1;
-  sfx('quest');screenFlash();
+  sfx('quest');
   if(x.chests)grantChest(x.chests, x.perfect?'semaine exemplaire':'bonus hebdo complet');
   else toast(`Semaine ${wid} archivée (+${fmt(x.final)} XP${x.mult>1?' · streak ×'+x.mult:''}).`);
   showScreen('history'); render();
@@ -1820,14 +1408,14 @@ function openQuestModal(kind,q){
   const isBoss=kind==='boss';
   const m=document.getElementById('modal');
   edInit('quest',q,q&&q.rewards,q&&q.xp);
-  m.innerHTML=`<h2 style="font-size:15px">${q?'Modifier':'Nouveau'} ${isBoss?'Boss Fight':'Monthly Quest'}</h2>
-    <div class="grid" style="gap:12px">
+  m.innerHTML=`<h2>${q?'Modifier':'Nouveau'} ${isBoss?'Boss Fight':'Monthly Quest'}</h2>
+    <div class="grid">
       <label class="fld">Intitulé<input id="m-label" value="${q?esc(q.label):''}" placeholder="Ex: Casser 100 kg au squat"></label>
-      ${isBoss?`<label class="fld">Étapes du combat — barre de vie (optionnel, une par ligne)<textarea id="m-steps" style="min-height:72px" placeholder="120 kg&#10;130 kg&#10;140 kg&#10;150 kg">${q&&Array.isArray(q.steps)?esc(q.steps.map(s=>s.label).join('\n')):''}</textarea></label>`:''}
+      ${isBoss?`<label class="fld">Étapes du combat, une par ligne (optionnel)<textarea id="m-steps" style="min-height:72px" placeholder="120 kg&#10;130 kg&#10;140 kg&#10;150 kg">${q&&Array.isArray(q.steps)?esc(q.steps.map(s=>s.label).join('\n')):''}</textarea></label>`:''}
       ${edHTML()}
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><label class="fld">Objectif chiffré<input id="m-tg" type="number" min="0" value="${q&&q.target?q.target:''}" placeholder="ex: 100"></label><label class="fld">Unité<input id="m-un" value="${q&&q.unit?esc(q.unit):''}" placeholder="pages"></label><label class="fld">Actuel<input id="m-cur" type="number" min="0" value="${q&&q.cur?q.cur:0}"></label></div>
       <label class="fld">Pas des boutons − / + (vide = auto : 10 pour les pages, sinon 1)<input id="m-st" type="number" min="1" value="${q&&q.step?q.step:''}" placeholder="auto"></label>
-      <label class="fld">🔗 Lier à une daily ou une weekly (+1 automatique à chaque validation)<select id="m-link"><option value="">Aucune</option><optgroup label="Dailies">${S.week.dailies.map(d=>`<option value="${d.id}"${q&&q.link===d.id?' selected':''}>${esc(d.label)}</option>`).join('')}</optgroup><optgroup label="Weeklies">${S.week.weeklies.map(w=>`<option value="${w.id}"${q&&q.link===w.id?' selected':''}>${esc(w.label)}</option>`).join('')}</optgroup></select></label>
+      <label class="fld">Lier à une daily ou une weekly (+1 automatique à chaque validation)<select id="m-link"><option value="">Aucune</option><optgroup label="Dailies">${S.week.dailies.map(d=>`<option value="${d.id}"${q&&q.link===d.id?' selected':''}>${esc(d.label)}</option>`).join('')}</optgroup><optgroup label="Weeklies">${S.week.weeklies.map(w=>`<option value="${w.id}"${q&&q.link===w.id?' selected':''}>${esc(w.label)}</option>`).join('')}</optgroup></select></label>
     </div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
       ${q?`<button class="btn danger sm" id="m-del">Supprimer</button>`:''}
@@ -1873,7 +1461,7 @@ document.getElementById('modal-bg').onclick=e=>{if(e.target.id==='modal-bg')clos
 /* Confirmation intégrée (les confirm() natifs sont ignorés en mode app iOS) */
 function uiConfirm(msg,onYes){
   const m=document.getElementById('modal');
-  m.innerHTML=`<h2 style="font-size:14px;line-height:1.5">${esc(msg)}</h2>
+  m.innerHTML=`<h2>${esc(msg)}</h2>
     <div class="row" style="margin-top:18px;justify-content:flex-end">
       <button class="btn ghost sm" id="uc-no">Annuler</button>
       <button class="btn sm" id="uc-yes">Confirmer</button>
@@ -1888,13 +1476,13 @@ function openWeeklyModal(id){
   const q = id ? S.week.weeklies.find(x=>x.id===id) : null;
   edInit('weekly',q,q&&q.statRewards,q&&q.xpPerUnit);
   const m=document.getElementById('modal');
-  m.innerHTML=`<h2 style="font-size:15px">${q?'Modifier':'Nouvelle'} quête weekly</h2>
-    <div class="grid" style="gap:12px">
+  m.innerHTML=`<h2>${q?'Modifier':'Nouvelle'} quête weekly</h2>
+    <div class="grid">
       <label class="fld">Intitulé<input id="wq-label" value="${q?esc(q.label):''}" placeholder="Ex: Méditation"></label>
       <label class="fld">Objectif (seuil)<input id="wq-obj" type="number" min="1" value="${q?(q.objective||1):3}"></label>
       ${edHTML()}
       ${pauseHTML(q,false)}
-      <label class="fld" style="flex-direction:row;align-items:center;gap:8px"><input id="wq-bonus" type="checkbox" ${q&&q.bonus?'checked':''} style="width:auto"> Compte pour le bonus hebdo (+100 XP, +1 Sagesse)</label>
+      <label class="row"><input id="wq-bonus" type="checkbox" ${q&&q.bonus?'checked':''}> Compte pour le bonus hebdo (+100 XP, +1 Sagesse)</label>
     </div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
       ${q?`<button class="btn danger sm" id="wq-del">Supprimer</button>`:''}
@@ -1922,8 +1510,8 @@ function openDailyModal(id){
   const q = id ? S.week.dailies.find(x=>x.id===id) : null;
   edInit('daily',q,q&&q.statRewards,q&&q.xp);
   const m=document.getElementById('modal');
-  m.innerHTML=`<h2 style="font-size:15px">${q?'Modifier':'Nouvelle'} quête daily</h2>
-    <div class="grid" style="gap:12px">
+  m.innerHTML=`<h2>${q?'Modifier':'Nouvelle'} quête daily</h2>
+    <div class="grid">
       <label class="fld">Intitulé<input id="dq-label" value="${q?esc(q.label):''}" placeholder="Ex: Boire 2 L d'eau"></label>
       ${edHTML()}
       ${pauseHTML(q,true)}
@@ -2074,13 +1662,13 @@ function migrateState(){
 /* add buttons injected into panels */
 function injectAddButtons(){
   document.querySelector('#screen-dashboard #d-boss').insertAdjacentHTML('afterend',
-    '<button class="btn sm ghost" style="margin-top:10px" onclick="openQuestModal(\'boss\',null)">+ Boss fight</button>');
+    '<button class="btn sm ghost" style="margin-top:10px" onclick="openQuestModal(\'boss\',null)">Ajouter un boss</button>');
   document.querySelector('#screen-dashboard #d-monthly').insertAdjacentHTML('afterend',
-    '<button class="btn sm ghost" style="margin-top:10px" onclick="openQuestModal(\'monthly\',null)">+ Monthly quest</button>');
+    '<button class="btn sm ghost" style="margin-top:10px" onclick="openQuestModal(\'monthly\',null)">Ajouter une monthly</button>');
   document.querySelector('#screen-week #w-weeklies').closest('.panel').insertAdjacentHTML('beforeend',
-    '<button class="btn sm ghost" style="margin-top:10px" onclick="openWeeklyModal(null)">+ Quête weekly</button>');
+    '<button class="btn sm ghost" style="margin-top:10px" onclick="openWeeklyModal(null)">Ajouter une weekly</button>');
   document.querySelector('#screen-week #w-dailies').closest('.panel').insertAdjacentHTML('beforeend',
-    '<button class="btn sm ghost" style="margin-top:10px" onclick="openDailyModal(null)">+ Quête daily</button>');
+    '<button class="btn sm ghost" style="margin-top:10px" onclick="openDailyModal(null)">Ajouter une daily</button>');
 }
 
 /* ====================== NAV / UTIL ====================== */
@@ -2104,12 +1692,12 @@ document.addEventListener('keydown',e=>{
 let toastT;
 function toast(msg){
   const t=document.getElementById('toast');
-  document.getElementById('toast-body').textContent=msg;
+  t.textContent=msg;
   t.classList.add('show');clearTimeout(toastT);
   toastT=setTimeout(()=>t.classList.remove('show'),3000);
 }
 
-/* ====== GAME FEEL : XP flottant + flash d'écran ====== */
+/* ====== XP qui s'envole ====== */
 let _lastPtr={x:window.innerWidth/2,y:140};
 document.addEventListener('pointerdown',e=>{_lastPtr={x:e.clientX,y:e.clientY};},true);
 function xpFloat(txt,neg){
@@ -2120,11 +1708,6 @@ function xpFloat(txt,neg){
   el.style.top=(_lastPtr.y-16)+'px';
   document.body.appendChild(el);
   setTimeout(()=>el.remove(),1050);
-}
-function screenFlash(){
-  const el=document.createElement('div');el.className='flashfx';
-  document.body.appendChild(el);
-  setTimeout(()=>el.remove(),600);
 }
 function sfx(k){pont.son(k);} /* sons communs à toutes les applis */
 
@@ -2140,12 +1723,11 @@ function checkLevelUp(){
 }
 function showLevelUp(lv,rankUp){
   const el=document.getElementById('lvlup');
-  document.getElementById('lu-title').textContent = rankUp?'RANK UP':'LEVEL UP';
+  document.getElementById('lu-title').textContent = rankUp?'Nouveau rang':'Niveau supérieur';
   document.getElementById('lu-num').textContent = rankUp?lv.rank:lv.level;
   document.getElementById('lu-num').style.color = rankColor(lv.rank);
-  document.getElementById('lu-num').style.textShadow = '0 0 34px '+rankColor(lv.rank);
   document.getElementById('lu-sub').textContent = rankUp?('Niveau '+lv.level+' · '+(RANK_TITLES[lv.rank]||'')):('Rang '+lv.rank+' · '+(RANK_TITLES[lv.rank]||''));
-  document.getElementById('lu-reward').textContent = '🎁 Récompense : '+(rewardFor(lv.level)||'—');
+  document.getElementById('lu-reward').textContent = 'Récompense : '+(rewardFor(lv.level)||'—');
   // particules
   const box=document.getElementById('lvlup-box');
   box.querySelectorAll('.lu-part').forEach(p=>p.remove());
@@ -2164,52 +1746,6 @@ function showLevelUp(lv,rankUp){
 }
 document.getElementById('lu-ok').onclick=()=>{sfx('click');document.getElementById('lvlup').classList.remove('show');};
 document.getElementById('lvlup').addEventListener('click',e=>{if(e.target.id==='lvlup')document.getElementById('lvlup').classList.remove('show');});
-
-/* ====================== PARTICULES DE FOND ====================== */
-(function(){
-  const cv=document.getElementById('fx'),ctx=cv.getContext('2d');
-  if(!ctx)return;
-  /* sprites pré-rendus (halo dans un dégradé radial) : évite shadowBlur à chaque frame */
-  function makeSprite(c){
-    const s=document.createElement('canvas');s.width=s.height=32;
-    const x=s.getContext('2d');
-    const g=x.createRadialGradient(16,16,0,16,16,16);
-    g.addColorStop(0,'rgba('+c+',1)');g.addColorStop(.3,'rgba('+c+',.45)');g.addColorStop(1,'rgba('+c+',0)');
-    x.fillStyle=g;x.fillRect(0,0,32,32);
-    return s;
-  }
-  const SPR=[makeSprite('255,170,90'),makeSprite('255,220,170')];
-  let W,H,parts=[];
-  function resize(){
-    W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;
-    const n=Math.min(70,Math.floor(W*H/22000));
-    parts=Array.from({length:n},()=>({
-      x:Math.random()*W,y:Math.random()*H,
-      r:.6+Math.random()*1.8,
-      vy:-(.08+Math.random()*.35), vx:(Math.random()-.5)*.12,
-      a:.12+Math.random()*.4,
-      spr:SPR[Math.random()<.7?0:1],
-      ph:Math.random()*Math.PI*2,
-    }));
-  }
-  let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resize,150);});resize();
-  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function frame(t){
-    ctx.clearRect(0,0,W,H);
-    for(const p of parts){
-      p.y+=p.vy;p.x+=p.vx+Math.sin(t/2400+p.ph)*.08;
-      if(p.y<-10){p.y=H+10;p.x=Math.random()*W;}
-      if(p.x<-10)p.x=W+10; if(p.x>W+10)p.x=-10;
-      const tw=.55+.45*Math.sin(t/900+p.ph*3);
-      const d=p.r*7;
-      ctx.globalAlpha=p.a*tw;
-      ctx.drawImage(p.spr,p.x-d/2,p.y-d/2,d,d);
-    }
-    ctx.globalAlpha=1;
-    requestAnimationFrame(frame);
-  }
-  if(!reduce)requestAnimationFrame(frame);
-})();
 
 /* ====================== INIT ====================== */
 migrateState();
@@ -2234,16 +1770,16 @@ weekRolloverCheck();
   else msg='Le Système est en ligne. Objectif du jour : au moins une daily.';
   setTimeout(()=>toast(msg),1900);
 })();
-/* ====================== OUVERTURE : toujours en haut du Statut ======================
+/* ====================== OUVERTURE : en haut de l'écran demandé, Statut sinon ======================
    Certains lecteurs (Documents by Readdle, Safari…) mémorisent la position de
    défilement et la restaurent à la réouverture. On désactive cette restauration
-   et on force l'onglet Statut + le scroll tout en haut, y compris quand le
+   et on force le scroll tout en haut, y compris quand le
    lecteur restaure la position APRÈS le chargement (d'où les rappels différés). */
 if('scrollRestoration' in history){history.scrollRestoration='manual';}
 showScreen('dashboard');
 function forceTop(){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;}
 forceTop();
-window.addEventListener('pageshow',()=>{showScreen('dashboard');forceTop();setTimeout(forceTop,60);setTimeout(forceTop,250);});
+window.addEventListener('pageshow',()=>{forceTop();setTimeout(forceTop,60);setTimeout(forceTop,250);});
 setTimeout(forceTop,60);
 setTimeout(forceTop,250);
 setTimeout(forceTop,600);
@@ -2256,8 +1792,8 @@ setTimeout(forceTop,600);
     const el=document.getElementById('d-today'); if(!el||!cur)return;
     const ci=MOMENTS.findIndex(m=>m.k===cur),m=MOMENTS[ci];
     el.querySelectorAll('.tq').forEach(t=>{const b=t.querySelector('.bdg');if(!b)return;const i=MOMENTS.findIndex(x=>b.textContent.includes(x.ic));
-      if(i===ci)t.style.outline='2px solid var(--acc)'; else if(i>=0&&i<ci&&i<4&&!t.classList.contains('done'))t.style.opacity='.6';});
-    el.insertAdjacentHTML('afterbegin',`<div class="dim" style="font-size:12px;margin-bottom:6px">Maintenant : ${m.ic} ${m.name} (${m.hrs})</div>`);
+      if(i===ci)t.classList.add('mtn'); else if(i>=0&&i<ci&&i<4&&!t.classList.contains('done'))t.classList.add('passe');});
+    el.insertAdjacentHTML('afterbegin',`<div class="dim" style="margin-bottom:6px">Maintenant : ${m.ic} ${m.name} (${m.hrs})</div>`);
   }catch(e){} };
 })();
 pont.suivre(()=>{const fn=RENDERERS[activeScreenId()];if(fn)fn();}); /* le radar est un canvas : il faut le redessiner */

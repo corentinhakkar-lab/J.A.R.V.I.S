@@ -27,12 +27,12 @@
     };
     window.alert = texte => void J.dire(texte);
 
-    /* --- Couleur et prénom, choisis dans Réglages. La couleur porte les noms que chaque appli utilise. --- */
+    /* --- Couleur et prénom, choisis dans Réglages --- */
     const suiveurs = [];
     const habiller = () => {
-      const c = pont.couleurs = J.couleurs(), r = document.documentElement.style, nom = J.prenom().toUpperCase();
-      for (const [k, v] of Object.entries({ "--acc": c.a, "--acc2": c.b, "--accent": c.a, "--accent-hover": c.b, "--acc-rgb": c.rgb, "--acc2-rgb": c.rgb2, "--on-acc": c.encre, "--ink": c.encre })) r.setProperty(k, v);
-      document.querySelectorAll("[data-prenom]").forEach(e => e.textContent = e.dataset.prenom ? nom.slice(0, +e.dataset.prenom) : nom);
+      const c = pont.couleurs = J.couleurs(), r = document.documentElement.style, nom = J.prenom();
+      for (const [k, v] of Object.entries({ "--or": c.a, "--or2": c.b, "--encre": c.encre })) r.setProperty(k, v);
+      document.querySelectorAll("[data-prenom]").forEach(e => e.textContent = nom);
       for (const fn of suiveurs) try { fn(c) } catch (e) { console.error(e) }
     };
 
@@ -65,7 +65,7 @@
     window.cancelAnimationFrame = id => { attente.delete(id); if (vifs.has(id)) { caf(vifs.get(id)); vifs.delete(id) } };
 
     window.pont = {
-      ecran: J.ecranVoulu(app) || null, couleurs: null, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
+      ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")) } },
@@ -73,6 +73,11 @@
       offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
+    /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
+    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => {
+      const cadrer = () => { const a = n.querySelector(".on,.active,[aria-current]"), x = a && a.offsetLeft - n.offsetLeft; if (a && (x < n.scrollLeft + 24 || x + a.offsetWidth > n.scrollLeft + n.clientWidth - 24)) n.scrollLeft = x - (n.clientWidth - a.offsetWidth) / 2 };
+      new MutationObserver(cadrer).observe(n, { subtree: true, childList: true, attributeFilter: ["class", "aria-current"] }); addEventListener("resize", cadrer); cadrer();
+    }));
     /* Un lien vers le menu Réglages : data-reglages="section" */
     addEventListener("click", e => { const b = e.target.closest?.("[data-reglages]"); if (b) J.reglages(b.dataset.reglages) });
   }
@@ -80,121 +85,153 @@
 </script><meta charset="utf-8">
 <meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Courses et menus famille</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"><style>
+/* L'habillage de Jarvis et de ses six applis : couleurs, écritures, cartes, boutons, champs, onglets, badges, fenêtres.
+   Chargé avant la feuille de chaque page, qui n'ajoute que sa mise en page. Un changement ici vaut partout.
+   Titres en Oswald, texte en Inter. 16 px pour lire, 14 pour le secondaire, 13 pour les badges et les en-têtes de tableau. */
+:root{color-scheme:dark;--fond:#111827;--carte:#1F2937;--ligne:#374151;--or:#D4AF37;--or2:#E5C158;--encre:#111827;--texte:#F3F4F6;--mut:#A7AFBD;--ok:#7FDDB4;--ko:#F58A8A;--alerte:#F3C078;
+  --titre:Oswald,"Arial Narrow",sans-serif;--corps:Inter,system-ui,sans-serif;
+  /* Les mêmes, sous les noms que le code des applis utilise. */
+  --acc:var(--or);--acc2:var(--or2);--line:var(--ligne);--txt:var(--texte);--dim:var(--mut);--bad:var(--ko);--warn:var(--alerte);--fhead:var(--titre)}
+*,::before,::after{box-sizing:border-box}*{min-width:0;scrollbar-color:var(--ligne) transparent}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 var(--corps)}
+h1,h2,h3,h4{font-family:var(--titre);font-weight:600;line-height:1.2;margin:0;text-wrap:balance}h1{font-size:28px}h2{font-size:22px}h3{font-size:20px}h4{font-size:17px;color:var(--mut)}
+p,ul,ol{margin:0}a{color:var(--or2)}::selection{background:color-mix(in srgb,var(--or) 35%,transparent)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;flex-shrink:0}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--or2);outline-offset:2px}
+.mut,.muted,.dim,.sub{color:var(--mut)}.petit,.dim,.sub{font-size:14px;line-height:1.45}
+.amount,.num{font-family:var(--titre);font-weight:600}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Boutons */
+.b,.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--ligne);background:var(--fond);color:var(--texte);font-weight:600;font-size:16px;line-height:1.3;text-decoration:none}
+.b.sm,.btn.sm{min-height:40px;padding:6px 13px;font-size:15px}
+.b.p,.btn:not(.ghost,.danger){background:var(--or);border-color:var(--or);color:var(--encre)}.b.danger,.btn.danger{color:var(--ko)}
+@media(hover:hover){:is(.b,.btn):hover:not(:disabled){border-color:var(--or)}:is(.b.p,.btn:not(.ghost,.danger)):hover:not(:disabled){background:var(--or2)}:is(.b,.btn).danger:hover:not(:disabled){border-color:var(--ko)}}
+.icobtn,.icon-btn,.pm,.calnav{flex:none;width:40px;height:40px;display:inline-grid;place-items:center;padding:0;border:1px solid var(--ligne);border-radius:10px;background:var(--fond);color:var(--texte);font-size:17px;line-height:1}
+.icobtn.nu{border-color:transparent;background:none;color:var(--mut)}@media(hover:hover){:is(.icobtn,.icon-btn,.pm,.calnav):hover{border-color:var(--or)}}
+
+/* Champs */
+:where(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),select,textarea){min-height:44px;padding:9px 12px;border:1px solid var(--ligne);border-radius:10px;background:var(--fond)}
+:where(input,select,textarea):focus{outline:0;border-color:var(--or)}
+:where(textarea){resize:vertical}:where(input[type=date],input[type=time],input[type=month]){appearance:none}
+:where(select){appearance:none;background:var(--fond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23A7AFBD' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:32px}
+::placeholder{color:var(--mut);opacity:.8;font-weight:400}
+.fld{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:14px;color:var(--mut)}.fld :is(input,select,textarea){color:var(--texte);font-weight:500;font-size:16px}.fld>:is(input:not([type=checkbox],[type=color]),select,textarea){width:100%}
+
+.ajout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Cases : la même partout, qu'elle soit un champ ou un bouton du code. */
+:where(input[type=checkbox]:not([role=switch])),.ck2,.tq-check,.vbtn,.plan .k,.todo .ck{appearance:none;flex:none;width:26px;height:26px;margin:0;padding:0;display:inline-grid;place-items:center;position:relative;border:2px solid var(--mut);border-radius:8px;background:none;color:var(--ko);font-size:0;cursor:pointer}
+input[type=checkbox]:not([role=switch]):checked,:is(.ck2,.vbtn,.plan .k).on,.tq.done .tq-check,.todo.done .ck{background:var(--or);border-color:var(--or)}
+input[type=checkbox]:not([role=switch]):checked::after,:is(.ck2,.vbtn,.plan .k).on::after,.tq.done .tq-check::after,.todo.done .ck::after{content:"";width:6px;height:11px;border:solid var(--encre);border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+.ck2.ko,.tq.fail .tq-check{border-color:var(--ko);font:700 14px/1 var(--corps)}:is(.ck2,.vbtn)::before{content:"";position:absolute;inset:-10px}
+
+/* Cartes, et cases plus sombres dans une carte */
+article,.grp,.panel{position:relative;background:var(--carte);border-radius:14px;padding:16px}
+.tete{display:flex;justify-content:space-between;align-items:center;gap:4px 12px}.panel>:is(h3,.tete){margin-bottom:12px}h3 .dim{font:400 14px/1.4 var(--corps)}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat,.statcard{background:var(--fond);border-radius:10px;padding:12px 14px;display:grid;gap:2px;align-content:start}
+.stat .v,.statcard b{font:600 22px/1.2 var(--titre)}.stat .c,.statcard span{all:unset;font-size:14px;line-height:1.35;color:var(--mut)}.statcard b span{font:inherit;font-size:16px}
+.note,.penalty{background:var(--carte);border:1px solid var(--or);border-radius:14px;padding:14px 16px}.penalty{border-color:var(--ko)}.penalty.ok{border-color:var(--ok)}
+.empty{color:var(--mut);text-align:center;padding:24px 8px}
+
+/* Lignes d'une liste, séparées d'un trait */
+.ligne{display:flex;align-items:center;gap:10px;min-height:44px}
+.ligne,.tq,.ql,.hf,.quest,.leak,.ovrow,.catrow,.lvrow,.dayitem,.titlecard,.perkcard,.rrow,.exoline,.rcard{padding:8px 0}
+:is(.ligne,.tq,.ql,.hf,.quest,.leak,.ovrow,.catrow,.lvrow,.dayitem,.titlecard,.perkcard,.rrow,.exoline,.rcard)+:is(.ligne,.tq,.ql,.hf,.quest,.leak,.ovrow,.catrow,.lvrow,.dayitem,.titlecard,.perkcard,.rrow,.exoline,.rcard){border-top:1px solid var(--ligne)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--ligne)}th{font-weight:600;font-size:13px;color:var(--mut)}
+:is(th,td):first-child{padding-left:0}:is(th,td):last-child{padding-right:0}tbody tr:last-child td{border-bottom:0}.tablewrap,.tbl-wrap,.tblwrap{overflow-x:auto}
+
+/* Badges : teintés de leur propre couleur. Pastilles : des badges que l'on touche. */
+.pill,.tag,.rankchip,.title-chip,.streakchip,.claimchip,.rcur,.titleactive,.wchip,.split-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:999px;font:600 13px/1.45 var(--corps);color:var(--mut);background:color-mix(in srgb,currentColor 15%,transparent);white-space:nowrap}
+.pill{margin:2px 4px 2px 0}.claimchip,.title-chip,.rankchip,.tag{color:var(--or2)}.claimchip{min-height:40px;padding-inline:14px;cursor:pointer}
+.pastille,.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--ligne);border-radius:22px;background:none;color:var(--texte);font:500 15px/1.3 var(--corps);text-align:left;text-decoration:none;cursor:pointer}
+@media(hover:hover){:is(.pastille,.chip):hover{border-color:var(--or)}}:is(.pastille,.chip):is(.on,.sel){border-color:var(--or);color:var(--or2);background:color-mix(in srgb,var(--or) 12%,transparent)}
+
+/* Barres */
+.bar,.xpbar,.obar,.hpbar,.zbar,.liveprog,.perkbar,.ovbar,.fc-bar{height:8px;border-radius:4px;background:var(--ligne);overflow:hidden}:is(.bar,.xpbar,.obar,.hpbar,.zbar,.liveprog,.perkbar,.ovbar,.fc-bar)>i{display:block;height:100%;border-radius:4px;background:var(--oc,var(--or));transition:width .4s}.hpbar>i{background:var(--ko)}
+
+/* Onglets : en haut de chaque appli, à toutes les tailles d'écran */
+.onglets{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding-inline:max(4px,calc((100% - 1204px)/2))}:is(.onglets,.sous-onglets)::-webkit-scrollbar{display:none}
+.onglets>*{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;background:none;color:var(--mut);font:600 15px/1.2 var(--corps);text-decoration:none;white-space:nowrap}
+@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}
+.sous-onglets{display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding:7px max(10px,calc((100% - 1192px)/2)) 8px}
+.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets .on{background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets .on:hover{color:var(--or2)}}
+/* Page d'une appli */
+:where([data-app]) :where(main){max-width:1208px;margin:0 auto;padding:14px 14px 32px}
+.screen{display:none}.screen.active{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.defile{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.defile::-webkit-scrollbar{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row:has(>.panel){gap:14px;align-items:stretch}.row>.panel{flex:1 1 300px}.grid{display:grid;gap:12px}
+
+/* Le personnage : médaille, rang, points (Quêtes, Sport, Argent) */
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center}.avance{grid-column:1/-1;display:grid;gap:8px}.qui{display:grid;gap:7px;justify-items:start}.puces{display:flex;flex-wrap:wrap;gap:6px}
+.medaille{width:92px;height:92px;border-radius:50%;display:grid;place-content:center;justify-items:center;border:3px solid var(--rc,var(--or));background:color-mix(in srgb,var(--rc,var(--or)) 14%,transparent)}.medaille .lab{font-size:13px;line-height:1.2;color:var(--mut)}.medaille b{font:600 32px/1.1 var(--titre);color:var(--rc,var(--texte))}
+.player-name{font:600 24px/1.15 var(--titre)}.hero .rankchip{color:var(--rc,var(--or2))}.hero .xpbar{--oc:var(--rc)}.kpi{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.kpi b{font:600 22px/1.2 var(--titre)}
+.ranks{display:grid;gap:8px}.rankcard{display:flex;align-items:center;gap:14px;background:var(--fond);border:1px solid transparent;border-radius:10px;padding:11px 13px}.rankcard.cur{border-color:var(--c)}
+.rbadge{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font:600 20px/1 var(--titre)}.rinfo{flex:1}.rlabel2{font-weight:600}.rdesc2{font-size:14px;line-height:1.4;color:var(--mut)}.rcur{color:var(--c)}.rmin{font-size:14px;color:var(--mut);white-space:nowrap}
+.curlevel{background:color-mix(in srgb,var(--or) 12%,transparent)}
+
+/* Fenêtres et messages */
+.modal-bg,.lvlup,.restover,#ov{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:16px 12px;background:#0b1019cc}:is(.modal-bg,.lvlup,.restover).show,#ov.on{display:grid}.lvlup,.restover{z-index:90}
+.modal,.lvlup-box,.report-box,.restover-box,#ov .panel{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--ligne);border-radius:18px;background:var(--carte);padding:20px}.modal h2,.report-box h2{margin-bottom:14px}.modal :is(input:not([type=checkbox],[type=color]),select,textarea){width:100%}.modal>.row:last-child{margin-top:16px;justify-content:flex-end}
+.lvlup-box,.restover-box{position:relative;overflow:visible;text-align:center;width:min(420px,100%);padding:28px 20px}.lu-title,.restover-title{font:600 24px/1.2 var(--titre)}.lu-num{font:600 72px/1.15 var(--titre);color:var(--or2)}.lu-sub,.restover-sub{color:var(--mut)}.restover-sub{margin:4px 0 18px}.lu-reward{color:var(--or2);margin:8px 0 20px}
+.lu-part{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--or);animation:part 1.4s ease-out forwards}@keyframes part{to{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.toast,#ts{position:fixed;inset-inline:12px;bottom:16px;margin-inline:auto;width:fit-content;max-width:520px;z-index:100;background:var(--texte);color:var(--fond);font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}.toast.show,#ts.s{opacity:1;transform:none}
+</style>
 <style>
-:root{--bg-main:#111827;--bg-card:#1F2937;--bg-secondary:#374151;--accent:#D4AF37;--accent-hover:#E5C158;--text-primary:#F3F4F6;--text-secondary:#9CA3AF;--success:#22C55E;--danger:#EF4444;--warning:#F59E0B;--border:#374151;color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg-main);color:var(--text-primary);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.big{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
-h2{font-size:32px}h3{font-size:22px}p{margin:0;max-width:68ch}
-.w{max-width:1100px;margin:auto;padding-inline:max(16px,4vw)}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border:2px solid var(--border);background:var(--bg-card);border-radius:6px;padding:6px 14px;font-weight:600}
-button[aria-pressed=true],button.main{background:var(--accent);border-color:var(--accent);color:var(--ink)}button:hover{border-color:var(--accent-hover)}button[aria-pressed=true]:hover,button.main:hover{background:var(--accent-hover)}
-input,select{min-height:44px;border:1.5px solid var(--text-secondary);border-radius:6px;background:var(--bg-main);padding:6px 8px;width:100%}
-:focus-visible{outline:3px solid var(--accent-hover);outline-offset:2px}
-[hidden]{display:none!important}.m{color:var(--text-secondary);font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"><style>
-/* Mise en page des applis dans Jarvis. */
-html[data-app=chess] .logo{display:none!important}
-html[data-app=courses] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-html[data-app=courses] header{padding-block:18px}
-html[data-app=fin] .sidebar{padding-top:16px}
-@media(max-width:640px){
-  html[data-app=hub]{--h:56px!important}html[data-app=hub] body.sq{--h:102px!important}
-  html[data-app=hub] header{gap:8px}html[data-app=hub] header #nav{order:0;flex:1 1 0;min-width:0}html[data-app=hub] #sub{order:3}
-}
-@media(max-width:699px){
-  html[data-app=chess] header{display:flex!important;align-items:center;gap:6px;position:sticky;top:0;z-index:20;padding:8px 0 0 12px}
-  html[data-app=chess] header .w,html[data-app=chess] .marque{display:contents!important}html[data-app=chess] .auj{margin-bottom:8px}
-  html[data-app=chess] header nav{flex:1;min-width:0;border:0}
-}
+/* Courses : ce que commun.css ne sait pas faire. */
+main,main section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}h2,h3{font-size:20px}.m{color:var(--mut);font-size:14px;line-height:1.45}main p{max-width:72ch}
+:is(h2,h3)+.m{margin-top:4px}.tete>div{flex:1}.tete:has(.m){align-items:start}.panel>.m+*{margin-top:12px}
+.tot{display:grid;gap:8px;margin-top:12px}.tot .kpi b{font-size:30px}.tot .bar{--oc:var(--ok)}.tot .bar.near{--oc:var(--alerte)}.tot .bar.ko{--oc:var(--ko)}.tot.ko :is(#tot,#reste){color:var(--ko)}.bud{max-width:none!important;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#weeks{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px}#weeks .pastille{justify-content:center;padding-inline:4px}
+/* Menus */
+.day,.cols{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr);gap:8px}.day{padding:10px 0;border-top:1px solid var(--ligne)}.day>b{font:600 17px/1.2 var(--titre);padding-top:10px}.cols{padding-bottom:8px;font-size:14px;font-weight:600;color:var(--mut)}
+.meal{display:flex;flex-direction:column;justify-content:space-between;gap:4px;width:100%;padding:11px 12px;border:1px solid transparent;border-radius:10px;background:var(--fond);text-align:left}.meal b{font-weight:600;line-height:1.3}.meal.cook{border-color:var(--or)}@media(hover:hover){.meal:hover{border-color:var(--or2)}}.day select{width:100%}
+/* Recettes */
+.rec{scroll-margin-top:56px}.rec+.rec{border-top:1px solid var(--ligne)}.rec summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:3px 12px;align-items:center;padding:12px 0;list-style:none;cursor:pointer}.rec summary::-webkit-details-marker{display:none}.rec summary::after{content:"›";grid-area:1/3/3/4;color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}.rec[open] summary::after{transform:rotate(90deg)}
+.rec h3{font:600 16px/1.35 var(--corps)}.rec summary b{font:600 18px/1.2 var(--titre)}.rec summary>:is(b,.m:last-of-type){text-align:right}
+.rec .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px 32px;padding:4px 0 20px}.rec ul{list-style:none;padding:0;margin-top:10px}.rec ul li{display:flex;justify-content:space-between;gap:12px;padding:7px 0}.rec ul li+li{border-top:1px solid var(--ligne)}.rec ul b{font-weight:600;text-align:right}.rec ol{padding-left:1.4em;display:grid;gap:8px}.rec ol li::marker{font-weight:600;color:var(--or)}.rec .note{margin-top:12px;border:0;border-radius:10px;background:var(--fond)}
+/* Liste */
+.it{display:grid;grid-template-columns:26px minmax(0,1fr) 128px 92px 72px;gap:6px 12px;align-items:center;padding:10px 0}.it+.it{border-top:1px solid var(--ligne)}.it .nm{font-weight:600}.it .lt{text-align:right;font:600 17px/1.2 var(--titre)}.it input.pr{width:100%}.it input.est{color:var(--mut);font-style:italic}.it.ok .nm{text-decoration:line-through;color:var(--mut);font-weight:500}.it.home .nm{color:var(--mut)}.nmw{display:flex;justify-content:space-between;align-items:center;gap:10px}.it .chip{font-size:14px;padding-inline:12px}
+.st{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;text-align:center}.st b{font-weight:600}.panel>.ray{margin-bottom:4px}.ray span+span{color:var(--or2);white-space:nowrap}#list{display:grid;gap:14px}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+/* Budget */
+.mw{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:40px}.mw b,.ligne b{font:600 17px/1.2 var(--titre);white-space:nowrap}.mw .ko{--oc:var(--ko)}.ligne{justify-content:space-between}
+#v-reperes ul{padding-left:1.2em;display:grid;gap:8px}#v-reperes li{max-width:72ch}#v-reperes li::marker{color:var(--or)}
+@media(max-width:620px){.day,.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.day>b{grid-column:1/-1;padding:0}.cols span:first-child{display:none}.rec .in{grid-template-columns:minmax(0,1fr)}
+.it{grid-template-columns:26px 124px minmax(0,1fr) 64px}.it>input[type=checkbox]{align-self:start}.it .nmw{grid-column:2/-1}.it .st{grid-column:2}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add>:is(:first-child,:last-child){grid-column:1/-1}}
 </style></head><body>
-<style>
-header{background:var(--bg-card);padding-block:24px 22px}
-header h1{font-size:clamp(34px,6vw,50px)}
-.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 32px;align-items:end}
-.tot .big{font-size:clamp(52px,9vw,96px);line-height:.9;white-space:nowrap}
-.tot .big{color:var(--accent)}.tot.ko .big,.tot.ko #reste{color:var(--danger)}
-.bar{height:18px;border-radius:4px;overflow:hidden;background:var(--bg-secondary);margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--success)}.bar.near i{background:var(--warning)}.bar.ko i{background:var(--danger)}
-header button{background:var(--bg-main)}
-.wk{margin-top:14px}.wk button{flex:1 1 60px}
-.bud{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:12px}
-.bud input{font-weight:700}
-nav{position:sticky;top:0;z-index:5;background:var(--bg-main);border-bottom:1px solid var(--border)}
-nav .w{display:flex;gap:4px;overflow-x:auto}
-nav a{flex:1 0 auto;text-align:center;color:var(--text-secondary);text-decoration:none;font-weight:600;padding:12px 10px;border-bottom:4px solid transparent}
-nav a[aria-current]{color:var(--accent);border-color:var(--accent)}nav a:hover{color:var(--accent-hover)}
-main section{padding-block:28px 56px}
-.hd{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:16px}
-@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}}
-</style>
-<header><div class="w">
-<div class="top"><div><h1>Courses et menus famille</h1>
-<div class="row wk" id="weeks" role="group" aria-label="Semaine"></div>
-<p class="bud"><span id="budl"></span><button data-reglages="courses">Changer</button></p></div>
-<div class="tot"><p id="totl"></p><div class="big" id="tot">–</div><div class="bar" id="bar"><i style="width:0"></i></div><p id="reste"></p></div></div>
-</div></header>
-<nav aria-label="Rubriques"><div class="w"><a href="#menus">Menus</a><a href="#recettes">Recettes</a><a href="#courses">Courses</a><a href="#budget-mois">Budget</a><a href="#reperes">Repères</a></div></nav>
-<main class="w">
-<style>
-.day{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--border)}
-.day>b{font:700 22px/1.1 Oswald,"Arial Narrow",sans-serif;padding-top:8px}
-.meal{border:2px solid var(--border);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;width:100%;font-weight:400;justify-content:space-between}
-.meal b{line-height:1.25}.meal:not(.cook){background:none}.meal.cook{border-color:var(--accent)}.meal.cook b{color:var(--accent)}
-.cols{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr);gap:8px;font-weight:600;padding-bottom:4px}
-@media(max-width:600px){.day,.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.day>b{grid-column:1/-1;padding:0}.cols span:first-child{display:none}}
-</style>
-<section id="v-menus"><div class="hd"><div><h2 id="mt"></h2><p class="m" id="ms"></p></div><button id="edit" aria-pressed="false">Changer des repas</button></div>
+<nav class="onglets" aria-label="Rubriques"><a href="#menus">Menus</a><a href="#recettes">Recettes</a><a href="#courses">Courses</a><a href="#budget-mois">Budget</a><a href="#reperes">Repères</a></nav>
+<main>
+<div class="panel"><div class="row" id="weeks" role="group" aria-label="Semaine"></div>
+<div class="tot"><p class="kpi"><b id="tot">–</b><span class="dim" id="totl"></span></p><div class="bar" id="bar"><i style="width:0"></i></div><p id="reste"></p><p class="bud"><span class="m" id="budl"></span><button class="btn ghost sm" data-reglages="courses">Réglages</button></p></div></div>
+<section id="v-menus"><div class="panel"><div class="tete"><div><h2 id="mt"></h2><p class="m" id="ms"></p></div><button class="btn ghost sm" id="edit" aria-pressed="false">Changer</button></div>
 <div class="cols"><span></span><span>Midi</span><span>Soir</span></div><div id="grid"></div>
-<p class="m" style="margin-top:14px">Encadré en or, on cuisine. Sinon, on réchauffe le plat de la veille : c'est aussi la gamelle du midi. La semaine commence le samedi, jour des courses. Touche un repas pour ouvrir sa recette.</p></section>
-<style>
-.rec{border-top:2px solid var(--border)}.rec{scroll-margin-top:60px}.rec summary{cursor:pointer;padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;list-style:none}
-.rec summary::-webkit-details-marker{display:none}.rec summary h3::after{content:" +"}.rec[open] summary h3::after{content:" –"}
-.rec .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:20px 36px;padding-bottom:26px}
-.rec ul{list-style:none;padding:0;margin:10px 0 0}.rec li{padding:5px 0;border-bottom:1px solid var(--border)}.rec ul li{display:flex;justify-content:space-between;gap:12px}.rec ul b{text-align:right}
-.rec ol{margin:0;padding-left:22px}.rec ol li::marker{font-weight:700}.note{background:var(--bg-card);padding:10px 12px;border-radius:6px;margin-top:12px}
-@media(max-width:600px){.rec .in{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section id="v-recettes" hidden><div class="hd"><div><h2>18 recettes, 30 minutes de préparation au plus</h2><p class="m">Un repas = 2 adultes + 1 enfant de 2 ans et demi. Les temps sont mes estimations.</p></div></div><div id="recs"></div></section>
-<style>
-.it{display:grid;grid-template-columns:44px minmax(0,1fr) 116px 92px 72px;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
-.it input[type=checkbox]{width:26px;min-height:26px;height:26px;margin:auto;accent-color:var(--success)}
-.it .lt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.st{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;text-align:center}.st button{padding:0;min-height:44px;border-width:1.5px}
-.it.ok .nm{text-decoration:line-through;color:var(--text-secondary)}.it.home .nm{color:var(--text-secondary)}
-.it .hv{min-height:32px;padding:2px 8px;font-size:14px;border-width:1.5px;margin-top:4px}
-.it input.est{color:var(--text-secondary);font-style:italic}.ray{display:flex;justify-content:space-between;background:var(--bg-secondary);color:var(--accent);border-radius:4px;padding:6px 10px;margin-top:22px}
-.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
-@media(max-width:620px){.it{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 68px}.it .nmw{grid-column:2/-1}.it .st{grid-column:2}.it .lt{grid-column:4}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add>:first-child,.add>:last-child{grid-column:1/-1}}
-</style>
-<section id="v-courses" hidden><div class="hd"><div><h2 id="ct"></h2><p class="m" id="cs"></p></div><div class="row"><button id="copy">Copier la liste</button><button id="uncheck">Tout décocher</button></div></div>
-<p>Prix en gris italique : mon estimation, à remplacer par le tien. Ton prix est gardé pour les 4 semaines. Un article coché ou déjà à la maison passe en fin de liste ; décoche-le pour le remettre à sa place.</p>
+<p class="m">Encadré en or, on cuisine. Sinon, on réchauffe le plat de la veille : c'est aussi la gamelle du midi. La semaine commence le samedi, jour des courses. Touche un repas pour ouvrir sa recette.</p></div></section>
+<section id="v-recettes" hidden><div class="panel"><div class="tete"><div><h2>18 recettes, 30 minutes de préparation au plus</h2><p class="m">Un repas = 2 adultes + 1 enfant de 2 ans et demi. Les temps sont mes estimations.</p></div></div><div id="recs"></div></div></section>
+<section id="v-courses" hidden><div class="panel"><h2 id="ct"></h2><p class="m" id="cs"></p><div class="row"><button class="btn ghost sm" id="copy">Copier la liste</button><button class="btn ghost sm" id="uncheck">Tout décocher</button></div>
+<p class="m" style="margin-top:12px">Prix en gris italique : mon estimation, à remplacer par le tien. Ton prix est gardé pour les 4 semaines. Un article coché ou déjà à la maison passe en fin de liste ; décoche-le pour le remettre à sa place.</p></div>
 <div id="list"></div>
-<h3 style="margin-top:32px">Ajouter un article</h3><p class="m">Couches, lessive, plaisir… il compte dans le budget.</p>
-<form class="add" id="addf"><label>Article<input id="xn" maxlength="60" required></label><label>Prix (€)<input id="xp" type="number" inputmode="decimal" min="0" step="0.01" required></label><label>Quand<select id="xw"><option value="one">Cette semaine</option><option value="all">Chaque semaine</option></select></label><button class="main">Ajouter</button></form></section>
-<style>
-@media(max-width:480px){nav a{padding:12px 5px;font-size:15px}nav .w{gap:0;padding-inline:8px}}.mw{display:grid;grid-template-columns:100px minmax(0,1fr) 90px;gap:12px;align-items:center;padding:8px 0}.mw div{background:var(--border);height:26px}.mw i{display:block;height:100%;background:var(--accent)}.mw i.ko{background:var(--danger)}.mw b{text-align:right}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:36px;margin-top:36px}.ln{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--border)}.ln b{white-space:nowrap}
-</style>
-<section id="v-budget-mois" hidden><h2 id="bt"></h2><p class="m" id="bs" style="margin-bottom:16px"></p><div id="bars"></div>
-<div class="two"><div><h3>Ce qui pèse le plus cette semaine</h3><p class="m">Premières lignes à comparer en rayon.</p><div id="top5"></div></div><div><h3>Coût d'un repas, du moins cher au plus cher</h3><p class="m">Au prorata des quantités utilisées. Pour baisser le total, remplace un repas du bas par un du haut dans Menus.</p><div id="cost"></div></div></div>
+<div class="panel"><h3>Ajouter un article</h3><p class="m">Couches, lessive, plaisir… il compte dans le budget.</p>
+<form class="add" id="addf"><label class="fld">Article<input id="xn" maxlength="60" required></label><label class="fld">Prix (€)<input id="xp" type="number" inputmode="decimal" min="0" step="0.01" required></label><label class="fld">Quand<select id="xw"><option value="one">Cette semaine</option><option value="all">Chaque semaine</option></select></label><button class="btn">Ajouter</button></form></div></section>
+<section id="v-budget-mois" hidden><div class="panel"><h2 id="bt"></h2><p class="m" id="bs"></p><div id="bars"></div></div>
+<div class="row"><div class="panel"><h3>Ce qui pèse le plus cette semaine</h3><p class="m">Premières lignes à comparer en rayon.</p><div id="top5"></div></div><div class="panel"><h3>Coût d'un repas, du moins cher au plus cher</h3><p class="m">Au prorata des quantités utilisées. Pour baisser le total, remplace un repas du bas par un du haut dans Menus.</p><div id="cost"></div></div></div>
 </section>
-<style>#v-reperes h3{margin:26px 0 6px}#v-reperes a{color:inherit}#v-reperes li{margin:6px 0;max-width:70ch}</style>
-<section id="v-reperes" hidden><h2>Repères pour la famille</h2>
-<h3>L'enfant de 2 ans et demi</h3><ul>
+<section id="v-reperes" hidden><div class="panel"><h3>L'enfant de 2 ans et demi</h3><ul>
 <li>Viande, poisson ou œuf : environ 30 g par jour entre 2 et 3 ans, soit un demi-œuf dur. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</li>
 <li>Pas de sel ajouté avant 3 ans : sors sa part, puis sale la vôtre. Lait entier, environ 500 ml par jour ; le lait de croissance est préféré pour son fer. (<a href="https://www.mangerbouger.fr/content/show/1500/file/Brochure-SPF-Mangerbougerfr.pdf">brochure Manger Bouger</a>)</li>
 <li>Viande, poisson et œufs cuits à cœur. Pas de lait cru ni de fromage au lait cru avant 5 ans, sauf emmental ou comté. (<a href="https://santepubliquefrance.fr/content/download/498983/3737723?version=1">Santé publique France</a>)</li>
-<li>Pas de petits aliments durs et ronds avant 5 ans. Coupe en deux les ronds mous. J'ajoute par prudence : écrase pois chiches, haricots et petits pois, coupe la pomme très finement.</li></ul>
-<h3>La maman qui allaite</h3><ul>
+<li>Pas de petits aliments durs et ronds avant 5 ans. Coupe en deux les ronds mous. J'ajoute par prudence : écrase pois chiches, haricots et petits pois, coupe la pomme très finement.</li></ul></div>
+<div class="panel"><h3>La maman qui allaite</h3><ul>
 <li>Fabriquer le lait demande en moyenne 600 kcal de plus par jour. Elle mange à sa faim ; ce plan n'est pas un régime. Pas d'alcool, 2 à 3 petites tasses de café au plus. (<a href="https://www.sante.fr/que-boire-et-manger-quand-allaite">Santé.fr</a>)</li>
-<li>Poisson 2 fois par semaine, dont un gras (sardine, maquereau), plus un autre comme le colin. (<a href="https://www.anses.fr/fr/article/methylmercure-risque-sante-cas-consommation-importante-poissons">Anses</a>) J'ai évité le thon, à limiter pour elle et pour l'enfant. (<a href="https://www.sante.fr/decryptage/nos-reponses/les-femmes-enceintes-doivent-elles-eviter-de-manger-du-poisson">Santé.fr</a>)</li></ul>
-<h3>Le bébé de 1 mois et demi</h3><p>Du lait uniquement avant 4 mois : rien à acheter pour lui dans cette liste. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</p>
-<h3>Les restes et la gamelle</h3><ul>
+<li>Poisson 2 fois par semaine, dont un gras (sardine, maquereau), plus un autre comme le colin. (<a href="https://www.anses.fr/fr/article/methylmercure-risque-sante-cas-consommation-importante-poissons">Anses</a>) J'ai évité le thon, à limiter pour elle et pour l'enfant. (<a href="https://www.sante.fr/decryptage/nos-reponses/les-femmes-enceintes-doivent-elles-eviter-de-manger-du-poisson">Santé.fr</a>)</li></ul></div>
+<div class="panel"><h3>Le bébé de 1 mois et demi</h3><p>Du lait uniquement avant 4 mois : rien à acheter pour lui dans cette liste. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</p></div>
+<div class="panel"><h3>Les restes et la gamelle</h3><ul>
 <li>Au frigo dans les 2 heures, à 4 °C au plus. (<a href="https://www.anses.fr/fr/system/files/ANSES-Ft-HygieneDomestique.pdf?download=1">Anses</a>) Ici, tout est mangé le lendemain. Réchauffe jusqu'à ce que ce soit fumant.</li>
-<li>Le samedi, mets les cuisses de poulet au congélateur. La veille de les cuisiner, passe-les au frigo.</li></ul>
-<h3>D'où viennent les prix</h3><p>Trois viennent d'un relevé FranceAgriMer d'août 2026, <a href="https://ou-acheter.fr/de-la-viande-pas-cher/">rapporté par ou-acheter.fr</a> : bœuf haché 15 % à 17,55 €/kg, côte de porc à 7,61 €/kg, poulet label rouge à 7,52 €/kg. Les œufs (3,77 € la douzaine) et le lait (1,19 €) viennent de <a href="https://fr.preciosmundi.com/france/prix-supermarches">Preciosmundi, juillet 2026</a>. Tous les autres sont des ordres de grandeur que je n'ai pas vérifiés en magasin.</p></section>
+<li>Le samedi, mets les cuisses de poulet au congélateur. La veille de les cuisiner, passe-les au frigo.</li></ul></div>
+<div class="panel"><h3>D'où viennent les prix</h3><p>Trois viennent d'un relevé FranceAgriMer d'août 2026, <a href="https://ou-acheter.fr/de-la-viande-pas-cher/">rapporté par ou-acheter.fr</a> : bœuf haché 15 % à 17,55 €/kg, côte de porc à 7,61 €/kg, poulet label rouge à 7,52 €/kg. Les œufs (3,77 € la douzaine) et le lait (1,19 €) viennent de <a href="https://fr.preciosmundi.com/france/prix-supermarches">Preciosmundi, juillet 2026</a>. Tous les autres sont des ordres de grandeur que je n'ai pas vérifiés en magasin.</p></div></section>
 </main>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}),nf=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2});
@@ -251,25 +288,25 @@ const qty=(id,q)=>{const u=A[id][2];if(u==='g')return q>=1000?nf(q/1000)+' kg':n
 /* Ce qui manque, arrondi au-dessus : à 10 g près, ou à l'unité. */
 const manque=(id,v)=>/^(g|ml)$/.test(A[id][2])?Math.ceil(v/10-1e-6)*10:Math.ceil(v-1e-6);
 const cost=r=>Object.entries(R[r].i).reduce((a,[k,q])=>a+price(k)*q/A[k][3],0);
-function head(){const M=month(),c=cfg(),t=M[W].tot,b=+c.budget||0,d=b-t;$('totl').textContent='Total semaine '+(W+1);$('tot').textContent=eur(t);$('bar').classList.toggle('ko',d<0);$('bar').classList.toggle('near',d>=0&&d<b*.1);$('bar').parentElement.classList.toggle('ko',d<0);$('bar').firstChild.style.width=(b?Math.min(100,t/b*100):100)+'%';$('reste').textContent=d>=0?'Il reste '+eur(d)+' sur '+eur(b):'Dépassement de '+eur(-d)+' sur '+eur(b);$('budl').textContent='Budget de '+eur(b)+' par semaine, soit '+eur(b*4)+' pour 4 semaines';return M}
-function rWeeks(){$('weeks').innerHTML=[0,1,2,3].map(i=>`<button data-w="${i}" aria-pressed="${i===W}" aria-label="Semaine ${i+1}">S${i+1}</button>`).join('')}
+function head(){const M=month(),c=cfg(),t=M[W].tot,b=+c.budget||0,d=b-t;$('totl').textContent='pour la semaine '+(W+1);$('tot').textContent=eur(t);$('bar').classList.toggle('ko',d<0);$('bar').classList.toggle('near',d>=0&&d<b*.1);$('bar').parentElement.classList.toggle('ko',d<0);$('bar').firstChild.style.width=(b?Math.min(100,t/b*100):100)+'%';$('reste').textContent=d>=0?'Il reste '+eur(d)+' sur '+eur(b):'Dépassement de '+eur(-d)+' sur '+eur(b);$('budl').textContent='Budget de '+eur(b)+' par semaine, soit '+eur(b*4)+' pour 4 semaines';return M}
+function rWeeks(){$('weeks').innerHTML=[0,1,2,3].map(i=>`<button class="pastille ${i===W?'on':''}" data-w="${i}" aria-pressed="${i===W}" aria-label="Semaine ${i+1}">Sem. ${i+1}</button>`).join('')}
 function rMenu(){const p=plan(W),B=batches(W),ck={};B.forEach(b=>ck[b.at]=b);$('mt').textContent='Semaine '+(W+1)+' : '+B.length+' plats cuisinés pour 14 repas';$('ms').textContent='Environ '+B.reduce((a,b)=>a+R[b.r].p,0)+' min de préparation sur la semaine, hors cuisson.';
-$('edit').textContent=ed?'Terminer':'Changer des repas';$('edit').setAttribute('aria-pressed',ed);
+$('edit').textContent=ed?'Terminer':'Changer';$('edit').setAttribute('aria-pressed',ed);
 const O=Object.keys(R).sort((a,b)=>cost(a)-cost(b));
 const cell=i=>ed?`<select data-slot="${i}" id="s${i}" aria-label="${DAY[i>>1]} ${i%2?'soir':'midi'}">${O.map(r=>`<option value="${r}"${r===p[i]?' selected':''}>${esc(R[r].n)} (${eur(cost(r))})</option>`).join('')}</select>`:`<button class="meal ${ck[i]?'cook':''}" data-r="${p[i]}"><b>${esc(R[p[i]].n)}</b><span class="m">${ck[i]?'Prép. '+R[p[i]].p+' min, cuisson '+R[p[i]].c+' min'+(ck[i].n>1?'. Prévoir '+ck[i].n+' repas':''):'À réchauffer'}</span></button>`;
-$('grid').innerHTML=DAY.map((d,j)=>`<div class="day"><b>${d}</b>${cell(j*2)}${cell(j*2+1)}</div>`).join('')+(ed?'<p style="margin-top:14px"><button id="defm">Revenir au menu proposé</button></p>':'')}
-function recIn(r){const x=R[r],b=batches(W).find(b=>b.r===r),m=mult[r]||(b?Math.min(b.n,3):1);return`<div class="in"><div><div class="row" role="group" aria-label="Nombre de repas">${[1,2,3].map(n=>`<button data-m="${n}" data-mr="${r}" aria-pressed="${n===m}">${n} repas</button>`).join('')}</div><ul>${Object.entries(x.i).map(([k,q])=>`<li><span>${esc(A[k][0])}</span><b>${k==='sel'||k==='poivre'?'à votre goût':qty(k,q*m)}</b></li>`).join('')}</ul></div><div><ol>${x.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="note"><b>Pour l'enfant :</b> ${esc(x.k)} Sers-le avant de saler.</p>${x.r?`<p class="m" style="margin-top:8px">${esc(x.r)}</p>`:''}</div></div>`}
+$('grid').innerHTML=DAY.map((d,j)=>`<div class="day"><b>${d}</b>${cell(j*2)}${cell(j*2+1)}</div>`).join('')+(ed?'<p><button class="btn ghost sm" id="defm">Revenir au menu proposé</button></p>':'')}
+function recIn(r){const x=R[r],b=batches(W).find(b=>b.r===r),m=mult[r]||(b?Math.min(b.n,3):1);return`<div class="in"><div><div class="row" role="group" aria-label="Nombre de repas">${[1,2,3].map(n=>`<button class="pastille ${n===m?'on':''}" data-m="${n}" data-mr="${r}" aria-pressed="${n===m}">${n} repas</button>`).join('')}</div><ul>${Object.entries(x.i).map(([k,q])=>`<li><span>${esc(A[k][0])}</span><b>${k==='sel'||k==='poivre'?'à votre goût':qty(k,q*m)}</b></li>`).join('')}</ul></div><div><ol>${x.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="note"><b>Pour l'enfant :</b> ${esc(x.k)} Sers-le avant de saler.</p>${x.r?`<p class="m" style="margin-top:10px">${esc(x.r)}</p>`:''}</div></div>`}
 function rRec(op){const was=op?[op]:[...document.querySelectorAll('.rec[open]')].map(e=>e.dataset.k),wk=new Set(plan(W));const K=Object.keys(R).sort((a,b)=>wk.has(b)-wk.has(a)||(wk.has(a)?plan(W).indexOf(a)-plan(W).indexOf(b):0));$('recs').innerHTML=K.map(r=>`<details class="rec" data-k="${r}" id="r-${r}"${was.includes(r)?' open':''}><summary><h3>${esc(R[r].n)}</h3><b>${eur(cost(r))}</b><span class="m">Préparation ${R[r].p} min, cuisson ${R[r].c} min${wk.has(r)?', au menu cette semaine':''}</span><span class="m">par repas</span></summary>${recIn(r)}</details>`).join('')}
 const done=l=>!!(l.home||(l.id?it(l.id):l.x)['c'+W]);
 function rList(M){const{L,X}=M[W],mine=Object.keys(A).filter(i=>it(i).p!=null).length;$('ct').textContent='Courses de la semaine '+(W+1);$('cs').textContent=L.filter(l=>!done(l)).length+X.filter(x=>!done(x)).length+' articles restent à prendre. '+mine+' prix saisis sur '+Object.keys(A).length+'.'+(W?' Les paquets déjà entamés les semaines précédentes sont déduits.':'');
-const row=({id,need,q,home,voulu})=>{const t=it(id),eu=!t['c'+W]&&t['a'+W];return`<div class="it ${t['c'+W]?'ok':''} ${home?'home':''}" data-id="${id}"><input type="checkbox" id="c-${id}" ${t['c'+W]?'checked':''} aria-label="${esc(A[id][0])} dans le caddie"><div class="nmw"><b class="nm">${esc(A[id][0])}</b> <span class="m">${esc(A[id][4])}${id==='sel'||id==='poivre'?'':', besoin '+qty(id,need)}${eu?', <b>'+qty(id,eu)+' déjà pris, il manque '+qty(id,manque(id,voulu-eu))+'</b>':''}</span><br><button class="hv" aria-pressed="${home}">J'ai déjà</button></div><div class="st"><button data-d="-1" aria-label="Moins">−</button><b class="q">${q}</b><button data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" id="p-${id}" class="pr ${t.p==null?'est':''}" value="${price(id).toFixed(2)}" aria-label="Prix en euros, ${esc(A[id][0])}"><span class="lt"></span></div>`},xrow=({k,x})=>`<div class="it ${x['c'+W]?'ok':''}" data-x="${esc(k)}"><input type="checkbox" ${x['c'+W]?'checked':''} aria-label="Dans le caddie"><div class="nmw"><b class="nm">${esc(x.n)}</b> <span class="m">${x.w==='all'?'chaque semaine':'cette semaine'}</span><br><button class="hv del">Supprimer</button></div><div class="st"><button data-d="-1" aria-label="Moins">−</button><b class="q">${+x.q||1}</b><button data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" class="pr" value="${(+x.p||0).toFixed(2)}" aria-label="Prix en euros"><span class="lt"></span></div>`,todo=L.filter(l=>!done(l)),xt=X.filter(x=>!done(x)),fin=L.filter(done),xf=X.filter(done),sec=(t,k,h)=>`<h3 class="ray"><span>${t}</span><span data-ray="${k}"></span></h3>`+h;
+const row=({id,need,q,home,voulu})=>{const t=it(id),eu=!t['c'+W]&&t['a'+W];return`<div class="it ${t['c'+W]?'ok':''} ${home?'home':''}" data-id="${id}"><input type="checkbox" id="c-${id}" ${t['c'+W]?'checked':''} aria-label="${esc(A[id][0])} dans le caddie"><div class="nmw"><div><b class="nm">${esc(A[id][0])}</b> <span class="m">${esc(A[id][4])}${id==='sel'||id==='poivre'?'':', besoin '+qty(id,need)}${eu?', <b>'+qty(id,eu)+' déjà pris, il manque '+qty(id,manque(id,voulu-eu))+'</b>':''}</span></div><button class="chip hv ${home?'on':''}" aria-pressed="${home}">J'ai déjà</button></div><div class="st"><button class="pm" data-d="-1" aria-label="Moins">−</button><b class="q">${q}</b><button class="pm" data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" id="p-${id}" class="pr ${t.p==null?'est':''}" value="${price(id).toFixed(2)}" aria-label="Prix en euros, ${esc(A[id][0])}"><span class="lt"></span></div>`},xrow=({k,x})=>`<div class="it ${x['c'+W]?'ok':''}" data-x="${esc(k)}"><input type="checkbox" ${x['c'+W]?'checked':''} aria-label="Dans le caddie"><div class="nmw"><div><b class="nm">${esc(x.n)}</b> <span class="m">${x.w==='all'?'chaque semaine':'cette semaine'}</span></div><button class="chip hv del">Supprimer</button></div><div class="st"><button class="pm" data-d="-1" aria-label="Moins">−</button><b class="q">${+x.q||1}</b><button class="pm" data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" class="pr" value="${(+x.p||0).toFixed(2)}" aria-label="Prix en euros"><span class="lt"></span></div>`,todo=L.filter(l=>!done(l)),xt=X.filter(x=>!done(x)),fin=L.filter(done),xf=X.filter(done),sec=(t,k,h)=>`<div class="panel"><h3 class="ray tete"><span>${t}</span><span data-ray="${k}"></span></h3>${h}</div>`;
 let h=RAY.map((r,ri)=>{const l=todo.filter(x=>A[x.id][1]===ri);return l.length?sec(r,ri,l.map(row).join('')):''}).join('');if(xt.length)h+=sec('Mes ajouts','x',xt.map(xrow).join(''));if(!h)h='<p class="note">Tout est pris pour cette semaine.</p>';if(fin.length+xf.length)h+=sec('Déjà pris ou à la maison ('+(fin.length+xf.length)+')','d',fin.map(row).join('')+xf.map(xrow).join(''));
 $('list').innerHTML=h;tots(M)}
 function tots(M){const s={};for(const l of M[W].L){const e=document.querySelector(`.it[data-id="${l.id}"] .lt`);if(e)e.textContent=l.home?'–':eur(l.tot);const r=done(l)?'d':A[l.id][1];s[r]=(s[r]||0)+l.tot}for(const x of M[W].X){const e=document.querySelector(`.it[data-x="${CSS.escape(x.k)}"] .lt`);if(e)e.textContent=eur(x.tot);const r=done(x)?'d':'x';s[r]=(s[r]||0)+x.tot}document.querySelectorAll('[data-ray]').forEach(e=>e.textContent=eur(s[e.dataset.ray]||0))}
 function rBud(M){const b=+cfg().budget||0,t=M.reduce((a,m)=>a+m.tot,0),mx=Math.max(b,...M.map(m=>m.tot),1);$('bt').textContent='4 semaines : '+eur(t)+' sur '+eur(b*4);$('bs').textContent=(b*4-t>=0?'Marge de '+eur(b*4-t):'Dépassement de '+eur(t-b*4))+'. La semaine 1 comprend le fond de placard, acheté une seule fois.';
-$('bars').innerHTML=M.map((m,i)=>`<div class="mw"><span>Semaine ${i+1}</span><div><i class="${m.tot>b?'ko':''}" style="width:${m.tot/mx*100}%"></i></div><b>${eur(m.tot)}</b></div>`).join('');
-$('top5').innerHTML=[...M[W].L.map(l=>[A[l.id][0],l.tot]),...M[W].X.map(x=>[x.x.n,x.tot])].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>`<div class="ln"><span>${esc(n)}</span><b>${eur(v)}</b></div>`).join('');
-$('cost').innerHTML=Object.keys(R).sort((a,b)=>cost(a)-cost(b)).map(r=>`<div class="ln"><span>${esc(R[r].n)}</span><b>${eur(cost(r))}</b></div>`).join('')}
+$('bars').innerHTML=M.map((m,i)=>`<div class="mw"><span>Semaine ${i+1}</span><div class="bar ${m.tot>b?'ko':''}"><i style="width:${m.tot/mx*100}%"></i></div><b>${eur(m.tot)}</b></div>`).join('');
+$('top5').innerHTML=[...M[W].L.map(l=>[A[l.id][0],l.tot]),...M[W].X.map(x=>[x.x.n,x.tot])].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>`<div class="ligne"><span>${esc(n)}</span><b>${eur(v)}</b></div>`).join('');
+$('cost').innerHTML=Object.keys(R).sort((a,b)=>cost(a)-cost(b)).map(r=>`<div class="ligne"><span>${esc(R[r].n)}</span><b>${eur(cost(r))}</b></div>`).join('')}
 function all(op){rWeeks();const M=head();if(tab==='menus')rMenu();if(tab==='recettes')rRec(op);if(tab==='courses')rList(M);if(tab==='budget-mois')rBud(M)}
 const T=['menus','recettes','courses','budget-mois','reperes'];
 function route(){const h=location.hash.slice(1);tab=T.includes(h)?h:'menus';T.forEach(t=>$('v-'+t).hidden=t!==tab);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));all()}
