@@ -74,7 +74,8 @@
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
-      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: (m, d, avec) => J.noterTicket(m, d, avec), achat: () => J.achat() }, // calculé ou noté par Jarvis dans Argent
+      poids: (L, defaire) => J.poids(L, defaire), // des pesées reprises de Santé, notées dans Sport
       dansClaude: J.dansClaude, enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
@@ -202,6 +203,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
 .avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
 .fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
+/* Un écran ouvert sur une carte précise : la carte se place sous les onglets, pas derrière. */
+html{scroll-padding-top:62px}html:has(.sous-onglets:not([hidden])){scroll-padding-top:118px}
 </style>
 <style>
 /* Courses : ce que commun.css ne sait pas faire. */
@@ -213,19 +216,23 @@ main,main section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}h2,h
 .day,.cols{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr);gap:8px}.day{padding:10px 0;border-top:1px solid var(--ligne)}.day>b{font:600 17px/1.2 var(--titre);padding-top:10px}.day>b small{font-size:inherit;color:var(--mut)}.day.auj>b,.day.auj>b small{color:var(--or2)}.cols{padding-bottom:8px;font-size:14px;font-weight:600;color:var(--mut)}
 .meal{display:flex;flex-direction:column;justify-content:space-between;gap:4px;width:100%;padding:11px 12px;border:1px solid transparent;border-radius:10px;background:var(--fond);text-align:left}.meal b{font-weight:600;line-height:1.3}.meal.cook{border-color:var(--or)}@media(hover:hover){.meal:hover{border-color:var(--or2)}}.day select{width:100%}
 /* Recettes */
-.rec{scroll-margin-top:56px}.rec+.rec{border-top:1px solid var(--ligne)}.rec summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:3px 12px;align-items:center;padding:12px 0;list-style:none;cursor:pointer}.rec summary::-webkit-details-marker{display:none}.rec summary::after{content:"›";grid-area:1/3/3/4;color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}.rec[open] summary::after{transform:rotate(90deg)}
+.rec+.rec{border-top:1px solid var(--ligne)}.rec summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:3px 12px;align-items:center;padding:12px 0;list-style:none;cursor:pointer}.rec summary::-webkit-details-marker{display:none}.rec summary::after{content:"›";grid-area:1/3/3/4;color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}.rec[open] summary::after{transform:rotate(90deg)}
 .rec h3{font:600 16px/1.35 var(--corps)}.rec summary b{font:600 18px/1.2 var(--titre)}.rec summary>:is(b,.m:last-of-type){text-align:right}
 .rec .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px 32px;padding:4px 0 20px}.rec ul{list-style:none;padding:0;margin-top:10px}.rec ul li{display:flex;justify-content:space-between;gap:12px;padding:7px 0}.rec ul li+li{border-top:1px solid var(--ligne)}.rec ul b{font-weight:600;text-align:right}.rec ol{padding-left:1.4em;display:grid;gap:8px}.rec ol li::marker{font-weight:600;color:var(--or)}.rec .note{margin-top:12px;border:0;border-radius:10px;background:var(--fond)}
 /* Liste */
 .it{display:grid;grid-template-columns:26px minmax(0,1fr) 128px 92px 72px;gap:6px 12px;align-items:center;padding:10px 0}.it+.it{border-top:1px solid var(--ligne)}.it .nm{font-weight:600}.it .lt{text-align:right;font:600 17px/1.2 var(--titre)}.it input.pr{width:100%}.it input.est{color:var(--mut);font-style:italic}.it.ok .nm{text-decoration:line-through;color:var(--mut);font-weight:500}.it.home .nm{color:var(--mut)}.nmw{display:flex;justify-content:space-between;align-items:center;gap:10px}.it .chip{font-size:14px;padding-inline:12px}
 .st{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;text-align:center}.st b{font-weight:600}.panel>.ray{margin-bottom:4px}.ray span+span{color:var(--or2);white-space:nowrap}#list{display:grid;gap:14px}
-.add.tk{grid-template-columns:minmax(0,1fr) auto}.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.add.tk{grid-template-columns:minmax(0,1fr) auto}.add.tk .m{grid-column:1/-1}#tkv+.add.tk{margin-top:14px;padding-top:14px;border-top:1px solid var(--ligne)}
+#tkv{display:grid;gap:12px;margin-top:12px}.tkh{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tkh>:last-child:nth-child(odd){grid-column:1/-1}.tkl{display:grid;grid-template-columns:26px minmax(0,1fr) 92px;gap:8px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--ligne)}.tkl .nm{font-weight:600;overflow-wrap:anywhere}.tkl>:is(select,.tkq){grid-column:2/-1;width:100%}.tkq{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center}.tkl:has(>input[type=checkbox]:not(:checked))>:is(select,.tkq){display:none}.tkl:has(>input[type=checkbox]:not(:checked)) .nm{color:var(--mut);text-decoration:line-through}.tkl .d{color:var(--alerte)}.oui{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
+#px>.m{margin-bottom:12px}.pxl{border-top:1px solid var(--ligne)}.pxl summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:2px 12px;align-items:center;padding:12px 0;list-style:none;cursor:pointer}.pxl summary::-webkit-details-marker{display:none}.pxl summary::after{content:"›";grid-area:1/3/3/4;color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}.pxl[open] summary::after{transform:rotate(90deg)}.pxl summary b{font-weight:600}.pxl summary .v{font:600 18px/1.2 var(--titre);text-align:right}.pxl summary .hausse{color:var(--alerte)}.pxl summary .baisse{color:var(--ok)}.pxl summary :is(.hausse,.baisse,.egal){text-align:right;font-size:14px;font-weight:600}.pxl .egal{color:var(--mut)}.pxl svg{display:block;width:100%;height:auto;touch-action:pan-y;overflow:visible}.pxl svg text{font:500 13px var(--corps);fill:var(--mut)}.pxl .in{padding-bottom:14px}.pxl .lu{min-height:22px;font-size:14px;color:var(--mut)}.pxl .lu b{color:var(--texte)}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
 /* Budget */
 body:not([data-tab="budget-mois"]) :is(.bud,#paye){display:none}
 .mw{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;line-height:1.3}.mw b,.ligne b{flex:none;font:600 17px/1.2 var(--titre);white-space:nowrap}.mw .ko{--oc:var(--ko)}.ligne{justify-content:space-between}
 #v-reperes ul{padding-left:1.2em;display:grid;gap:8px}#v-reperes li{max-width:72ch}#v-reperes li::marker{color:var(--or)}
 @media(max-width:620px){.day,.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.day>b{grid-column:1/-1;padding:0}.cols span:first-child{display:none}.rec .in{grid-template-columns:minmax(0,1fr)}
 .it{grid-template-columns:26px 124px minmax(0,1fr) 64px}.it>input[type=checkbox]{align-self:start}.it .nmw{grid-column:2/-1}.it .st{grid-column:2}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add:not(.tk)>:is(:first-child,:last-child){grid-column:1/-1}.add.tk{grid-template-columns:minmax(0,1fr) auto}}
+.it.vise{outline:2px solid var(--or2);outline-offset:4px;border-radius:8px}
 </style></head><body>
 <nav id="nav" class="onglets" aria-label="Rubriques"></nav>
 <main>
@@ -238,12 +245,16 @@ body:not([data-tab="budget-mois"]) :is(.bud,#paye){display:none}
 <section id="v-courses" hidden><div class="panel"><h2 id="ct"></h2><p class="m" id="cs"></p><div class="row"><button class="btn ghost sm" id="copy">Copier la liste</button><button class="btn ghost sm" id="uncheck">Tout décocher</button></div>
 <details class="aide"><summary>Prix et cases à cocher</summary><p class="m">Prix en gris italique : une estimation, à remplacer par le tien. Ton prix est gardé pour les 4 semaines. Un article coché ou déjà à la maison passe en fin de liste ; décoche-le pour le remettre à sa place.</p></details></div>
 <div id="list"></div>
-<div class="panel" id="ticket"><h3>Ticket de caisse</h3><p class="m" id="tkt"></p><form class="add tk" id="tkf"><label class="fld">Total payé (€)<input id="tk" inputmode="decimal" autocomplete="off" required></label><button class="btn">Noter dans Argent</button></form></div>
+<div class="panel" id="ticket"><h3>Ticket de caisse</h3><p class="m">Colle le texte du ticket : articles, prix et dépense sont préparés, tu vérifies avant de valider.</p>
+<div class="row"><button class="btn" id="tkc">Coller le ticket</button><button class="btn ghost" id="tkl" hidden>Lire ce texte</button></div><p class="m" id="tke" role="status"></p>
+<details class="aide" id="tka"><summary>Depuis une photo, sur iPhone</summary><p class="m">Photographie le ticket bien à plat. Dans Photos, appuie longuement sur le texte, touche « Tout sélectionner », puis « Copier ». Reviens ici et touche « Coller le ticket ». Un long ticket peut se coller en plusieurs fois, de haut en bas. Le texte est lu sur ton appareil, il n'est envoyé nulle part.</p><label class="fld">Texte du ticket<textarea id="tkx" rows="5" spellcheck="false" autocapitalize="off"></textarea></label></details>
+<div id="tkv" hidden></div>
+<form class="add tk" id="tkf"><p class="m" id="tkt"></p><label class="fld">Total payé (€)<input id="tk" inputmode="decimal" autocomplete="off" required></label><button class="btn">Noter dans Argent</button></form></div>
 <div class="panel"><h3>Ajouter un article</h3><p class="m">Lessive, hygiène, plaisir… il compte dans le budget.</p>
 <form class="add" id="addf"><label class="fld">Article<input id="xn" maxlength="60" required></label><label class="fld">Prix (€)<input id="xp" type="number" inputmode="decimal" min="0" step="0.01" required></label><label class="fld">Quand<select id="xw"><option value="one">Cette semaine</option><option value="all">Chaque semaine</option></select></label><button class="btn">Ajouter</button></form></div></section>
 <section id="v-budget-mois" hidden><div class="panel"><h2 id="bt"></h2><p class="m" id="bs"></p><div id="bars"></div></div>
 <div class="row"><div class="panel"><h3>Ce qui pèse le plus cette semaine</h3><p class="m">Premières lignes à comparer en rayon.</p><div id="top5"></div></div><div class="panel"><h3>Coût d'un repas, du moins cher au plus cher</h3><p class="m">Au prorata des quantités utilisées. Pour baisser le total, remplace un repas du bas par un du haut dans Menus.</p><div id="cost"></div></div></div>
-</section>
+<div class="panel" id="prix"><h3>Évolution des prix</h3><div id="px"></div></div></section>
 <section id="v-reperes" hidden><div class="panel"><h3>Avant 3 ans</h3><ul>
 <li>Viande, poisson ou œuf : environ 30 g par jour entre 2 et 3 ans, soit un demi-œuf dur. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</li>
 <li>Pas de sel ajouté avant 3 ans : sors la part de l'enfant, puis sale la vôtre. Lait entier, environ 500 ml par jour ; le lait de croissance est préféré pour son fer. (<a href="https://www.mangerbouger.fr/content/show/1500/file/Brochure-SPF-Mangerbougerfr.pdf">brochure Manger Bouger</a>)</li>
@@ -341,14 +352,14 @@ const done=l=>!!(l.home||(l.id?it(l.id):l.x)['c'+W]);
 function rList(M){const{L,X}=M[W],mine=Object.keys(A).filter(i=>it(i).p!=null).length;$('ct').textContent='Courses '+duAu(W);$('cs').textContent=L.filter(l=>!done(l)).length+X.filter(x=>!done(x)).length+' articles restent à prendre. '+mine+' prix saisis sur '+Object.keys(A).length+'.'+(W?' Les paquets déjà entamés les semaines précédentes sont déduits.':'');
 const row=({id,need,q,home,voulu})=>{const t=it(id),eu=!t['c'+W]&&t['a'+W];return`<div class="it ${t['c'+W]?'ok':''} ${home?'home':''}" data-id="${id}"><input type="checkbox" id="c-${id}" ${t['c'+W]?'checked':''} aria-label="${esc(A[id][0])} dans le caddie"><div class="nmw"><div><b class="nm">${esc(A[id][0])}</b> <span class="m">${esc(A[id][4])}${id==='sel'||id==='poivre'?'':', besoin '+qty(id,need)}${eu?', <b>'+qty(id,eu)+' déjà pris, il manque '+qty(id,manque(id,voulu-eu))+'</b>':''}</span></div><button class="chip hv ${home?'on':''}" aria-pressed="${home}">J'ai déjà</button></div><div class="st"><button class="pm" data-d="-1" aria-label="Moins">−</button><b class="q">${q}</b><button class="pm" data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" id="p-${id}" class="pr ${t.p==null?'est':''}" value="${price(id).toFixed(2)}" aria-label="Prix en euros, ${esc(A[id][0])}"><span class="lt"></span></div>`},xrow=({k,x})=>`<div class="it ${x['c'+W]?'ok':''}" data-x="${esc(k)}"><input type="checkbox" ${x['c'+W]?'checked':''} aria-label="Dans le caddie"><div class="nmw"><div><b class="nm">${esc(x.n)}</b> <span class="m">${x.w==='all'?'chaque semaine':'cette semaine'}</span></div><button class="chip hv del">Supprimer</button></div><div class="st"><button class="pm" data-d="-1" aria-label="Moins">−</button><b class="q">${+x.q||1}</b><button class="pm" data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" class="pr" value="${(+x.p||0).toFixed(2)}" aria-label="Prix en euros"><span class="lt"></span></div>`,todo=L.filter(l=>!done(l)),xt=X.filter(x=>!done(x)),fin=L.filter(done),xf=X.filter(done),sec=(t,k,h)=>`<div class="panel"><h3 class="ray tete"><span>${t}</span><span data-ray="${k}"></span></h3>${h}</div>`;
 let h=RAY.map((r,ri)=>{const l=todo.filter(x=>A[x.id][1]===ri);return l.length?sec(r,ri,l.map(row).join('')):''}).join('');if(xt.length)h+=sec('Mes ajouts','x',xt.map(xrow).join(''));if(!h)h='<p class="note">Tout est pris pour cette semaine.</p>';if(fin.length+xf.length)h+=sec('Déjà pris ou à la maison ('+(fin.length+xf.length)+')','d',fin.map(row).join('')+xf.map(xrow).join(''));
-$('list').innerHTML=h;tots(M);const pris=[...L,...X].filter(l=>!l.home&&done(l)).reduce((a,l)=>a+l.tot,0),r=payes(cur());$('ticket').hidden=!r;if(r)$('tkt').textContent='Il s\'ajoute à ton journal, dans '+r.categorie+'.'+(pris?' Les articles cochés font environ '+eur(pris)+' d\'après tes prix.':'')}
+$('list').innerHTML=h;tots(M);const pris=[...L,...X].filter(l=>!l.home&&done(l)).reduce((a,l)=>a+l.tot,0),r=payes(cur());$('tkf').hidden=!r;if(r)$('tkt').textContent='Sans le détail : seul le total s\'ajoute à ton journal, dans '+r.categorie+'.'+(pris?' Les articles cochés font environ '+eur(pris)+' d\'après tes prix.':'')}
 function tots(M){const s={};for(const l of M[W].L){const e=document.querySelector(`.it[data-id="${l.id}"] .lt`);if(e)e.textContent=l.home?'–':eur(l.tot);const r=done(l)?'d':A[l.id][1];s[r]=(s[r]||0)+l.tot}for(const x of M[W].X){const e=document.querySelector(`.it[data-x="${CSS.escape(x.k)}"] .lt`);if(e)e.textContent=eur(x.tot);const r=done(x)?'d':'x';s[r]=(s[r]||0)+x.tot}document.querySelectorAll('[data-ray]').forEach(e=>e.textContent=eur(s[e.dataset.ray]||0))}
 function rBud(M){const b=+cfg().budget||0,t=M.reduce((a,m)=>a+m.tot,0),mx=Math.max(b,...M.map(m=>m.tot),1);$('bt').textContent='4 semaines : '+eur(t)+' sur '+eur(b*4);$('bs').textContent=(b*4-t>=0?'Marge de '+eur(b*4-t):'Dépassement de '+eur(t-b*4))+'. La semaine 1 comprend le fond de placard, acheté une seule fois.';
 $('bars').innerHTML=M.map((m,i)=>`<div class="mw"><span>Sem. ${i+1}<small class="m" style="display:block">${joli(dateDe(i),'short')}</small></span><div class="bar ${m.tot>b?'ko':''}"><i style="width:${m.tot/mx*100}%"></i></div><b>${eur(m.tot)}</b></div>`).join('');
 const RP=[0,1,2,3].map(payes);if(RP[0])$('bs').textContent+=' Déjà payé sur ces quatre semaines, d\'après Argent : '+eur(RP.reduce((a,r)=>a+r.total,0))+'.';
 $('top5').innerHTML=[...M[W].L.map(l=>[A[l.id][0],l.tot]),...M[W].X.map(x=>[x.x.n,x.tot])].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>`<div class="ligne"><span>${esc(n)}</span><b>${eur(v)}</b></div>`).join('');
 $('cost').innerHTML=Object.keys(R).sort((a,b)=>cost(a)-cost(b)).map(r=>`<div class="ligne"><span>${esc(R[r].n)}</span><b>${eur(cost(r))}</b></div>`).join('')}
-function all(op){rWeeks();const M=head();if(tab==='menus')rMenu();if(tab==='recettes')rRec(op);if(tab==='courses')rList(M);if(tab==='budget-mois')rBud(M)}
+function all(op){rWeeks();const M=head();if(tab==='menus')rMenu();if(tab==='recettes')rRec(op);if(tab==='courses')rList(M);if(tab==='budget-mois'){rBud(M);window.Prix?.peindre()}}
 const T=['menus','recettes','courses','budget-mois','reperes'];
 function route(){calendrier();const h=location.hash.slice(1);tab=T.includes(h)?h:'menus';T.forEach(t=>$('v-'+t).hidden=t!==tab);$('haut').hidden=/recettes|reperes/.test(tab);document.body.dataset.tab=tab;montrer(tab);all()}
 const montrer=pont.onglets([['Menus',{menus:''}],['Recettes',{recettes:''}],['Liste',{courses:''}],['Budget',{'budget-mois':''}],['Repères',{reperes:''}]],e=>{if(location.hash==='#'+e)route();else location.hash=e});
@@ -364,7 +375,7 @@ const line=e=>{const l=e.target.closest('.it');return l&&{l,id:l.dataset.id,x:l.
 function moved(l){const n=[...document.querySelectorAll('.it')],y=scrollY,x=n[n.indexOf(l)+1],q=x&&(x.dataset.id?`.it[data-id="${x.dataset.id}"]`:`.it[data-x="${CSS.escape(x.dataset.x)}"]`);all();if(q)document.querySelector(q+' input')?.focus({preventScroll:true});scrollTo(0,y)}
 $('list').oninput=e=>{if(!e.target.matches('.pr'))return;const{id,x}=line(e),v=parseFloat(e.target.value);if(id){const o={...it(id)};if(v>=0)o.p=v;else delete o.p;put('i-'+id,o);e.target.classList.toggle('est',!(v>=0))}else put(x,{...S[x],p:v>=0?v:0});tots(head())};
 $('list').addEventListener('focusin',e=>{if(e.target.matches('.pr'))e.target.select()});
-$('list').addEventListener('change',e=>{const L=line(e);if(!L)return;if(e.target.type==='checkbox'){L.id?setI(L.id,{['c'+W]:e.target.checked,['a'+W]:undefined}):put(L.x,{...S[L.x],['c'+W]:e.target.checked});moved(L.l)}else if(L.id&&e.target.value==='')e.target.value=price(L.id).toFixed(2)});
+$('list').addEventListener('change',e=>{const L=line(e);if(!L)return;if(e.target.type==='checkbox'){L.id?setI(L.id,{['c'+W]:e.target.checked,['a'+W]:undefined}):put(L.x,{...S[L.x],['c'+W]:e.target.checked});moved(L.l)}else if(e.target.matches('.pr')){if(L.id&&e.target.value==='')e.target.value=price(L.id).toFixed(2);else if(+e.target.value>0)Prix.retenir(L.id?'i-'+L.id:L.x,+e.target.value,jourDe(new Date()))}});
 $('list').onclick=e=>{const L=line(e),b=e.target.closest('button');if(!L||!b)return;if(b.dataset.d){const q=Math.max(L.id?0:1,+L.l.querySelector('.q').textContent+ +b.dataset.d);if(L.id){if(it(L.id)[opt(L.id).s?'hs':'h'+W])return;setI(L.id,{['q'+W]:q})}else put(L.x,{...S[L.x],q});L.l.querySelector('.q').textContent=q;tots(head());return}
 if(b.matches('.del')){put(L.x,{...S[L.x],del:true});all();return}const k=opt(L.id).s?'hs':'h'+W;setI(L.id,{[k]:!it(L.id)[k]});moved(L.l)};
 
@@ -377,9 +388,223 @@ addEventListener('retour',()=>{calendrier();if(!document.activeElement?.matches(
 
 window.interne={route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vider(){S={};garder();vuLe='';calendrier()},cur,dateDe,jourDe,duAu,caler,voirSem,calendrier,get S(){return S},get W(){return W},set W(v){W=v}};route();
 }</script><script>
+/* L'évolution des prix : chaque prix payé, noté depuis un ticket, une phrase ou la liste, ramené au paquet habituel de l'article.
+   Gardé dans l'article lui-même : hp = [[date, prix]…], un prix par jour. Chargé après le script de Courses. */
+"use strict";
+const Prix = (() => {
+  const I = window.interne, arr = v => Math.round(v * 100) / 100, esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), eur = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+  const jourDit = (s, an) => new Date(s + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...an && { year: "numeric" } });
+  /* Le prix en cours est le dernier relevé : un vieux ticket collé après coup ne le change pas. */
+  function retenir(id, v, date) {
+    v = arr(v); if (!(v > 0) || !/^\d{4}-\d\d-\d\d$/.test(date)) return null;
+    const o = { ...I.S[id] }; o.hp = [...(o.hp || []).filter(h => h[0] !== date), [date, v]].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-60); o.p = o.hp.at(-1)[1]; I.put(id, o); return v;
+  }
+  const suivis = () => Object.entries(I.S).filter(([k, o]) => /^[ix]-/.test(k) && Array.isArray(o?.hp) && o.hp.length && (k[0] === "x" ? o.n : I.A[k.slice(2)])).map(([id, o]) => {
+    const H = o.hp, a = H[0][1], b = H.at(-1)[1], A = I.A[id.slice(2)]; return { id, nom: id[0] === "x" ? o.n : A[0], pour: id[0] === "x" ? "l'unité" : A[4], H, ecart: arr(b - a), pct: Math.round((b / a - 1) * 1000) / 10 };
+  }).sort((x, y) => (y.H.length > 1) - (x.H.length > 1) || Math.abs(y.pct) - Math.abs(x.pct) || x.nom.localeCompare(y.nom, "fr"));
+  const pourcent = p => (p > 0 ? "+ " : p < 0 ? "− " : "") + Math.abs(p).toLocaleString("fr-FR") + " %";
+
+  /* Une seule courbe par article : le prix du paquet dans le temps, un point par relevé. */
+  function courbe(x, W) {
+    const H = 146, g = 8, d = 8, h = 26, b = 38, T = x.H.map(r => Date.parse(r[0])), V = x.H.map(r => r[1]), t0 = T[0], dt = T.at(-1) - t0 || 1, lo = Math.min(...V), hi = Math.max(...V), e = (hi - lo) * .15 || hi * .05, X = t => g + 5 + (t - t0) / dt * (W - g - d - 10), Y = v => h + (hi + e - v) / (hi - lo + 2 * e) * (H - h - b);
+    const P = V.map((v, i) => [X(T[i]), Y(v)]), bout = (i, a) => `<text x="${P[i][0].toFixed(1)}" y="${(P[i][1] + (i && V[i] < V[i - 1] ? 20 : -11)).toFixed(1)}" text-anchor="${a}" style="fill:var(--texte);font-weight:600">${eur(V[i])}</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Prix de ${esc(x.nom)}, ${x.H.length} relevés, de ${eur(V[0])} à ${eur(V.at(-1))}"><line x1="0" x2="${W}" y1="${H - 22}" y2="${H - 22}" stroke="var(--ligne)"/>
+<polyline points="${P.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--or2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${P.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" fill="var(--or2)" stroke="var(--carte)" stroke-width="2"/>`).join("")}
+${bout(0, "start")}${P.length > 1 ? bout(P.length - 1, "end") : ""}<text x="0" y="${H - 5}">${jourDit(x.H[0][0])}</text><text x="${W}" y="${H - 5}" text-anchor="end">${jourDit(x.H.at(-1)[0])}</text></svg>`;
+  }
+  const el = () => document.getElementById("px"); let ouverts = new Set();
+  function peindre() {
+    const L = suivis(), D = L.filter(x => x.H.length > 1), a = arr(D.reduce((n, x) => n + x.H[0][1], 0)), b = arr(D.reduce((n, x) => n + x.H.at(-1)[1], 0)), p = a ? Math.round((b / a - 1) * 1000) / 10 : 0;
+    if (!L.length) return void (el().innerHTML = '<p class="m">Rien encore. Chaque prix que tu corriges dans la liste, que tu dictes ou que tu reprends d\'un ticket s\'ajoute ici.</p>');
+    el().innerHTML = `<p class="m">${D.length ? `${D.length === 1 ? "Un article a" : D.length + " articles ont"} au moins deux relevés. Un paquet de chaque : ${eur(a)} au premier relevé, ${eur(b)} au dernier, soit ${pourcent(p)}. Les dates diffèrent d'un article à l'autre.` : "Il faut deux relevés d'un même article pour voir son évolution."}</p>` +
+      L.map(x => { const n = x.H.length, S = n < 2 ? ["egal", "1 relevé"] : x.ecart > 0 ? ["hausse", "▲ " + pourcent(x.pct)] : x.ecart < 0 ? ["baisse", "▼ " + pourcent(x.pct)] : ["egal", "stable"]; return `<details class="pxl" data-px="${esc(x.id)}"${ouverts.has(x.id) ? " open" : ""}><summary><b>${esc(x.nom)}</b><span class="v">${eur(x.H.at(-1)[1])}</span><span class="m">${esc(x.pour)}</span><span class="${S[0]}">${S[1]}</span></summary><div class="in"></div></details>` }).join("");
+    el().querySelectorAll(".pxl[open]").forEach(detailler);
+  }
+  function detailler(d) {
+    const x = suivis().find(x => x.id === d.dataset.px), c = d.querySelector(".in"); if (!x || !c) return; const n = x.H.length;
+    c.innerHTML = (n > 1 ? `<p class="lu" aria-live="polite">Touche la courbe pour lire un relevé.</p>${courbe(x, Math.max(260, c.clientWidth || 320))}` : "") + `<table><thead><tr><th>Date</th><th style="text-align:right">Prix, ${esc(x.pour)}</th></tr></thead><tbody>${[...x.H].reverse().slice(0, 12).map(h => `<tr><td>${jourDit(h[0], true)}</td><td style="text-align:right">${eur(h[1])}</td></tr>`).join("")}</tbody></table>`;
+    const s = c.querySelector("svg"); if (s) s.onpointermove = s.onpointerdown = e => { const r = s.getBoundingClientRect(), k = (e.clientX - r.left) / r.width * s.viewBox.baseVal.width, C = [...s.querySelectorAll("circle")], i = C.reduce((m, p, j) => Math.abs(p.cx.baseVal.value - k) < Math.abs(C[m].cx.baseVal.value - k) ? j : m, 0); C.forEach((p, j) => p.setAttribute("r", j === i ? 6.5 : 4.5)); c.querySelector(".lu").innerHTML = `<b>${eur(x.H[i][1])}</b>, le ${jourDit(x.H[i][0], true)}` };
+  }
+  el().addEventListener("toggle", e => { const d = e.target; if (!d.matches?.(".pxl")) return; d.open ? ouverts.add(d.dataset.px) : ouverts.delete(d.dataset.px); if (d.open) detailler(d) }, true);
+  return { retenir, suivis, peindre, pourcent };
+})();
+window.Prix = Prix;
+if (document.body.dataset.tab === "budget-mois") Prix.peindre();
+</script><script>
+/* Ticket de caisse : lire le texte copié depuis une photo, reconnaître les articles, et tout faire vérifier avant de noter.
+   Le texte est lu ici, sur l'appareil. Chargé après le script de Courses, dont il utilise les données (window.interne). */
+"use strict";
+
+/* ============ 1. Lire ============ */
+const Ticket = (() => {
+  const nu = s => String(s ?? "").replace(/œ/gi, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim(), arr = v => Math.round(v * 100) / 100, num = s => +String(s).replace(/\s/g, "").replace(",", ".");
+  const M = "(-?\\d{1,4}[.,]\\d{2})(?!\\d)", EU = "\\s*(?:€|eur\\b|e\\b)?";
+  const PRIX = new RegExp(`^${M}${EU}\\s*(?:[(*]?[a-z0-9]{1,2}%?[)*]?)?\\s*-?$`, "i"), FIN = new RegExp(`^(.*?\\S)[\\s.:_]*\\s${M}${EU}\\s*(?:[(*]?[a-z]?\\d?[)*]?)?\\s*(-)?$`, "i"), COLLE = new RegExp(`^(.*[a-z%)])${M}${EU}$`, "i");
+  const FOIS = new RegExp(`^(\\d{1,3})\\s*(?:[x*×]|pc?s?\\s*[x*×]?)\\s*${M}${EU}(?:\\s*(?:/\\s*(?:p\\w*|u\\w*))?\\s*=?\\s+${M}${EU})?\\s*[a-z0-9]?$`, "i"), FOIS2 = new RegExp(`^${M}${EU}\\s*[x*×]\\s*(\\d{1,3})(?!\\s*[.,\\d])(?:\\s*=?\\s*${M}${EU})?\\s*[a-z0-9]?$`, "i"), POIDS = new RegExp(`^(\\d{1,2}[.,]\\d{1,3})\\s*kg\\s*(?:[x*×à]|a)?\\s*${M}${EU}\\s*(?:/|le|par)?\\s*(?:kg|kilo)?\\s*=?(?:\\s*${M}${EU})?\\s*[a-z0-9]?$`, "i");
+  const SOUS = /\b(?:sous ?-? ?total|s total|total (?:ht|tva|remises?|avantages?|economies?|fidelite|eligible)|dont)\b/, TOTAL = /^(?:.{0,4}\b)?(?:total|montant (?:du|a payer|total|ttc|reel)|net a payer|a payer|reste a payer|somme due)\b/, PAYER = /\b(?:a payer|montant du|somme due)\b/;
+  const PAYE = /^(?:cb|carte (?:bancaire|bleue|credit)|visa|mastercard|especes?|cheques?|(?:ticket|titres?|carte)s? (?:resto|restaurant)|paiement|reglement|paye|rendu|monnaie|sans contact|contactless|debit|montant reel)\b/, REMISE = /\b(?:remises?|reduc\w*|promo(?:tion)?s?|avantages?|bon (?:de )?(?:reduction|achat)|rabais|coupon|offerte?s?|immediate?|cagnott\w*|lidl plus)\b|^-?\d+ ?%/;
+  const BRUIT = /\b(?:tel|siret|siren|rcs|naf|ape|www|http|merci|bienvenue|caissiere?|caisse|hotesse|tickets?|factures?|clients?|fidelite|horaires?|ouvert|rue|avenue|boulevard|cedex|transaction|autorisation|aid|bientot|conservez|echanges?|duplicata|nombre d|magasin|visite|tva|ht|ttc|taux|arc|iban|sas|sarl)\b|^\d{5} [a-z]|^(?:designation|description|article|prix(?: unitaire| ttc)?|montant|qte|quantite|eur|euros?|e|p ?u|libelle)$|\b\d+ articles?\b|^(?:\d+ ?)+$|\d{2} \d{2} \d{2} \d{2}/;
+  const RAYON = /^(?:[>*#= -]*)(?:fruits?(?: et | )legumes?|legumes?|fruits|epicerie(?: \w+)?|cremerie|frais|produits? (?:frais|laitiers?)|boucherie|charcuterie|volaille|surgeles?|boissons?|liquides?|boulangerie|patisserie|hygiene|entretien|bazar|droguerie|poissonnerie|maree|traiteur|parfumerie|bebe|animalerie|textile|marche|alimentaire|non alimentaire)$/;
+  const MAGASINS = [["carrefour", "Carrefour"], ["leclerc", "Leclerc"], ["lidl", "Lidl"], ["aldi", "Aldi"], ["auchan", "Auchan"], ["intermarche", "Intermarché"], ["super u|hyper u|u express|systeme u", "Super U"], ["monoprix", "Monoprix"], ["casino", "Casino"], ["franprix", "Franprix"], ["picard", "Picard"], ["biocoop", "Biocoop"], ["grand frais", "Grand Frais"], ["cora", "Cora"], ["match", "Match"], ["netto", "Netto"], ["costco", "Costco"], ["naturalia", "Naturalia"], ["spar", "Spar"], ["vival", "Vival"], ["action", "Action"]];
+
+  const ENSEIGNE = new RegExp(`^(?:e )?(?:${MAGASINS.map(m => m[0]).join("|")})(?: (?:market|city|express|contact|drive|super|hyper|supermarches?|france|sas?))*$`);
+
+  /* Une date de ticket : jour d'abord, dans l'année écoulée. */
+  function dateDe(L, T) {
+    for (const l of L) for (const m of l.matchAll(/(?<!\d)(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d\d|\d\d)(?!\d)/g)) { const a = +m[3] < 100 ? 2000 + +m[3] : +m[3], d = new Date(Date.UTC(a, m[2] - 1, +m[1])); if (d.getUTCMonth() !== m[2] - 1 || d.getUTCDate() !== +m[1]) continue; const s = d.toISOString().slice(0, 10), e = (Date.parse(T) - d) / 864e5; if (e >= 0 && e < 370) return s }
+    return "";
+  }
+  /* Ce que contient le paquet, d'après son nom : « 6X1L », « 500G », « X12 ». v en g ou en ml, pour un paquet. */
+  function contenu(nom) {
+    const K = { kg: ["g", 1000], kilo: ["g", 1000], g: ["g", 1], gr: ["g", 1], l: ["ml", 1000], litre: ["ml", 1000], cl: ["ml", 10], ml: ["ml", 1] }, un = "(kg|kilo|gr?|litre|l|cl|ml)(?![a-z])"; let m;
+    const t = nom.replace(/,/g, ".").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), r = {};
+    if (m = t.match(new RegExp(`(\\d{1,2})\\s*[x*×]\\s*(\\d+(?:\\.\\d+)?)\\s*${un}`))) { const [b, x] = K[m[3]]; r.pieces = +m[1]; r.v = +m[1] * m[2] * x; r.base = b }
+    else { if (m = t.match(new RegExp(`(?<![\\d.])(\\d+(?:\\.\\d+)?)\\s*${un}`))) { const [b, x] = K[m[2]]; r.v = m[1] * x; r.base = b } if (m = t.match(/\bx\s?(\d{1,2})\b(?!\s*\.)|\b(\d{1,2})\s*(?:tr(?:anches?)?|oeufs?|pieces?|pcs?|pots?)\b|\b(?:boite|lot|barquette|filet) de (\d{1,2})\b/)) r.pieces = +(m[1] || m[2] || m[3]) }
+    return r;
+  }
+
+  /* Chaque ligne devient un signe : article avec ou sans prix, prix seul, quantité, total, remise. Le bruit disparaît. */
+  function signes(L) {
+    const S = []; let apres = false;
+    for (let l of L) {
+      l = l.replace(/[|\u00a0\u202f]/g, " ").replace(/[\u2212\u2013]/g, "-").replace(/(\d)\s?([.,])\s?(\d{2})(?!\d)/g, "$1$2$3").replace(/^[\s>*#=•]+|[\s*=]+$/g, "").trim(); if (!l) continue; let m;
+      if (m = l.match(POIDS)) { S.push({ t: "q", kg: num(m[1]), pu: num(m[2]), tot: m[3] ? num(m[3]) : null }); continue }
+      if (m = l.match(FOIS)) { S.push({ t: "q", n: +m[1], pu: num(m[2]), tot: m[3] ? num(m[3]) : null }); continue }
+      if (m = l.match(FOIS2)) { S.push({ t: "q", n: +m[2], pu: num(m[1]), tot: m[3] ? num(m[3]) : null }); continue }
+      if (m = l.match(PRIX)) { S.push({ t: "p", v: /-\s*$/.test(l) ? -Math.abs(num(m[1])) : num(m[1]) }); continue }
+      let v = null, nom = l; if (m = l.match(FIN) || l.match(COLLE)) { nom = m[1]; v = num(m[2]) * (m[3] ? -1 : 1) }
+      const k = nu(nom.replace(/\d+[.,]\d{2}\s*(?:€|eur)/gi, " ")); if (!/[a-z]{2}/.test(k)) { if (v != null) S.push({ t: "p", v }); continue }
+      const sorte = SOUS.test(k) ? "sous" : TOTAL.test(k) ? "total" : PAYE.test(k) ? "paye" : REMISE.test(k) || v < 0 ? "remise" : BRUIT.test(k) ? "bruit" : "art"; if (sorte === "total" && v != null) apres = true;
+      if (sorte === "bruit" || v == null && (RAYON.test(k) || ENSEIGNE.test(k))) continue; if (apres && sorte === "art") continue;
+      /* « POMMES 2,99 x 2 » ou « POMMES 0,845 kg x 1,99 » : la quantité est restée dans le nom. */
+      const x = { t: "l", sorte, nom, v }; if (sorte === "art") { if (m = nom.match(new RegExp(`^(.*?\\S)\\s+${M}${EU}\\s*[x*×]\\s*(\\d{1,3})$`, "i"))) Object.assign(x, { nom: m[1], pu: num(m[2]), n: +m[3] }); else if (m = nom.match(new RegExp(`^(\\d{1,2})\\s*[x*×]\\s+(\\D.*)$`, "i"))) Object.assign(x, { nom: m[2], n: +m[1] }); else if (m = nom.match(new RegExp(`^(.*?\\S)\\s+(\\d{1,3})\\s*[x*×]\\s*${M}$`, "i"))) Object.assign(x, { nom: m[1], n: +m[2], pu: num(m[3]) }); else if (m = nom.match(new RegExp(`^(.*?\\S)\\s+(\\d{1,2}[.,]\\d{2,3})\\s*kg\\s*[x*×àa]?\\s*${M}.*$`, "i"))) Object.assign(x, { nom: m[1], kg: num(m[2]), pu: num(m[3]) }); if (!/[a-z]{2}/.test(nu(x.nom))) continue }
+      S.push(x);
+    }
+    return S;
+  }
+
+  /* T : aujourd'hui, au format AAAA-MM-JJ. */
+  function lire(texte, T) {
+    const L = String(texte).split(/\r?\n/), S = signes(L), R = [], doute = []; let avant = null;
+    const poser = (x, q) => { x.n = q.n ?? x.n; x.kg = q.kg ?? x.kg; x.pu = q.pu; if (q.tot != null) x.v ??= q.tot; if (x.v == null) x.aCalculer = true }, va = (x, q) => x.v != null && Math.abs((q.n ?? q.kg) * q.pu - x.v) < .02;
+    for (let i = 0; i < S.length; i++) { const x = S[i];
+      if (x.t === "l") { if (avant && x.sorte === "art") { if (x.v == null || va(x, avant)) poser(x, avant); avant = null } R.push(x) }
+      else if (x.t === "q") { const d = R.at(-1), suite = S[i + 1]; if (d?.t === "l" && d.sorte === "art" && d.pu == null && (d.v == null || va(d, x))) poser(d, x); else if (suite?.t === "l") avant = x }
+      else R.push(x) }
+    /* Les prix lus à part : même nombre que de noms, dans le même ordre ; sinon les derniers noms, à vérifier. */
+    for (let i = 0; i < R.length;) {
+      if (R[i].t !== "p") { i++; continue } let j = i; while (R[j]?.t === "p") j++; const P = R.slice(i, j); let d = i; while (d > 0 && R[d - 1].t === "l" && (R[d - 1].v == null || R[d - 1].aCalculer)) d--;
+      const N = R.slice(d, i); if (N.length) { const n = Math.min(N.length, P.length), cible = N.slice(-n); cible.forEach((x, k) => { x.v = P[k].v; if (N.length !== P.length && N.length > 1) x.doute = true }); if (N.length !== P.length && N.length > 1) doute.push([N.length, P.length]) } i = j;
+    }
+    const A = R.filter(x => x.t === "l"), art = A.filter(x => x.sorte === "art").map(x => { if (x.v == null && x.pu) x.v = arr((x.kg ?? x.n ?? 1) * x.pu); return x }), tot = A.filter(x => x.sorte === "total" && x.v > 0), remise = arr(A.filter(x => x.sorte === "remise" && x.v).reduce((a, x) => a - Math.abs(x.v), 0));
+    /* Des noms sans prix avant le premier article : l'enseigne, l'adresse, une rubrique. */
+    const lignes = art.filter(x => x.v > 0).map(x => ({ nom: x.nom.replace(/[\s.:*]+$/, "").replace(/\s+/g, " ").slice(0, 80), n: x.n || 1, kg: x.kg || null, prix: arr(x.v), doute: !!x.doute, ...contenu(x.nom) })), somme = arr(lignes.reduce((a, l) => a + l.prix, 0));
+    const lu = tot.find(x => PAYER.test(nu(x.nom))) || tot.at(-1) || A.filter(x => x.sorte === "paye" && !/rendu|monnaie/.test(nu(x.nom)) && x.v > 0).at(-1), plat = nu(L.join(" ")), mg = MAGASINS.find(([r]) => new RegExp(`\\b(?:${r})\\b`).test(plat));
+    return { lignes, remise, somme, total: lu ? lu.v : null, date: dateDe(L, T), magasin: mg ? mg[1] : "", sansPrix: doute.length ? art.filter(x => !(x.v > 0)).map(x => x.nom) : [], ecart: lu ? arr(lu.v - somme) : null };
+  }
+
+  /* ============ 2. Reconnaître les articles ============ */
+  /* Pour chaque article de l'appli : ce que son nom de ticket contient, et ce qui en fait autre chose. */
+  const NOMS = {
+    pdt: ["pdt|pdterre|pommes? (?:de )?terres?|p de t(?:erre)?", "frites?|chips|puree|duchesse|noisettes?|rissole"], carotte: ["carottes?|carot", "rapees?|jus|puree|pois"], oignon: ["oignons?", "frits?|soupe"], ail: ["ail", "fines|boursin|pain|sauciss|croutons|olives?"], poireau: ["poireaux?", "soupe|veloute"], citron: ["citrons?", "jus|tarte|yaourt|sirop|the|eau|glace|sorbet|limonade|vaisselle|thon|creme|mayo"],
+    pomme: ["pommes?", "terres?|compotes?|jus|cidre|tarte|chaussons?|dauphines?|frites?|noisettes?|puree|rissolees?|vinaigre|gourde"], banane: ["bananes?", "yaourt|gourde|compotes?|sechees?|smoothie"], clem: ["clem(?:entines?)?", "jus"], poulet: ["poulet .*(?:entier|pac|fermier|label)|poulet pret a cuire", "cuisses?|filets?|escalopes?|blancs?|aiguillettes?|nuggets?|cordon|roti|ailes?"], cuisse: ["cuisses? .*(?:poulet|plt)|poulet .*cuisses?", ""], boeuf: ["(?:boeuf|bf) .*hach\\w*|steaks? hach\\w*|hach\\w* .*(?:boeuf|bf)|viande hachee", "vegetal|soja|lasagnes?"], porc: ["cotes? .*porc|porc .*cotes?", ""], jambon: ["jambon|jamb|jbn", "cru|sec|serrano|bayonne|parme|pizza|croque|pates|dinde|poulet"],
+    oeuf: ["oeufs?|ufs", "kinder|choco\\w*|pates?|tagliatelles?|nouilles|mayo\\w*|surprise"], lait: ["(?:lait|lt) .*(?:ent(?:ier)?|uht|vache)|lait ent(?:ier)?", "coco|demi|1 2|ecr\\w*|amandes?|avoine|soja|riz|yaourts?|yt|croissance|infantile|creme|choco\\w*|corps"], emm: ["emm?ent\\w* .*rap\\w*|rape .*emm?ent\\w*|gruyere rape", "pizza"], comte: ["comte|emm?ental", "rap\\w*"], creme: ["creme .*(?:ent(?:iere)?|uht|fluide|fl|fraiche|fr|liq\\w*|30)", "dessert|brulee|mains?|corps|solaire|visage|glacee|patiss\\w*|legere|leg|douche|soja"], beurre: ["beurre|brre", "cacahuet\\w*|petit|biscuits?|croissants?|haricots?|demi|sale|1 2|cacao"], yaourt: ["(?:yaourts?|yt|yrt|yogh?ourts?) .*nat\\w*|nature .*yaourts?", "sucres?|vanille|fruits?|soja"],
+    brocoli: ["brocolis?", "gratin|soupe"], epi: ["epinards?", "gratin|ravioli\\w*"], hv: ["(?:haricots?|har\\w*) v(?:er)?ts?", ""], pp: ["(?:petits?|pts?) pois", "carottes?|bebe"], colin: ["colin", "panes?|pane|poele"], pain: ["pain .*(?:complet|cplt|cereales?|tranche)", "mie|lait|choc\\w*|burger|epices?|hot"], mie: ["pain .*mie|mie", ""], torti: ["tortillas?|wraps?", "chips"], pates: ["pates?|coquillettes?|spaghetti\\w*|penne|macaroni\\w*|fusilli|farfalle|torsades?|tagliatelles?", "feuillet\\w*|brisee|sablee|pizza|tartin\\w*|dentifrice|fruits?|lasagnes?|tarte|campagne|foie|amande"],
+    riz: ["riz", "lait|galettes?|souffle|vinaigre|cuisine|cantonais"], corail: ["lentilles? .*corail", ""], verte: ["lentilles? .*(?:vertes?|puy)", "cuisinees?|saucisse"], hr: ["haricots? .*rouges?", ""], pc: ["pois chiches?", "houmous"], tom: ["tomates? .*(?:concass\\w*|pelees?|pulpe|des|cubes?)|pulpe .*tomates?", "cerises?"], conc: ["(?:concentre|cctre|conc|double conc\\w*) .*tom\\w*", ""], coco: ["lait .*coco", ""], sard: ["sardines?", ""], maq: ["maquereaux?", ""], avoine: ["flocons? .*avoine|avoine", "lait|boisson"], conf: ["confitures?|conf", ""], cafe: ["cafe", "glace|desserts?|capsules?|caps|dosettes?|soluble|lait|liegeois|filtres?"], farine: ["farine", ""], colza: ["(?:huile |hle )?.*colza", ""], olive: ["(?:huile|hle) .*oliv\\w*", "sardines?|thon"],
+    vin: ["vinaigre", "menage|menager|alcool"], mout: ["moutarde", ""], sel: ["sel (?:fin|iode|table)", "beurre"], poivre: ["poivre", "sauce|steaks?|boursin"], cumin: ["cumin", "gouda"], curry: ["curry", "sauce|poulet|riz"], papri: ["paprika", "chips"], herbes: ["herbes .*provence", ""]
+  };
+  const RX = Object.entries(NOMS).map(([id, [o, n]]) => [id, new RegExp(`\\b(?:${o})\\b`), n && new RegExp(`\\b(?:${n})\\b`)]);
+  /* Le nom sans ses chiffres ni ses mesures : la clé sous laquelle ton choix est retenu. */
+  const cle = nom => nu(String(nom).replace(/\d+(?:[.,]\d+)?\s*(?:kg|gr?|cl|ml|l|%)?(?![a-z])/gi, " ")).replace(/\bx\b/g, " ").replace(/\s+/g, " ").trim();
+  /* perso : [id, nom] des articles ajoutés. appris : { clé: id, ou « - » pour rien }. */
+  function article(nom, perso = [], appris = {}) {
+    const c = cle(nom), k = nu(nom); if (appris[c]) return { id: appris[c] === "-" ? "" : appris[c], appris: true };
+    const mots = s => nu(s).split(" ").filter(m => m.length > 2).map(m => m.replace(/[sx]$/, "")), N = mots(nom), x = perso.find(([, n]) => { const W = mots(n); return W.length && W.every(w => N.some(m => m === w || w.length > 4 && w.startsWith(m) && m.length > 3)) }); if (x) return { id: x[0] };
+    const L = RX.filter(([, o, n]) => o.test(k) && !(n && n.test(k))); return { id: L.length === 1 ? "i-" + L[0][0] : L.length ? "i-" + (L.find(l => l[0] !== "comte" && l[0] !== "pomme") || L[0])[0] : "", doute: L.length > 1 };
+  }
+  /* « 2,5 kg », « 2 », « 6 x 1 L » tapés dans une case. */
+  function quantite(t) { const s = String(t).trim().replace(",", "."), c = contenu(t), m = s.match(/^(\d+(?:\.\d+)?)$/); if (m) return { n: +m[1] }; if (c.v) return { v: c.v, base: c.base, pieces: c.pieces, n: 1 }; if (c.pieces) return { pieces: c.pieces, n: 1 }; const n = parseFloat(s); return n > 0 ? { n } : null }
+  return { lire, article, cle, contenu, quantite, nu };
+})();
+
+/* ============ 3. Vérifier, puis valider ============ */
+{
+  const I = window.interne, $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), arr = v => Math.round(v * 100) / 100, eur = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" }), nombre = t => parseFloat(String(t).replace(/[\s€]/g, "").replace(",", ".")), virg = n => String(n).replace(".", ","), pl = (n, a, b) => n + " " + (n > 1 ? b : a);
+  let V = null; // le ticket en cours de vérification
+  const auj = () => I.jourDe(new Date()), dire = t => $("tke").textContent = t, persos = () => Object.entries(I.S).filter(([k, o]) => k.startsWith("x-") && o && !o.del).map(([k, o]) => [k, o.n]);
+  const semaineDe = d => [0, 1, 2, 3].find(w => d >= I.jourDe(I.dateDe(w)) && d <= I.jourDe(I.dateDe(w, 6))) ?? I.W, listeDe = w => { const m = I.month()[w]; return new Set([...m.L.map(l => "i-" + l.id), ...m.X.map(l => l.k)]) };
+
+  /* La quantité d'une ligne, telle qu'on l'écrirait : « 0,845 kg », « 2 x 1 kg », « 12 ». */
+  const quantiteDe = l => l.kg ? virg(l.kg) + " kg" : l.v ? (l.n > 1 ? l.n + " x " : "") + (l.v >= 1000 ? virg(l.v / 1000) + (l.base === "g" ? " kg" : " L") : l.base === "ml" && l.v % 10 === 0 ? l.v / 10 + " cl" : l.v + " " + l.base) : l.pieces ? (l.n > 1 ? l.n + " x " : "") + l.pieces : "";
+  /* Dans l'unité de l'article. Rien d'écrit : un ou plusieurs paquets habituels. */
+  function enArticle(l) {
+    const k = l.id.slice(2), t = l.qt.trim(), perso = l.id.startsWith("x-"); if (perso) return { q: nombre(t) > 0 && /^\d+$/.test(t) ? +t : l.n, suppose: false };
+    const A = I.A[k], lot = A[3], fois = t.match(/^(\d{1,2})\s*[x*×]\s*(.+)$/), piece = /^(piece|pot|tranche|boite|brique|gousse)$/.test(Ticket.nu(A[2])); if (!t) return { q: l.n * lot, suppose: true, n: l.n };
+    const x = Ticket.quantite(fois ? fois[2] : t), n = fois ? +fois[1] : 1; if (!x) return { q: null };
+    if (x.v) { const q = I.enUnite(k, x.v, x.base); return q ? { q: q * n } : { q: n * (x.pieces || 1) * lot, suppose: true, n } }
+    if (x.pieces) return { q: n * x.pieces }; return piece ? { q: n * x.n } : { q: n * x.n * lot, suppose: true, n: n * x.n };
+  }
+  /* Ce que la ligne va faire, en clair. */
+  function effet(l) {
+    if (!l.id) return ""; const perso = l.id.startsWith("x-"), k = l.id.slice(2), { q, suppose, n } = enArticle(l); if (!(q > 0)) return "Quantité non comprise : écris par exemple « 500 g » ou « 2 ».";
+    const lot = perso ? 1 : I.A[k][3], pour = perso ? "l'unité" : I.A[k][4], p = l.prix > 0 ? arr(l.prix / q * lot) : null, av = I.S[l.id]?.p, dans = V.liste.has(l.id);
+    return [suppose && !perso ? `Compté comme ${n} × ${pour}.` : "", p ? `${pour[0].toUpperCase() + pour.slice(1)} : ${eur(p)}${av > 0 && Math.abs(av - p) >= .01 ? `, ${eur(av)} avant` : ""}.` : "", dans ? "" : "Pas dans la liste de cette semaine : seul le prix est gardé."].filter(Boolean).join(" ");
+  }
+  function options(l) {
+    const o = (id, n) => `<option value="${esc(id)}"${id === l.id ? " selected" : ""}>${esc(n)}</option>`, T = [...Object.entries(I.A).map(([k, a]) => ["i-" + k, a[0]]), ...persos()].sort((a, b) => a[1].localeCompare(b[1], "fr")), g = (t, L) => L.length ? `<optgroup label="${t}">${L.map(x => o(...x)).join("")}</optgroup>` : "";
+    return `<option value="">Aucun article suivi</option>` + g("Dans la liste de la semaine", T.filter(([k]) => V.liste.has(k))) + g("Autres articles", T.filter(([k]) => !V.liste.has(k)));
+  }
+  const gardees = () => V.L.filter(l => l.oui), comptes = () => { const s = arr(gardees().reduce((n, l) => n + (l.prix > 0 ? l.prix : 0), 0)); return { s, e: arr(V.total - s - V.remise) } };
+  function bilan() {
+    const { s, e } = comptes(), N = gardees().length, r = V.remise ? `, remises ${eur(V.remise)}` : ""; if (!(V.total > 0)) return `${pl(N, "ligne", "lignes")}, ${eur(s)}${r}. Écris le total payé pour le noter.`;
+    return Math.abs(e) < .015 ? `${pl(N, "ligne", "lignes")}, ${eur(s)}${r} : le compte est bon.` : `${pl(N, "ligne", "lignes")}, ${eur(s)}${r}. Écart de ${eur(Math.abs(e))} avec le total : ${e > 0 ? "une ligne n'a pas été lue, ou un prix est trop bas" : "une remise n'a pas été lue, ou un prix est trop haut"}.`;
+  }
+  const maj = () => { V.L.forEach((l, i) => { const e = $("tkq" + i); if (!e) return; e.parentElement.hidden = !l.id; e.textContent = effet(l) }); $("tkb").textContent = bilan(); $("tkok").textContent = V.noter && V.total > 0 ? `Valider et noter ${eur(V.total)}` : "Valider" };
+  function peindre() {
+    const el = $("tkv"); el.hidden = !V; if (!V) return void (el.innerHTML = ""); const r = pont.argent.courses(V.date, V.date);
+    el.innerHTML = `<h4>À vérifier${V.magasin ? " : " + esc(V.magasin) : ""}</h4><div class="tkh"><label class="fld">Date<input type="date" id="tkd" value="${V.date}" max="${auj()}"></label><label class="fld">Total payé (€)<input id="tkt2" inputmode="decimal" autocomplete="off" value="${V.total ? virg(V.total.toFixed(2)) : ""}"></label><label class="fld">Liste à cocher<select id="tkw">${[0, 1, 2, 3].map(w => `<option value="${w}"${w === V.w ? " selected" : ""}>Semaine ${w + 1}, ${I.duAu(w)}</option>`).join("")}</select></label></div>
+<div>${V.L.map((l, i) => `<div class="tkl" data-i="${i}"><input type="checkbox" ${l.oui ? "checked" : ""} aria-label="Garder ${esc(l.nom)}"><span class="nm">${esc(l.nom)}${l.n > 1 && !l.qt ? ` <span class="m">× ${l.n}</span>` : ""}${l.doute ? ' <span class="m d">prix à vérifier</span>' : ""}</span><input class="tp" inputmode="decimal" autocomplete="off" value="${l.prix ? virg(l.prix.toFixed(2)) : ""}" aria-label="Prix payé, ${esc(l.nom)}"><select aria-label="Article correspondant à ${esc(l.nom)}">${options(l)}</select><div class="tkq"${l.id ? "" : " hidden"}><input class="tq2" value="${esc(l.qt)}" placeholder="Quantité" autocomplete="off" aria-label="Quantité, ${esc(l.nom)}"><span class="m" id="tkq${i}"></span></div></div>`).join("")}</div>
+<p class="m" id="tkb" role="status"></p>${r ? `<label class="oui"><input type="checkbox" id="tkn" ${V.noter ? "checked" : ""}>Noter le total dans Argent, ${esc(r.categorie)}</label>` : '<p class="m">Pour noter aussi la dépense, crée une catégorie « Courses » dans Réglages, Argent.</p>'}
+<div class="row"><button class="btn" id="tkok">Valider</button><button class="btn ghost" id="tkno">Annuler</button></div>`;
+    maj();
+  }
+  function lire() {
+    const r = Ticket.lire($("tkx").value, auj()); if (!r.lignes.length) { V = null; peindre(); $("tka").open = true; return dire("Je n'y trouve aucun article avec son prix. Vérifie que le texte copié contient aussi la colonne des prix.") }
+    const X = persos(), appris = I.S.cfg?.tk || {}, date = r.date || auj();
+    V = { ...r, date, w: semaineDe(date), noter: !!pont.argent.courses(date, date), L: r.lignes.map(l => { const a = Ticket.article(l.nom, X, appris); return { ...l, id: a.id && (a.id[0] === "x" ? I.S[a.id] && !I.S[a.id].del : I.A[a.id.slice(2)]) ? a.id : "", oui: true, qt: quantiteDe(l) } }) }; V.liste = listeDe(V.w);
+    dire([`${pl(V.L.length, "ligne lue", "lignes lues")}, ${pl(V.L.filter(l => l.id).length, "article reconnu", "articles reconnus")}.`, r.date ? "" : "Date non trouvée : j'ai mis aujourd'hui.", r.total ? "" : "Total non trouvé."].filter(Boolean).join(" ")); $("tkl").hidden = true; $("tka").open = false; peindre(); $("tkv").scrollIntoView({ block: "nearest" });
+  }
+  function recevoir(t) {
+    t = t.trim(); const x = $("tkx"), a = x.value.trim(); if (!t) return; if (a && a.includes(t)) { if (V) return dire("Ce texte est déjà là. Copie la suite du ticket, ou valide."); return lire() }
+    x.value = V && a ? a + "\n" + t : t; lire();
+  }
+  const fermer = m => { V = null; $("tkx").value = ""; $("tkl").hidden = true; peindre(); dire(m || "") };
+  async function valider() {
+    const d = $("tkd").value; if (d) V.date = d; const L = gardees(), parId = {}; let pris = 0, reste = 0, prix = 0;
+    for (const l of L) if (l.id) { const { q } = enArticle(l); if (!(q > 0)) { dire(`Quantité à préciser pour « ${l.nom} ».`); return document.querySelector(`.tkl[data-i="${V.L.indexOf(l)}"] .tq2`)?.focus() } const p = parId[l.id] ||= { q: 0, t: 0, qp: 0 }; p.q += q; if (l.prix > 0) { p.t += l.prix; p.qp += q } }
+    const noter = V.noter && V.total > 0 && !!pont.argent.courses(V.date, V.date), ici = V;
+    if (!noter && !Object.keys(parId).length) return dire("Rien à valider : relie au moins une ligne à un article, ou note le total.");
+    $("tkok").disabled = true; // pas deux fois
+    const ok = await pont.argent.noter(noter ? V.total : 0, V.date, () => {
+      /* Tes corrections servent au prochain ticket. */
+      const X = persos(), tk = { ...I.S.cfg?.tk }; for (const l of L) { const c = Ticket.cle(l.nom); if (!c) continue; delete tk[c]; if (Ticket.article(l.nom, X).id !== l.id) tk[c] = l.id || "-" } const K = Object.entries(tk).slice(-300); I.put("cfg", { ...I.S.cfg, tk: Object.fromEntries(K) });
+      for (const [id, p] of Object.entries(parId)) { if (p.qp && Prix.retenir(id, p.t / p.qp * (id[0] === "x" ? 1 : I.A[id.slice(2)][3]), ici.date)) prix++; if (ici.liste.has(id)) try { const r = I.prendre(id, p.q, ici.w); if (r.pris) { if (!r.deja) pris++ } else reste++ } catch {} }
+      I.all(); return [pris && pl(pris, "article coché", "articles cochés"), reste && pl(reste, "article pris en partie", "articles pris en partie"), prix && pl(prix, "prix retenu", "prix retenus")].filter(Boolean).join(", ");
+    });
+    if (ok) fermer("Ticket rangé."); else if ($("tkok")) $("tkok").disabled = false;
+  }
+  $("tkc").onclick = async () => { let t = ""; try { t = await navigator.clipboard.readText() } catch {} if (t.trim()) return recevoir(t); $("tka").open = true; dire("Appuie longuement dans la case, choisis « Coller », puis « Lire ce texte »."); $("tkx").focus() };
+  $("tkx").onpaste = e => { const t = e.clipboardData?.getData("text"); if (t?.trim()) { e.preventDefault(); recevoir(t) } };
+  $("tkx").oninput = () => $("tkl").hidden = !$("tkx").value.trim(); $("tkl").onclick = lire;
+  const ligne = e => { const d = e.target.closest(".tkl"); return d && V.L[+d.dataset.i] };
+  $("tkv").addEventListener("input", e => { const t = e.target, l = ligne(e); if (t.id === "tkt2") V.total = nombre(t.value) || 0; else if (l && t.matches(".tp")) l.prix = nombre(t.value) || 0; else if (l && t.matches(".tq2")) l.qt = t.value; else return; maj() });
+  $("tkv").addEventListener("change", e => { const t = e.target, l = ligne(e); if (l && t.type === "checkbox") l.oui = t.checked; else if (l && t.matches("select")) l.id = t.value; else if (t.id === "tkn") V.noter = t.checked; else if (t.id === "tkw" || t.id === "tkd" && t.value) { if (t.id === "tkw") V.w = +t.value; else { V.date = t.value; V.w = semaineDe(t.value) } V.liste = listeDe(V.w); return peindre() } else return; maj() });
+  $("tkv").addEventListener("click", e => { if (e.target.id === "tkok") valider(); else if (e.target.id === "tkno") fermer() });
+}
+</script><script>
 /* Ce que Jarvis sait faire dans Courses et menus. */
 {
-  const I = window.interne, fait = (l, w) => l.home || !!(l.id ? I.it(l.id) : l.x)["c" + w], mesPrix = () => Object.keys(I.A).filter(id => I.it(id).p != null);
+  const I = window.interne, fait = (l, w) => l.home || !!(l.id ? I.it(l.id) : l.x)["c" + w], mesPrix = () => Object.keys(I.A).filter(id => I.it(id).p != null || I.it(id).hp);
   /* Une quantité dite (3 kg, 2 paquets, 6…) dans l'unité de l'article. null : on ne peut pas comparer. */
   const MESURE = { kg: ["g", 1000], g: ["g", 1], livre: ["g", 500], l: ["ml", 1000], dl: ["ml", 100], cl: ["ml", 10], ml: ["ml", 1] };
   function enUnite(id, n, u) {
@@ -389,16 +614,20 @@ window.interne={route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vide
     if (!u) return /^(piece|pot|boite|brique)$/.test(b) ? n : b === "g" && !rayon ? null : n * lot; // « 6 pommes » ne se compare pas à 2 kg
     if (/^(tranche|morceau|piece)$/.test(u) || u === "filet" && /filet/i.test(nom)) return null; return n * lot;
   }
+  /* Un achat : q dans l'unité de l'article, null si on ne peut pas comparer. Coché si le besoin de la semaine est couvert (à 5 % près), sinon gardé en partie. */
+  function prendre(id, q, w = I.W) {
+    const o = { ...I.S[id] }, k = id.slice(2), perso = id.startsWith("x-"), l = I.month()[w][perso ? "X" : "L"].find(l => perso ? l.k === id : l.id === k); if (!l) throw new Error("Article absent de la liste de la semaine.");
+    const nom = perso ? l.x.n : I.A[k][0]; if (fait(l, w)) return { nom, deja: true, pris: true };
+    const voulu = perso ? +l.x.q || 1 : l.voulu, dit = v => perso ? String(v) : I.qty(k, v).replace(/ pièces?$/, ""); if (q === "tout") q = voulu;
+    if (q == null) return { nom, pris: false, verifie: false, besoin: dit(voulu) };
+    const total = (o["a" + w] || 0) + q, pris = total >= voulu * .95; o["a" + w] = total; o["c" + w] = pris; I.put(id, o); I.all();
+    return { nom, pris, verifie: true, semaine: w + 1, cuisine: !perso && /^(c\.|pincée)/.test(I.A[k][2]), achete: dit(total), besoin: dit(voulu), manque: pris ? "" : dit(perso ? voulu - total : I.manque(k, voulu - total)) };
+  }
+  Object.assign(I, { enUnite, prendre });
   pont.offrir({
-    /* Un achat avec sa quantité : coché si le besoin de la semaine est couvert (à 5 % près), sinon gardé en partie. */
-    acheter(id, n, unite = "", w = I.W) {
-      const o = { ...I.S[id] }, k = id.slice(2), perso = id.startsWith("x-"), l = I.month()[w][perso ? "X" : "L"].find(l => perso ? l.k === id : l.id === k); if (!l) throw new Error("Article absent de la liste de la semaine.");
-      const nom = perso ? l.x.n : I.A[k][0]; if (fait(l, w)) return { nom, deja: true, pris: true };
-      const voulu = perso ? +l.x.q || 1 : l.voulu, q = perso ? MESURE[unite] ? voulu : n : enUnite(k, n, unite), dit = v => perso ? String(v) : I.qty(k, v).replace(/ pièces?$/, "");
-      if (q == null) return { nom, pris: false, verifie: false, besoin: dit(voulu) };
-      const total = (o["a" + w] || 0) + q, pris = total >= voulu * .95; o["a" + w] = total; o["c" + w] = pris; I.put(id, o); I.all();
-      return { nom, pris, verifie: true, semaine: w + 1, cuisine: !perso && /^(c\.|pincée)/.test(I.A[k][2]), achete: dit(total), besoin: dit(voulu), manque: pris ? "" : dit(perso ? voulu - total : I.manque(k, voulu - total)) };
-    },
+    acheter: (id, n, unite = "", w = I.W) => prendre(id, id.startsWith("x-") ? MESURE[unite] ? "tout" : n : enUnite(id.slice(2), n, unite), w),
+    /* Le prix payé pour cette quantité, ramené au paquet habituel et gardé dans l'évolution des prix. */
+    prix(id, n, unite, total, date) { const k = id.slice(2), perso = id.startsWith("x-"), q = perso ? MESURE[unite] ? null : n : enUnite(k, n, unite); if (!q || !(total > 0)) return null; const v = Prix.retenir(id, perso ? total / q : total / q * I.A[k][3], date); I.all(); return v && { nom: perso ? I.S[id].n : I.A[k][0], prix: v, pour: perso ? "l'unité" : I.A[k][4] } },
     cocher(id, oui, w = I.W) { if (!id.startsWith("x-") && !I.A[id.slice(2)]) throw new Error("Article introuvable."); I.put(id, { ...I.S[id], ["c" + w]: oui, ["a" + w]: undefined }); I.all(); return id.startsWith("x-") ? I.S[id].n : I.A[id.slice(2)][0] },
     /* Plusieurs à la fois. Remettre à prendre lève aussi « J'ai déjà ». */
     cocherLot(ids, oui, w = I.W) { for (const id of ids) { const o = { ...I.S[id], ["c" + w]: oui, ["a" + w]: undefined }; if (!oui) for (const k of ["hs", "h" + w]) if (o[k]) o[k] = false; I.put(id, o) } I.all(); return ids.length },
@@ -406,10 +635,12 @@ window.interne={route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vide
     repas(jour, soir, plat, w = I.W) { if (!I.R[plat]) throw new Error("Plat introuvable."); const m = [...I.plan(w)]; m[jour * 2 + (soir ? 1 : 0)] = plat; I.put("plan" + w, { m }); I.all(); return I.R[plat].n },
     regler(nom, v) { if (nom === "courses_semaine") { if (!/^[1-4]$/.test(v)) throw new Error("Choisis une semaine de 1 à 4."); I.caler(+v - 1); I.all(); return String(v) }
       if (nom === "courses_budget" && !(+v >= 0)) throw new Error("Écris un montant en euros."); v = nom === "courses_budget" ? +v : !!v; I.put("cfg", { ...I.S.cfg, [nom === "courses_budget" ? "budget" : "pdj"]: v }); I.all(); return v },
-    effacerPrix() { const L = mesPrix(); for (const id of L) { const o = { ...I.it(id) }; delete o.p; I.put("i-" + id, o) } I.all(); return L.length },
+    effacerPrix() { const L = mesPrix(); for (const id of L) { const o = { ...I.it(id) }; delete o.p; delete o.hp; I.put("i-" + id, o) } I.all(); return L.length },
     effacer() { I.vider(); I.route() }
   }, {
-    aller(e) { if (location.hash.slice(1) === e) I.route(); else location.hash = e },
+    aller(e) { location.hash = e; I.route() }, // tout de suite : une fenêtre ou une recette peut être demandée juste après
+    ticket() { document.getElementById("ticket").scrollIntoView() },
+    prix() { document.getElementById("prix").scrollIntoView() },
     recette(id) { document.getElementById("r-" + id)?.setAttribute("open", ""); setTimeout(() => document.getElementById("r-" + id)?.scrollIntoView()) },
     semaine(n) { I.voirSem(n); I.all() },
     /* La même synthèse que l'appli affiche, avec de quoi agir. */
@@ -421,6 +652,11 @@ window.interne={route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vide
     },
     /* Toute la liste de la semaine affichée, ce qui est pris compris. */
     articles: () => { const m = I.month()[I.W]; return [...m.L, ...m.X].map(l => ({ id: l.id ? "i-" + l.id : l.k, nom: l.id ? I.A[l.id][0] : l.x.n, pris: fait(l, I.W) })) },
+    /* Les prix relevés, du premier au dernier. */
+    prixReleves: () => Prix.suivis().map(({ id, nom, pour, H, ecart, pct }) => ({ id, nom, pour, prix: H.at(-1)[1], le: H.at(-1)[0], premier: H[0][1], depuis: H[0][0], releves: H.length, ecart, pourcent: pct })),
+    /* Pour la recherche : les recettes avec leurs ingrédients, et la liste de la semaine affichée. */
+    aChercher() { return { plats: Object.entries(I.R).map(([id, r]) => ({ id, nom: r.n, avec: Object.keys(r.i).map(i => I.A[i]?.[0]).filter(Boolean), temps: `Préparation ${r.p} min, cuisson ${r.c} min` })), articles: this.articles() } },
+    voirArticle(id) { setTimeout(() => { const e = document.querySelector(id.startsWith("x-") ? `.it[data-x="${CSS.escape(id)}"]` : `.it[data-id="${CSS.escape(id.slice(2))}"]`); if (!e) return; const s = e.closest("details"); if (s) s.open = true; e.scrollIntoView({ block: "center" }); e.classList.add("vise"); setTimeout(() => e.classList.remove("vise"), 2500) }, 60) },
     catalogue: () => Object.entries(I.A).map(([id, a]) => ({ id: "i-" + id, nom: a[0] })),
     plats: () => Object.entries(I.R).map(([id, r]) => ({ id, nom: r.n })),
     reglages: () => ({ valeurs: { courses_budget: +I.cfg().budget || 0, courses_petits_dejeuners: !!I.cfg().pdj, courses_semaine: String(I.cur() + 1) }, prix: mesPrix().length })

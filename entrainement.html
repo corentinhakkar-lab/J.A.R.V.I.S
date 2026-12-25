@@ -75,7 +75,8 @@
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
-      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: (m, d, avec) => J.noterTicket(m, d, avec), achat: () => J.achat() }, // calculé ou noté par Jarvis dans Argent
+      poids: (L, defaire) => J.poids(L, defaire), // des pesées reprises de Santé, notées dans Sport
       dansClaude: J.dansClaude, enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
@@ -211,6 +212,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
 .avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
 .fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
+/* Un écran ouvert sur une carte précise : la carte se place sous les onglets, pas derrière. */
+html{scroll-padding-top:62px}html:has(.sous-onglets:not([hidden])){scroll-padding-top:118px}
 </style>
 <style>
 /* Sport : ce que commun.css ne sait pas faire. */
@@ -2833,10 +2836,16 @@ else if(S.active)toast('Séance en cours : retrouve-la dans l\'onglet « En cour
   };
   pont.offrir({
     demarrer(id) { if (S.active) return showScreen("train"); showScreen("sessions"); startSession(id) },
+    /* Des pesées datées, reprises de Santé. Celles notées à la main restent. Rend [date, valeur d'avant] pour pouvoir défaire. */
+    peserLot(L) {
+      const R = []; S.bodyLog ||= []; for (const [d, kg] of L) { if (!(kg >= 30 && kg <= 200)) continue; const e = S.bodyLog.find(e => e.date === d); if (e && (!e.s || e.kg === r1(kg))) continue; R.push([d, e ? e.kg : null]); if (e) e.kg = r1(kg); else S.bodyLog.push({ date: d, kg: r1(kg), s: 1 }) }
+      S.bodyLog.sort((a, b) => a.date < b.date ? -1 : 1); if (R.length) { save(); renderBody() } return R;
+    },
+    depeser(R) { for (const [d, avant] of R) { const i = S.bodyLog.findIndex(e => e.date === d && e.s); if (i >= 0) avant === null ? S.bodyLog.splice(i, 1) : S.bodyLog[i].kg = avant } save(); renderBody() },
     peser(kg) {
       if (!isFinite(kg) || kg < 30 || kg > 200) throw new Error("Il faut un poids entre 30 et 200 kg.");
       S.bodyLog ||= []; const d = todayStr(), e = S.bodyLog.find(e => e.date === d);
-      if (e) e.kg = r1(kg); else S.bodyLog.push({ date: d, kg: r1(kg) });
+      if (e) { e.kg = r1(kg); delete e.s } else S.bodyLog.push({ date: d, kg: r1(kg) });
       S.bodyLog.sort((a, b) => a.date < b.date ? -1 : 1); save(); renderBody();
       return { kg: r1(kg), tendance: Math.round(currentBodyweight() * 10) / 10 };
     },
@@ -2844,6 +2853,8 @@ else if(S.active)toast('Séance en cours : retrouve-la dans l\'onglet « En cour
     effacer() { stopRest(); const ui = S.ui; S = defaultState(); S.ui = ui; S.lastLevel = 1; save(); render() }
   }, {
     aller(e) { showScreen(e === "train" && !S.active ? "sessions" : e) }, // pas de séance en cours : la liste
+    voirSeance(id) { showScreen("history"); showDetail(id) },
+    voirExercice(nom) { _prSel = exoKey(nom); showScreen("progression"); renderPR(); document.getElementById("pr-select")?.closest(".panel")?.scrollIntoView() },
     reglages() { const w = progInfo(); return { valeurs: { sport_programme: curProg(), sport_debut: S.progStart }, options: { sport_programme: Object.entries(PROGS).map(([k, p]) => [k, p.label, p.sub]) }, cycle: { semaine: w.week, bloc: w.n } } }
   });
 }

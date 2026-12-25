@@ -74,7 +74,8 @@
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
-      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: (m, d, avec) => J.noterTicket(m, d, avec), achat: () => J.achat() }, // calculé ou noté par Jarvis dans Argent
+      poids: (L, defaire) => J.poids(L, defaire), // des pesées reprises de Santé, notées dans Sport
       dansClaude: J.dansClaude, enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
@@ -202,6 +203,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
 .avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
 .fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
+/* Un écran ouvert sur une carte précise : la carte se place sous les onglets, pas derrière. */
+html{scroll-padding-top:62px}html:has(.sous-onglets:not([hidden])){scroll-padding-top:118px}
 </style>
 <style>
 /* Échecs : l'échiquier et ce que commun.css ne sait pas faire. */

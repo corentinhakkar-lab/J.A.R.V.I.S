@@ -1,5 +1,5 @@
 /* Jarvis hors ligne. Le réseau d'abord, la copie gardée si le réseau manque ou traîne. VERSION change à chaque fabrication du site. */
-const VERSION = "jarvis-8d0bb3d6d8", FICHIERS = ["./","chess.js","courses.html","dashboard.html","echecs.html","entrainement.html","favicon-32.png","finances.html","icon-180.png","icon-192.png","icon-512-maskable.png","icon-512.png","logo.svg","manifest.webmanifest","mini.js","ouvertures.json","problemes.json","quetes.html","stockfish-18-lite-single.js"];
+const VERSION = "jarvis-8d5237dcda", FICHIERS = ["./","chess.js","courses.html","dashboard.html","echecs.html","entrainement.html","favicon-32.png","finances.html","icon-180.png","icon-192.png","icon-512-maskable.png","icon-512.png","logo.svg","manifest.webmanifest","mini.js","ouvertures.json","problemes.json","quetes.html","stockfish-18-lite-single.js"];
 /* Gros fichiers et polices : la copie d'abord, ils ne changent qu'avec la version. */
 const lourd = u => /\.(wasm|json)$/.test(u.pathname) || /^fonts\.(googleapis|gstatic)\.com$/.test(u.host);
 const garder = async (req, r) => { if (r.ok || r.type === "opaque") { const c = await caches.open(VERSION); await c.put(req, r.clone()).catch(() => {}) } return r };

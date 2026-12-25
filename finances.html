@@ -75,7 +75,8 @@
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
-      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: (m, d, avec) => J.noterTicket(m, d, avec), achat: () => J.achat() }, // calculé ou noté par Jarvis dans Argent
+      poids: (L, defaire) => J.poids(L, defaire), // des pesées reprises de Santé, notées dans Sport
       dansClaude: J.dansClaude, enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
@@ -213,6 +214,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
 .avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
 .fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
+/* Un écran ouvert sur une carte précise : la carte se place sous les onglets, pas derrière. */
+html{scroll-padding-top:62px}html:has(.sous-onglets:not([hidden])){scroll-padding-top:118px}
 </style>
 <style>
 /* Argent : ce que commun.css ne sait pas faire. */
@@ -247,6 +250,7 @@ body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
 #rv-corps{display:grid;gap:12px;overflow-wrap:anywhere}#rv-corps h3{margin:8px 0 0}#rv-corps>.btn{justify-self:start}#rv-corps [id^=rv-]:not(input,p,button,span){display:grid;gap:8px}
 #rv-corps details:not(.aide)>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none}#rv-corps details:not(.aide)>summary::after{content:"";width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}#rv-corps details[open]:not(.aide)>summary::after{transform:rotate(225deg);margin-bottom:-4px}#rv-corps details>p{margin-bottom:10px}
 .rvl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;background:var(--fond);border:1px solid transparent;border-radius:10px;padding:12px}.rvl.vide{border-color:color-mix(in srgb,var(--or) 45%,transparent)}.rvl>div>:is(b,span){display:block}.rvl b{font-weight:600;line-height:1.35}.rvl .dim{font-size:14px}.rvl select{grid-column:1/-1}.rvx{font-size:14px}.rvg{display:grid;gap:6px}.rvg>.rvl:not([data-g]){margin-left:14px}.rvl .gain{color:var(--ok)}.rvv{grid-column:1/-1;justify-self:start;min-height:40px;margin:-4px 0 -8px;padding:0;border:0;background:none;color:var(--or2);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#ab-corps{display:grid;gap:14px}#ab-corps .stat:nth-child(3){grid-column:1/-1}.ab{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:4px 10px;align-items:center;padding:8px 0}.ab+.ab{border-top:1px solid var(--ligne)}.abn{display:grid;gap:2px;min-height:44px;padding:0;border:0;background:none;text-align:left;overflow-wrap:anywhere}.abn b{font-weight:600;line-height:1.35}.abh{color:var(--warn);font-size:14px}.abm{display:grid;text-align:right;white-space:nowrap}#ab-corps details.panel>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .modal.rv{padding-bottom:0}.modal.rv>.row{position:sticky;bottom:0;z-index:2;background:var(--carte);border-top:1px solid var(--ligne);margin:16px -20px 0;padding:12px 20px;flex-wrap:nowrap}.modal.rv>.row>.btn:last-child{flex:1}
 @media(max-width:600px){.fiches :is(table,tbody){display:block;min-width:0}.fiches thead{display:none}.fiches tr{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 44px;gap:10px;padding:14px 0;border-top:1px solid var(--ligne)}.fiches td{display:block;padding:0;border:0;text-align:left}.fiches td:first-child{grid-area:1/1/2/3}.fiches td:last-child{grid-area:1/3}.fiches td:nth-child(odd):not(:first-child,:last-child){grid-column:2/4}.fiches [data-l]::before{content:attr(data-l);display:block;margin-bottom:3px;font-size:13px;color:var(--mut)}.fiches :is(input,select){width:100%!important;min-width:0;text-align:left!important}td.amount .split-badge{display:flex;width:fit-content;margin:4px 0 0}.mcol .lg,#screen-journal :is(.col-cat,.col-grp,.col-act){display:none}.mcol .sm{display:inline}#screen-journal .m-only{display:block}#t-tx td:first-child{white-space:nowrap}
 .sticky1 :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--carte);padding-right:12px}}
@@ -258,7 +262,7 @@ body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
 
 <!-- ============ STATUT ============ -->
 <section class="screen active" id="screen-dashboard">
-  <div class="panel" id="d-jour" hidden><h3>À dépenser par jour</h3><p class="kpi"><b id="dj-v"></b><span class="dim" id="dj-q"></span></p><p id="dj-o" class="dim"></p><details class="aide"><summary>Voir le calcul</summary><p id="dj-c" class="dim"></p></details></div>
+  <div class="panel" id="d-jour" hidden><h3>À dépenser par jour</h3><p class="kpi"><b id="dj-v"></b><span class="dim" id="dj-q"></span></p><p id="dj-o" class="dim"></p><button class="btn ghost" style="margin-top:12px" onclick="pont.argent.achat()">Je peux me l'offrir ?</button><details class="aide"><summary>Voir le calcul</summary><p id="dj-c" class="dim"></p></details></div>
   <div class="panel hero" id="d-badge">
     <div class="medaille"><span class="lab">Rang</span><b id="d-rank">E</b></div>
     <div class="qui"><span class="player-name" data-prenom></span>
@@ -369,6 +373,9 @@ body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
   <div id="p-groups"></div>
   <div id="p-empty" class="empty" style="display:none">Il faut au moins un mois complet de données pour générer des prévisions. Reviens le mois prochain, Épargnant.</div>
 </section>
+
+<!-- ============ ABONNEMENTS ============ -->
+<section class="screen" id="screen-abonnements"><div id="ab-corps"></div></section>
 
 <!-- ============ PLAN D'ACTION ============ -->
 <section class="screen" id="screen-plan">
@@ -1090,7 +1097,7 @@ function renderFilters(){
 }
 function renderJournal(){
   const fm=$('f-month').value, fg=$('f-group').value, fc=$('f-cat').value;
-  const q=$('f-search').value.trim().toLowerCase();
+  const plat=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(), q=plat($('f-search').value.trim());
   let list = [...st.tx].sort((a,b)=> b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
   if(fm) list = list.filter(t=>mkey(t.date)===fm);
   if(fg) list = list.filter(t=>groupOfTx(t)===fg);
@@ -1101,7 +1108,7 @@ function renderJournal(){
     const numQ = /^\d+(\.\d+)?$/.test(qn) ? qn : null;
     list = list.filter(t=>{
       const c = catById(t.cat);
-      if((t.label||'').toLowerCase().includes(q) || (t.notes||'').toLowerCase().includes(q) || (c && c.name.toLowerCase().includes(q))) return true;
+      if(plat(t.label).includes(q) || plat(t.notes).includes(q) || (c && plat(c.name).includes(q))) return true;
       if(numQ){
         const a = +t.amount||0;
         if(String(a).includes(numQ) || a.toFixed(2).includes(numQ)) return true;
@@ -1770,6 +1777,7 @@ const RENDERERS = {
   journal: ()=>{ renderFilters(); renderJournal(); },
   mensuel: renderMensuel,
   previsions: renderPrevisions,
+  abonnements: ()=>renderAbonnements(),
   plan: renderPlan,
   rangs: renderRangs,
   patrimoine: renderPatrimoine
@@ -1910,7 +1918,7 @@ function montrerEcran(s){
   renderScreen(s);
   scrollTop();
 }
-const montrer = pont.onglets([['Statut',{dashboard:'Statut'}],['Journal',{journal:'Journal'}],['Mois',{mensuel:'Bilan',previsions:'Prévisions'}],['Plan',{plan:'Étapes',rangs:'Rangs'}],['Patrimoine',{patrimoine:'Patrimoine'}]], s=>{ montrerEcran(s); sndOpen(); });
+const montrer = pont.onglets([['Statut',{dashboard:'Statut'}],['Journal',{journal:'Journal'}],['Mois',{mensuel:'Bilan',previsions:'Prévisions',abonnements:'Abonnements'}],['Plan',{plan:'Étapes',rangs:'Rangs'}],['Patrimoine',{patrimoine:'Patrimoine'}]], s=>{ montrerEcran(s); sndOpen(); });
 montrer('dashboard');
 $('btn-add').onclick = ()=>openModal();
 $('f-month').onchange = renderJournal;
@@ -2232,6 +2240,89 @@ $("t-lot").addEventListener("click", e => {
 });
 $("btn-releve").onclick = ouvrirReleve;
 </script><script>
+/* Ce qui revient dans le journal : abonnements et charges fixes, repérés aux dates et aux montants.
+   Rien n'est demandé à la banque : tout se lit dans les opérations déjà notées. Chargé après releve.js, dont il utilise la clé de marchand. */
+"use strict";
+
+const Abos = (() => {
+  const J = d => { const [a, b, c] = d.split("-").map(Number); return Date.UTC(a, b - 1, c) / 864e5 }, iso = n => new Date(n * 864e5).toISOString().slice(0, 10), arr = v => Math.round(v * 100) / 100;
+  /* nom, mois entre deux paiements, écart admis en jours, nombre de paiements qu'il faut avoir vus, retard toléré avant de dire « plus vu » */
+  const RYTHMES = [["chaque mois", 1, 25, 36, 3, 12], ["tous les trois mois", 3, 82, 100, 3, 25], ["tous les six mois", 6, 172, 192, 2, 35], ["chaque année", 12, 350, 381, 2, 45]];
+  const egal = (a, b) => Math.abs(a - b) < .005, proche = (a, b) => Math.abs(a - b) <= Math.max(1, a * .025), ecart = (a, b) => Math.abs(a - b) / Math.max(a, b);
+  const plusMois = (d, n) => { const [a, b, c] = d.split("-").map(Number), f = new Date(Date.UTC(a, b - 1 + n, 1)), der = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() + 1, 0)).getUTCDate(); return iso(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), Math.min(c, der)) / 864e5) };
+
+  /* Des suites de paiements espacés comme il faut. À montant égal d'abord, puis un montant qui a changé d'un tiers au plus. */
+  function suites(L, [, mois, min, max]) {
+    const S = []; for (const t of L) {
+      const ok = S.filter(s => { const e = t.j - s.at(-1).j; return e >= min && e <= max || mois === 1 && e >= 55 && e <= 68 }), v = t.v;
+      const s = ok.find(s => egal(s.at(-1).v, v)) || ok.find(s => proche(s.at(-1).v, v)) || ok.filter(s => ecart(s.at(-1).v, v) <= .34).sort((a, b) => ecart(a.at(-1).v, v) - ecart(b.at(-1).v, v))[0];
+      s ? s.push(t) : S.push([t]);
+    }
+    return S;
+  }
+  const mediane = L => { L = [...L].sort((a, b) => a - b); return L[L.length >> 1] };
+  /* Même jour du mois, à cinq jours près : un café pris deux fois par mois n'est pas un abonnement. */
+  const regulier = (s, marge = 5) => { const Q = s.map(t => +t.date.slice(8)), m = mediane(Q), loin = Q.filter(q => { const e = Math.abs(q - m); return Math.min(e, 30.4 - e) > marge }).length; return loin <= s.length * .2 };
+
+  function juger(s, L, r) {
+    if (s.length < r[4]) return null; const pas = s.slice(1).map((t, i) => [s[i].v, t.v]), fixes = pas.filter(([a, b]) => egal(a, b)).length, proches = pas.filter(([a, b]) => proche(a, b)).length, dans = L.filter(t => t.j >= s[0].j && t.j <= s.at(-1).j && !s.includes(t));
+    const memes = dans.filter(t => s.some(x => proche(x.v, t.v))).length; if (memes > s.length * 2) return null; // un achat courant au même prix
+    if (memes > s.length / 2 && !(s.length > 4 && regulier(s, 2))) return null; // deux contrats au même prix : même jour chaque mois, sinon c'est une habitude
+    if (r[1] === 1 && !regulier(s)) return null; if (r[1] >= 6 && dans.length > s.length) return null;
+    if (dans.length > s.length && fixes < pas.length * .7) return null; // magasin fréquenté : seul un prix identique compte
+    if (r[1] >= 6 && !dans.length && pas.every(([a, b]) => ecart(a, b) <= .15)) return { variable: false };
+    const stable = fixes >= pas.length * .6 || proches === pas.length || pas.length < 3 && proches >= pas.length / 2 && dans.length === 0; if (stable) return { variable: fixes < pas.length * .5 && proches === pas.length && pas.length > 2 && new Set(s.map(t => t.v)).size > s.length / 2 };
+    return s.length >= 4 && dans.length <= s.length * .3 ? { variable: true } : null;
+  }
+
+  const sansAccents = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  /* tx : opérations ; cats : catégories ; T : aujourd'hui ; caches : ce que la personne a retiré de la liste. */
+  function lister(tx, cats, T, caches = {}) {
+    const C = new Map(cats.map(c => [c.id, c])), M = new Map(); let fin = "";
+    for (const t of tx) { const g = C.get(t.cat)?.group || "pro", v = arr(+t.amount || 0); if (t.date > T) continue; if (t.date > fin) fin = t.date; if (!(v > 0) || g === "revenu" || g === "epargne") continue; const k = Releve.cle(t.label || "") || "?"; if (!M.has(k)) M.set(k, []); M.get(k).push({ ...t, v, j: J(t.date) }) }
+    const R = [];
+    for (const [k, L0] of M) {
+      let L = L0.sort((a, b) => a.j - b.j); if (L.length < 2) continue;
+      /* Toutes les quatre semaines, au jour près : treize fois par an. */
+      const quatre = []; for (const t of L) { const s = quatre.find(s => Math.abs(t.j - s.at(-1).j - 28) <= 1 && ecart(s.at(-1).v, t.v) <= .34); s ? s.push(t) : quatre.push([t]) }
+      for (const s of quatre) if (s.length >= 4 && !regulier(s)) { const q = juger(s, L, ["", 0, 0, 0, 4]); if (q) { R.push(faire(k, s, ["toutes les quatre semaines", 12 / 13, 0, 0, 4, 10], q)); L = L.filter(t => !s.includes(t)) } }
+      for (const r of RYTHMES) for (const s of suites(L, r)) { const q = juger(s, L, r); if (q) { R.push(faire(k, s, r, q)); L = L.filter(t => !s.includes(t)) } }
+    }
+    function faire(k, s, r, q) {
+      const d = s.at(-1), c = C.get(d.cat), un = 12 / r[1], an = s.filter(t => t.j > d.j - 366), montant = q.variable ? arr(an.reduce((a, t) => a + t.v, 0) / an.length) : d.v, prochain = r[1] < 1 ? iso(d.j + 28) : plusMois(d.date, r[1]), H = [];
+      if (!q.variable) s.slice(1).forEach((t, i) => { if (!egal(s[i].v, t.v)) H.push({ le: t.date, de: s[i].v, a: t.v }) });
+      const cle = k + "|" + r[0], mots = k.split(" "), V = [...new Set(s.map(t => t.v))], tous = m => s.every(t => sansAccents(t.label || "").includes(m));
+      return { cle, montants: V, mot: tous(k) ? k : tous(mots[0]) ? mots[0] : d.label, nom: d.label || c?.name || "?", categorie: c?.name || "?", groupe: c?.group || "pro", rythme: r[0], fois: Math.round(un), montant, annuel: arr(montant * un), mensuel: arr(montant * un / 12), variable: q.variable, n: s.length, depuis: s[0].date, dernier: d.date, prochain, arrete: J(fin) > J(prochain) + r[5], hausses: H, cache: (caches[cle] || []).some(v => V.includes(v)) };
+    }
+    return R.sort((a, b) => b.annuel - a.annuel);
+  }
+  /* Ce qui coûte plus qu'au début, dans les douze derniers mois. */
+  const hausse = (a, T) => { const H = a.hausses.filter(h => h.le >= plusMois(T, -12)); if (!H.length) return null; const de = H[0].de, d = arr(a.montant - de); return d > 0 ? { de, a: a.montant, le: H.at(-1).le, plus: d, an: arr(d * a.fois), pc: Math.round(d / de * 100) } : null };
+  const bilan = (L, T) => { const V = L.filter(a => !a.arrete && !a.cache), s = f => arr(V.reduce((n, a) => n + f(a), 0)); return { actifs: V, arretes: L.filter(a => a.arrete && !a.cache), caches: L.filter(a => a.cache), annuel: s(a => a.annuel), mensuel: s(a => a.mensuel), hausses: V.map(a => ({ a, h: hausse(a, T) })).filter(x => x.h).sort((x, y) => y.h.an - x.h.an) } };
+  return { lister, hausse, bilan };
+})();
+
+/* ---- L'écran ---- */
+const mesAbos = () => { const T = todayISO(); return Abos.bilan(Abos.lister(st.tx, st.cats, T, st.settings.pasAbo), T) };
+/* Retiré : on retient ses montants, pour ne pas cacher un autre abonnement du même marchand. */
+function cacherAbo(a, oui) { const P = st.settings.pasAbo = { ...st.settings.pasAbo }, L = (P[a.cle] || []).filter(v => !a.montants.includes(v)); if (oui) L.push(...a.montants); if (L.length) P[a.cle] = L; else delete P[a.cle]; save(); renderAll() }
+/* Le journal, réduit à un mot. */
+function chercherJournal(texte, mois = "") {
+  montrerEcran("journal"); $("f-month").value = mois; $("f-group").value = $("f-cat").value = ""; $("f-search").value = texte; renderJournal();
+}
+function renderAbonnements() {
+  const z = $("ab-corps"), b = mesAbos(), jour = d => fdate(d), fois = a => a.rythme[0].toUpperCase() + a.rythme.slice(1), un = (n, a, c) => n + " " + (n > 1 ? c : a);
+  if (!b.actifs.length && !b.arretes.length && !b.caches.length) { z.innerHTML = '<div class="panel"><h3>Abonnements</h3><p>Rien ne revient encore dans ton journal.</p><p class="dim" style="margin-top:8px">Il faut avoir vu trois fois le même paiement mensuel, ou deux fois un paiement annuel, avec le même libellé. Un relevé de plusieurs mois suffit.</p><button class="btn" style="margin-top:14px" id="ab-rel">Importer un relevé</button></div>'; $("ab-rel").onclick = () => { montrerEcran("journal"); ouvrirReleve() }; return }
+  const tous = [...b.actifs, ...b.arretes, ...b.caches], ligne = a => { const i = tous.indexOf(a); const h = Abos.hausse(a, todayISO()); return '<div class="ab"><button class="abn" data-abv="' + i + '"><b>' + esc(a.nom) + '</b><span class="dim">' + esc(fois(a)) + (a.arrete ? ", plus vu depuis le " + jour(a.dernier) : ", prochain vers le " + jour(a.prochain)) + '</span>' + (h ? '<span class="abh">+ ' + eur2(h.plus) + " (" + eur2(h.de) + " → " + eur2(h.a) + ")</span>" : "") + '</button><div class="abm"><b class="amount">' + (a.variable ? "≈ " : "") + eur2(a.montant) + '</b><span class="dim">' + eur(a.annuel) + ' par an</span></div><button class="icobtn nu" data-abx="' + i + '" aria-label="' + esc((a.cache ? "Remettre " : "Retirer ") + a.nom) + '">' + (a.cache ? "↺" : "✕") + "</button></div>" };
+  const som = L => L.reduce((n, a) => n + a.annuel, 0), G = GROUPS.map(g => [g, b.actifs.filter(a => a.groupe === g.k)]).filter(x => x[1].length), plus = b.hausses.reduce((n, x) => n + x.h.an, 0);
+  z.innerHTML = '<div class="panel"><h3>Ce qui revient</h3><div class="grille"><div class="stat"><span class="v">' + eur2(b.mensuel) + '</span><span class="c">par mois en moyenne</span></div><div class="stat"><span class="v">' + eur(b.annuel) + '</span><span class="c">par an, ' + un(b.actifs.length, "paiement repéré", "paiements repérés") + '</span></div>' + (b.hausses.length ? '<div class="stat"><span class="v" style="color:var(--warn)">+ ' + eur2(plus) + '</span><span class="c">par an, ' + un(b.hausses.length, "prix en hausse", "prix en hausse") + ' depuis un an</span></div>' : "") + "</div></div>" +
+    G.map(([g, L]) => '<div class="panel"><div class="tete"><h3 style="color:' + g.c + '">' + esc(g.lab) + '</h3><span class="dim">' + eur(som(L)) + ' par an</span></div>' + L.map(ligne).join("") + "</div>").join("") +
+    [["Plus vus récemment", b.arretes], ["Retirés de la liste", b.caches]].filter(x => x[1].length).map(([t, L]) => '<details class="panel"><summary>' + t + " (" + L.length + ")</summary>" + L.map(ligne).join("") + "</details>").join("") +
+    '<details class="aide"><summary>Comment c\'est repéré</summary><p class="dim">Le même marchand, un montant proche et des dates régulières : trois fois pour un paiement mensuel, deux fois pour un paiement annuel. Le coût par an est le dernier montant multiplié par le nombre de paiements ; « ≈ » indique un montant qui varie, compté en moyenne sur un an. Un achat habituel peut s\'y glisser : retire-le avec ✕, il reste dans ton journal.</p></details>';
+  z.querySelectorAll("[data-abx]").forEach(x => x.onclick = () => { const a = tous[x.dataset.abx]; cacherAbo(a, !a.cache); toast(a.cache ? a.nom + " : remis dans la liste." : a.nom + " : retiré de la liste.") });
+  z.querySelectorAll("[data-abv]").forEach(x => x.onclick = () => chercherJournal(tous[x.dataset.abv].mot));
+}
+</script><script>
 /* Ce que Jarvis sait faire dans les Finances. */
 {
   const nu = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -2265,6 +2356,12 @@ $("btn-releve").onclick = ouvrirReleve;
     aller(e) { montrerEcran(e) },
     operations(id) { catGoto(id) },
     releve() { montrerEcran("journal"); ouvrirReleve() },
+    chercher(texte, mois) { chercherJournal(texte, mois) },
+    /* Ce qui revient dans le journal, son coût et ses hausses. */
+    abonnements() {
+      const b = mesAbos(), T = todayISO(), x = a => { const h = Abos.hausse(a, T); return { nom: a.nom, categorie: a.categorie, rythme: a.rythme, montant: a.montant, ...(a.variable && { montant_variable: true }), par_an: a.annuel, dernier: a.dernier, ...(a.arrete ? {} : { prochain: a.prochain }), ...(h && { hausse: h }) } };
+      return { par_mois: b.mensuel, par_an: b.annuel, actifs: b.actifs.map(x), plus_vus: b.arretes.map(x) };
+    },
     categorie(nom) { const n = nu(nom), c = st.cats.find(c => c.id === nom) || st.cats.find(c => nu(c.name) === n) || st.cats.filter(c => nu(c.name).includes(n))[0]; return c ? { id: c.id, nom: c.name, groupe: c.group } : null },
     /* Même montant, même jour, même catégorie : l'appli prévient d'un doublon, Jarvis aussi. */
     doublon: ({ date, montant, cat }) => st.tx.find(t => t.date === date && t.cat === cat && Math.abs((+t.amount || 0) - montant) < .005)?.label || null,

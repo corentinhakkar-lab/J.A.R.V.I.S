@@ -114,6 +114,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
 .avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
 .fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
+/* Un écran ouvert sur une carte précise : la carte se place sous les onglets, pas derrière. */
+html{scroll-padding-top:62px}html:has(.sous-onglets:not([hidden])){scroll-padding-top:118px}
 </style>
 <style>
 /* Jarvis lui-même : accueil, réglages, assistant. Couleurs, écritures, boutons et champs viennent de commun.css. */
@@ -214,6 +216,11 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0 0 8px}.cho
 #web[aria-pressed=true]{background:var(--fin);color:var(--fond)}#mic[aria-pressed=true]{background:var(--ko);color:var(--fond)}#envoi{background:var(--or)!important;color:var(--encre)}#barre svg{stroke-width:2}
 
 .bilan{list-style:none;padding:0;margin:0}.bilan li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;line-height:1.35}.bilan li+li{border-top:1px solid var(--ligne)}.bilan span{color:var(--mut)}.bilan b{text-align:right;font-weight:600}#b-corps{display:grid;gap:16px}
+/* Recherche et liens */
+.coin{display:grid;flex:none}.duo2{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:1500px;margin:4px auto 0}.duo2 .b{font-size:15px;padding-inline:8px}#li .bilan b{white-space:nowrap}
+#re{height:calc(100dvh - 32px)}#re>div{gap:14px}#re-q{width:100%}:is(#re,#li) summary::after{content:"›";margin-left:auto;color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}:is(#re,#li) details[open]>summary::after{transform:rotate(90deg)}#li summary{justify-content:space-between}#re-r{display:grid;gap:18px}#re-r h3{color:var(--or2);font-size:16px}#re-r ul{list-style:none;padding:0;margin:0}#re-r li+li{border-top:1px solid var(--ligne)}
+#re-r li button{width:100%;min-height:48px;padding:9px 0;border:0;background:none;text-align:left;display:grid;gap:2px;line-height:1.35;overflow-wrap:anywhere}#re-r li b{font-weight:600}#re-r small{font-size:14px;color:var(--mut)}#re-r li button:hover b{color:var(--or2)}
+#li-corps,.lis{display:grid;gap:22px}.li{display:grid;gap:8px}.li h3{color:var(--or2)}.lb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}.lb i{grid-column:1/-1;grid-row:2;display:block;height:10px}.lb u{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--mut)}.lb.fort u{background:var(--or2)}.lb b{font-weight:600;white-space:nowrap}
 .point{display:grid;gap:8px;justify-items:start}.point h3{color:var(--or2)}
 dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border:1px solid var(--ligne);border-radius:18px;background:var(--carte);color:var(--texte);padding:20px;overflow:auto}dialog::backdrop{background:#0b1019cc}
 dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div{gap:14px}#x-texte{white-space:pre-line}
@@ -229,7 +236,7 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
   #scene{grid-area:1/2}#v-accueil{padding:20px 24px 28px}
   #v-jarvis{grid-area:1/3;width:clamp(340px,27vw,420px);border-left:1px solid var(--ligne)}
   #maintenant{grid-template-columns:minmax(0,1fr) auto;align-items:center}#maintenant>:is(h2,p){grid-column:1/-1}article{margin-bottom:14px}.haut{gap:22px}#coeur{width:150px}#heure{font-size:26px}h1{font-size:36px}#anneaux{margin-block:12px 18px;gap:12px}#anneaux b{font-size:26px}#anneaux button{padding:6px 10px}
-  #avis{bottom:24px}
+  #avis{bottom:24px}.coin{grid-auto-flow:column}.duo2{grid-template-columns:auto auto;justify-content:start}.duo2 .b{padding-inline:16px}
 }
 @media(max-width:360px){#rail button{font-size:12px}}
 </style>
@@ -245,6 +252,7 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
   <symbol id="i-fin" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M15.5 14.5h2"/></symbol>
   <symbol id="i-chess" viewBox="0 0 24 24"><path d="M8 20h9M9 17h7c0-5 1.6-6.4-.6-9.8C14 5 11.5 4.6 10.2 4l.3 2L6 10.5l1.4 2L11 11c0 2.4-2 3-2 6Z"/></symbol>
   <symbol id="i-courses" viewBox="0 0 24 24"><path d="M3 9h18l-1.7 9.2a2 2 0 0 1-2 1.8H6.7a2 2 0 0 1-2-1.8L3 9ZM8 9l3-5M16 9l-3-5M9.5 13v3.5M14.5 13v3.5"/></symbol>
+  <symbol id="i-cherche" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol>
   <symbol id="i-regl" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
 </defs></svg>
 
@@ -264,7 +272,7 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
     <div class="haut">
       <div id="coeur"><canvas id="toile" aria-hidden="true"></canvas><button type="button" id="parler" aria-label="Parler à Jarvis"><span id="heure">--:--</span></button></div>
       <div class="salut"><h1 id="salut">Bonjour.</h1><p id="date" class="mut"></p></div>
-      <button type="button" class="rond" id="regl" data-v="reglages" aria-label="Réglages"><svg><use href="#i-regl"/></svg></button>
+      <div class="coin"><button type="button" class="rond" id="chercher" data-cherche aria-label="Chercher partout"><svg><use href="#i-cherche"/></svg></button><button type="button" class="rond" id="regl" data-v="reglages" aria-label="Réglages"><svg><use href="#i-regl"/></svg></button></div>
     </div>
     <figure id="citation"><blockquote aria-live="polite"></blockquote><figcaption><span></span><button type="button" class="lien" id="c-autre">Une autre</button></figcaption></figure>
     <div id="alertes"></div>
@@ -283,12 +291,13 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
         <form id="f-t" class="ajout"><input type="text" id="it" aria-label="Nouvelle tâche" placeholder="Rappeler le garage" autocomplete="off"><button class="b">Ajouter</button></form></div></details></article>
       <article id="c-train"><details data-pli="train"><summary><h2>Séance</h2><span data-r></span></summary><div><div class="tete"><p class="info" data-p></p><button type="button" class="lien" data-ouvre="train:sessions">Toutes</button></div><div data-l></div>
         <form id="f-poids" class="ajout"><input type="text" inputmode="decimal" id="poids" aria-label="Pesée du jour, en kilos" placeholder="Pesée du jour (kg)" autocomplete="off"><button class="b">Noter</button></form></div></details></article>
-      <article id="c-fin"><details data-pli="fin"><summary><h2>Argent</h2><span data-r></span></summary><div><div class="tete"><p class="info" data-p></p><button type="button" class="lien" data-ouvre="fin:journal">Journal</button></div><p class="petit mut" data-c></p><div data-l></div>
+      <article id="c-fin"><details data-pli="fin"><summary><h2>Argent</h2><span data-r></span></summary><div><div class="tete"><p class="info" data-p></p><button type="button" class="lien" data-ouvre="fin:journal">Journal</button></div><p class="petit mut" data-c></p><button type="button" class="b" data-achat>Je peux me l'offrir ?</button><div data-l></div>
         <form id="f-op" class="op"><label>Montant (€)<input type="text" inputmode="decimal" id="op-m" autocomplete="off" required></label><label>Date<input type="date" id="op-d"></label><label class="grand">Libellé<input type="text" id="op-l" autocomplete="off" placeholder="Boulangerie"></label><label class="grand">Catégorie<select id="op-c" required></select></label><button class="b p grand">Ajouter l'opération</button></form></div></details></article>
       <article id="c-courses"><details data-pli="courses"><summary><h2>À table</h2><span data-r></span></summary><div><div data-p></div><div class="tete"><h3 id="t-courses">À acheter</h3><button type="button" class="lien" data-ouvre="courses:menus">Menus</button></div><ul class="liste" data-l></ul>
         <form id="f-art" class="ajout"><input type="text" id="art" aria-label="Article à acheter" placeholder="Ajouter un article" autocomplete="off"><button class="b">Ajouter</button></form></div></details></article>
       <article id="c-chess"><details data-pli="chess"><summary><h2>Échecs</h2><span data-r></span></summary><div><div class="tete"><p class="info" data-p></p><button type="button" class="lien" data-ouvre="chess:progres">Progrès</button></div><div class="rang"><button type="button" class="b p" data-ouvre="chess:tactique">Résoudre</button><button type="button" class="b" data-ouvre="chess:jouer">Jouer</button><button type="button" class="b" data-ouvre="chess:parcours">Apprendre</button></div></div></details></article>
     </div>
+    <div class="duo2"><button type="button" class="b" data-bilan>Bilan de la semaine</button><button type="button" class="b" data-liens>Liens entre données</button></div>
     <p id="etat-d" class="petit mut"></p>
   </section>
 
@@ -309,6 +318,9 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
 
 <dialog id="dx" aria-labelledby="x-titre x-texte"><div><h2 id="x-titre"></h2><p id="x-texte"></p><div class="rang fin" id="x-choix"></div></div></dialog>
 <dialog id="db" aria-labelledby="h-b"><div><div class="tete"><h2 id="h-b">Bilan de la semaine</h2><button type="button" class="b" data-x>Fermer</button></div><div id="b-corps"></div></div></dialog>
+<dialog id="pa" aria-labelledby="h-pa"><div><div class="tete"><h2 id="h-pa">Je peux me l'offrir ?</h2><button type="button" class="b" data-x>Fermer</button></div><form id="f-pa" class="duo"><label class="fld">Prix (€)<input type="text" inputmode="decimal" id="pa-v" autocomplete="off" placeholder="150"></label><label class="fld">Quoi, si tu veux<input type="text" id="pa-q" autocomplete="off" placeholder="Un casque"></label></form><div id="pa-r" aria-live="polite"></div><button type="button" class="b" id="pa-n" hidden>Noter l'achat</button></div></dialog>
+<dialog id="re" aria-labelledby="h-re"><div><div class="tete"><h2 id="h-re">Chercher partout</h2><button type="button" class="b" data-x>Fermer</button></div><form id="f-re"><input type="search" id="re-q" aria-label="Ce que tu cherches" placeholder="Garage, boulangerie, lasagnes…" autocomplete="off" enterkeyhint="search"></form><div id="re-r"></div></div></dialog>
+<dialog id="li" aria-labelledby="h-li"><div><div class="tete"><h2 id="h-li">Liens entre mes données</h2><button type="button" class="b" data-x>Fermer</button></div><div id="li-corps"></div></div></dialog>
 <dialog id="df" aria-labelledby="h-f"><div><div class="tete"><h2 id="h-f">À copier</h2><button type="button" class="b" data-x>Fermer</button></div><p>L'enregistrement direct n'est pas possible ici. Copie ce texte dans un fichier nommé <strong id="ft-nom"></strong>.</p><textarea id="ft-texte" rows="8" readonly aria-label="Contenu du fichier"></textarea><button type="button" class="b p" id="ft-copie">Copier</button></div></dialog>
 <div id="avis" role="status" hidden></div>
 
@@ -564,7 +576,7 @@ async function enregistrer(nom, blob) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true }
   $("#ft-nom").textContent = nom; $("#ft-texte").value = await blob.text(); $("#df").showModal(); return false;
 }
-window.Jarvis = { dansClaude: !!window.claude, lire, ecrire: ecrireAppli, effacer: effacerAppli, confirmer: t => confirmer(t), dire, enregistrer, couleurs: () => COUL, prenom: () => PRENOM, sons: () => SONS, copie: garderVersion, reglages: s => ouvrir("reglages", s), visible: a => visible(a), ecranVoulu: a => ecranVoulu(a), pret: (a, J, w) => appliPrete(a, J, w), signaler: (a, x) => signaler(a, x), parJour: () => { const a = aDepenser(); return a && { ...a, calcul: calculDit(a) } }, depensesCourses: (du, au) => depensesCourses(du, au), noterTicket: m => noterTicket(m) };
+window.Jarvis = { dansClaude: !!window.claude, lire, ecrire: ecrireAppli, effacer: effacerAppli, confirmer: t => confirmer(t), dire, enregistrer, couleurs: () => COUL, prenom: () => PRENOM, sons: () => SONS, copie: garderVersion, reglages: s => ouvrir("reglages", s), visible: a => visible(a), ecranVoulu: a => ecranVoulu(a), pret: (a, J, w) => appliPrete(a, J, w), signaler: (a, x) => signaler(a, x), parJour: () => { const a = aDepenser(); return a && { ...a, calcul: calculDit(a) } }, depensesCourses: (du, au) => depensesCourses(du, au), noterTicket: (m, d, avec) => noterTicket(m, d, avec), achat: () => ouvrirAchat(), poids: (L, defaire) => agir("train", defaire ? "depeser" : "peserLot", L) };
 addEventListener("visibilitychange", () => { if (document.hidden) vider() }); addEventListener("pagehide", vider);
 </script><script>
 "use strict";
@@ -574,11 +586,11 @@ const F = {}, voulu = {}, attend = {};
 /* Les écrans de chaque appli. Le premier est son accueil. */
 const EC = { hub: { o: "Aujourd'hui", n: "Notes", w: "Semaine", q: "Quêtes", s: "Shugyo", y: "Année et objectifs" }, quetes: { dashboard: "Statut", week: "Semaine", progression: "Progrès", history: "Archives", guide: "Règles" },
   train: { dashboard: "Statut", train: "Séance en cours", sessions: "Séances", guide: "Guide", activity: "Calendrier", history: "Archives", progression: "Progrès" },
-  fin: { dashboard: "Statut", journal: "Journal", mensuel: "Bilan par mois", previsions: "Prévisions", plan: "Plan", rangs: "Rangs", patrimoine: "Patrimoine" },
+  fin: { dashboard: "Statut", journal: "Journal", mensuel: "Bilan par mois", previsions: "Prévisions", abonnements: "Abonnements", plan: "Plan", rangs: "Rangs", patrimoine: "Patrimoine" },
   chess: { jour: "Aujourd'hui", parcours: "Parcours", tactique: "Tactique", ouvertures: "Ouvertures", finales: "Finales", jouer: "Partie", analyse: "Analyse", progres: "Progrès" },
   courses: { menus: "Menus", recettes: "Recettes", courses: "Liste de courses", "budget-mois": "Budget", reperes: "Repères" } };
 /* Des fenêtres précises, ouvertes par leur nom : l'écran où elles vivent, puis l'action qui les ouvre. */
-const FENETRES = { fin: { releve: ["journal", "Importer un relevé bancaire"] }, hub: { calendrier: ["w", "Calendrier du téléphone"] } };
+const FENETRES = { fin: { releve: ["journal", "Importer un relevé bancaire"] }, hub: { calendrier: ["w", "Calendrier et santé du téléphone"] }, courses: { ticket: ["courses", "Ticket de caisse"], prix: ["budget-mois", "Évolution des prix"] } };
 let vue = "accueil"; // accueil, reglages, ou une appli
 const large = matchMedia("(min-width:1000px)");
 const cadreDe = k => APPS[k]?.dans || k, visible = k => vue === cadreDe(k) && !document.hidden, ecranVoulu = k => { const e = voulu[k]; if (k === "hub") delete voulu.hub; return e };
@@ -657,7 +669,7 @@ hub(){const s=D("hub");if(!s)return null;const o=s.o,T=jour(),r=jour(s.ref),ev=o
   let run=0,d=r;const c6=k=>(o.sg?.d?.[k]?.c||[]).filter(Boolean).length;if(c6(d)<6)d=plus(d,-1);while(c6(d)===6){run++;d=plus(d,-1)}
   return{source:src(s),date:r,prenom:o.name||"",mot_annee:o.word||"",aujourdhui:occ(T),sept_jours:[1,2,3,4,5,6,7].map(i=>({date:plus(T,i),evenements:occ(plus(T,i))})).filter(x=>x.evenements.length),
     priorites:(o.pri||[]).map((p,i)=>({rang:i,texte:p?.t,faite:!!p?.x})).filter(p=>p.texte&&!p.faite),shugyo:n<1?{commence_dans:1-n}:{jour:Math.min(n,100),engagements_tenus:c6(r),sur:6,jours_pleins_de_suite:run},
-    sommeil:{moyenne_h:nuits.length?+(nuits.reduce((a,b)=>a+b,0)/nuits.length).toFixed(1):null,nuits_notees:nuits.length},objectifs:(o.goals||[]).map(g=>({texte:g.t,atteint:!!g.x}))}},
+    sommeil:{moyenne_h:nuits.length?+(nuits.reduce((a,b)=>a+b,0)/nuits.length).toFixed(1):null,nuits_notees:nuits.length},...(Object.keys(o.pas||{}).length&&{pas:(()=>{const L=[1,2,3,4,5,6,7].map(i=>o.pas[plus(T,-i)]).filter(Boolean);return{aujourdhui:o.pas[T]||null,moyenne_7_jours:L.length?Math.round(L.reduce((a,b)=>a+b,0)/L.length):null,jours_notes:L.length}})()}),objectifs:(o.goals||[]).map(g=>({texte:g.t,atteint:!!g.x}))}},
 quetes(){const s=D("quetes");if(!s)return null;const o=s.o,ti=wd(s.ref),ok=o.week.weekId===semISO(s.ref),ds=(o.week.dailies||[]).filter(d=>!d.paused),A=ds.filter(d=>!d.dow||d.dow[ti]!==false),f=d=>ok&&d.days?.[ti]===true;
   let xp=0;(o.history||[]).forEach(h=>xp+=h.xp||0);[...(o.boss||[]),...(o.monthly||[])].forEach(b=>{if(b.status==="accompli")xp+=b.xp||0});xp+=(o.vault?.xp||0)+Object.keys(o.gates||{}).length*75+(o.loot?.xp||0);
   const k=o.streak,m=jour(s.ref).slice(0,7);
@@ -880,7 +892,12 @@ function aDepenser() {
   const vues = [], venir = m1.filter(t => { const x = v(t); if (!(x > 0) || rev(t)) return false; const meme = y => y.cat === t.cat && proche(v(y), x); if (!m2.some(meme) || la.some(meme) || vues.some(meme)) return false; vues.push(t); return true });
   const depense = som(la, dep), epargne = som(la, epa), charges = som(venir, dep), epargneVenir = som(venir, epa), reste = arr(revenus - depense - epargne - charges - epargneVenir), jours = ecart(T, plus(moisAvant(mk, -1) + "-01", -1)) + 1;
   const but = (+o.settings?.goalPct || 0) / 100 * revenus, manque = Math.max(0, arr(but - epargne - epargneVenir));
-  return { revenus, estime: revenus !== recu, recu, depense, epargne: arr(epargne + epargneVenir), charges, reste, jours, par_jour: arr(reste / jours), objectif_pct: +o.settings?.goalPct || 0, par_jour_objectif: manque > 0 ? arr((reste - manque) / jours) : null, fin: plus(T, jours - 1) };
+  return { revenus, estime: revenus !== recu, recu, depense, epargne: arr(epargne + epargneVenir), charges, reste, jours, par_jour: arr(reste / jours), objectif_pct: +o.settings?.goalPct || 0, a_epargner: manque, par_jour_objectif: manque > 0 ? arr((reste - manque) / jours) : null, fin: plus(T, jours - 1) };
+}
+/* Les dépenses hors charges fixes entre deux dates. Charge fixe : même catégorie et même montant le mois d'avant ou d'après (loyer, abonnement). */
+function depensesCourantes(o) {
+  const G = new Map(o.cats.map(c => [c.id, c.group || "pro"])), M = o.tx.reduce((m, t) => ((m[t.cat + t.date.slice(0, 7)] ||= []).push(+t.amount || 0), m), {}), fixe = t => [1, -1].some(n => (M[t.cat + moisAvant(t.date.slice(0, 7), n)] || []).some(v => proche(v, +t.amount || 0)));
+  return (du, au) => o.tx.filter(t => t.date >= du && t.date <= au && !/revenu|epargne/.test(G.get(t.cat) || "pro") && !fixe(t));
 }
 const calculDit = a => `${eur(a.revenus)} de revenus${a.estime ? " attendus" : ""} − ${eur(a.depense)} dépensés${a.epargne ? ` − ${eur(a.epargne)} d'épargne` : ""}${a.charges ? ` − ${eur(a.charges)} de charges à venir` : ""} = ${eur(a.reste)}, pour ${pl(a.jours, "jour")}`;
 
@@ -932,10 +949,10 @@ function bilanSemaine(ici = new Date()) {
   { const o = vif("train"), x = o && calc("train"); if (o) { const n = o.archive.filter(a => a.date >= deb && a.date <= fin).length, b = x.objectif_semaine; s("seances", "Séances", `${n} sur ${b}`, Math.min(1, n / b), "Toutes tes séances sont faites.", `Il manque ${pl(b - n, "séance")}. Choisis tout de suite leurs jours dans ta semaine.`, "train:sessions", "Fixer les jours de mes séances");
       const L = (o.bodyLog || []).filter(e => e?.date && isFinite(e.kg)).slice().sort((a, b) => a.date < b.date ? -1 : 1), a = tendanceAu(L, plus(deb, -1)), z = tendanceAu(L, fin); if (z != null) s("poids", "Poids, en tendance", N1.format(z) + " kg" + (a == null || Math.abs(z - a) < .05 ? "" : `, ${z > a ? "+" : "−"}${N1.format(Math.abs(z - a))} kg`), null, "", "", "train:dashboard") } }
   { const o = vif("hub"); if (o) { const N = J.map(d => o.sleep?.[d]).filter(Boolean); if (N.length) { const m = N.reduce((a, b) => a + b, 0) / N.length; s("sommeil", "Sommeil", `${heuresTxt(m)} par nuit, ${pl(N.length, "nuit notée", "nuits notées")}`, Math.min(1, m / 7), `Tu dors ${heuresTxt(m)} en moyenne.`, `${heuresTxt(m)} de sommeil en moyenne. Couche-toi 30 minutes plus tôt.`, "hub:o", "Me coucher 30 minutes plus tôt") } else s("sommeil", "Sommeil", "pas noté", null, "", "", "hub:o");
+      const K = J.filter(d => o.pas?.[d]); if (K.length) s("pas", "Pas", `${NF.format(K.reduce((a, d) => a + o.pas[d], 0) / K.length)} par jour, ${pl(K.length, "jour noté", "jours notés")}`, null, "", "", "hub:o");
       const E = J.filter(d => d >= (o.sg?.start || "9")); if (E.length && o.sg?.booted !== undefined) { const c = E.reduce((a, d) => a + (o.sg?.d?.[d]?.c || []).filter(Boolean).length, 0); s("shugyo", "Shugyo", `${c} engagements sur ${E.length * 6}`, c / (E.length * 6), "Ton Shugyo est tenu.", `Shugyo : ${c} engagements tenus sur ${E.length * 6}. Choisis-en un seul à ne jamais manquer.`, "hub:s", "Tenir un engagement du Shugyo chaque jour") } } }
   { const o = vif("fin"); if (o) { const G = new Map(o.cats.map(c => [c.id, c])), 
-      parCle = o.tx.reduce((m, t) => ((m[t.cat + t.date.slice(0, 7)] ||= []).push(+t.amount || 0), m), {}), fixe = t => [1, -1].some(n => (parCle[t.cat + moisAvant(t.date.slice(0, 7), n)] || []).some(v => proche(v, +t.amount || 0))), // même montant le mois d'avant ou d'après : loyer, abonnement
-      dep = (a, b) => o.tx.filter(t => t.date >= a && t.date <= b && !/revenu|epargne/.test(G.get(t.cat)?.group || "pro") && !fixe(t)), som = L => L.reduce((a, t) => a + (+t.amount || 0), 0), A = [1, 2, 3, 4].map(i => som(dep(plus(deb, -7 * i), plus(fin, -7 * i)))), ref = A.some(x => x) ? A.reduce((a, b) => a + b, 0) / 4 : 0, L = dep(deb, fin), v = som(L), C = {};
+      dep = depensesCourantes(o), som = L => L.reduce((a, t) => a + (+t.amount || 0), 0), A = [1, 2, 3, 4].map(i => som(dep(plus(deb, -7 * i), plus(fin, -7 * i)))), ref = A.some(x => x) ? A.reduce((a, b) => a + b, 0) / 4 : 0, L = dep(deb, fin), v = som(L), C = {};
       L.forEach(t => { const n = G.get(t.cat)?.name || "?"; C[n] = (C[n] || 0) + (+t.amount || 0) }); const g = Object.entries(C).sort((a, b) => b[1] - a[1])[0]; s("depenses", "Dépenses, hors charges fixes", eur(v) + (ref ? `, contre ${eur(ref)} d'habitude` : ""), ref ? Math.max(0, Math.min(1, 1.6 - .6 * v / ref)) : null, "Tu as moins dépensé que d'habitude.", `${eur(v - ref)} de plus que d'habitude${g ? `, surtout dans ${g[0]} (${eur(g[1])})` : ""}.`, "fin:journal", g ? "Dépenser moins : " + g[0] : "Dépenser moins cette semaine"); if (ref && v <= ref) S.at(-1).r = 1 } }
   { const o = vif("chess"); if (o) { const n = J.reduce((a, d) => a + (+o.jours?.[d] || 0), 0); s("echecs", "Échecs", pl(n, "exercice"), null, "", "", "chess:progres") } }
   const C = S.filter(x => x.r != null).sort((a, b) => b.r - a.r), faible = C.at(-1);
@@ -946,7 +963,7 @@ const bilanDit = b => `Semaine du ${court(b.du)} au ${court(b.au)} :\n` + b.lign
 function ouvrirBilan() {
   const b = bilanSemaine(), c = b.corriger, deja = calc("hub")?.priorites.length >= 3;
   $("#b-corps").innerHTML = `<p class="mut">Du ${esc(court(b.du))} au ${esc(court(b.au))}.</p>` + (b.lignes.length ? `<ul class="bilan">${b.lignes.map(l => `<li><span>${esc(l.nom)}</span><b>${esc(l.v)}</b></li>`).join("")}</ul>` : "<p>Aucune donnée pour cette semaine.</p>") +
-    (b.fort ? `<section class="point"><h3>Point fort</h3><p>${esc(b.fort)}</p></section>` : "") +
+    (b.lignes.length ? '<button type="button" class="lien" data-liens>Liens entre mes données</button>' : "") + (b.fort ? `<section class="point"><h3>Point fort</h3><p>${esc(b.fort)}</p></section>` : "") +
     (c ? `<section class="point"><h3>À corriger</h3><p>${esc(c.faible)}</p><div class="rang">${calc("hub")?.source === "en direct" && !deja ? '<button type="button" class="b p" id="b-pri">En faire ma priorité</button>' : ""}<button type="button" class="b" data-ouvre="${esc(c.ouvre)}">Ouvrir ${esc(APPS[c.ouvre.split(":")[0]].n)}</button></div></section>` : b.lignes.length ? '<section class="point"><h3>À corriger</h3><p>Rien d\'urgent. Garde ce rythme.</p></section>' : "");
   const pr = $("#b-pri"); if (pr) pr.onclick = () => { $("#db").close(); geste(() => agir("hub", "ajouterPriorite", c.pri), r => `Priorité ajoutée : ${r}.`) };
   regler({ bilan: semISO(P(b.au)) }); if (!$("#db").open) $("#db").showModal(); $("#db").scrollTop = 0; peindreAccueil();
@@ -957,11 +974,12 @@ function ouvrirBilan() {
 async function signaler(app, quoi) {
   if (quoi === "seance") try { const r = await compterSeance(); if (r?.r) avis(`Séance comptée dans tes quêtes : ${r.r}.`, r.id && ["Annuler", () => annuler(r.id) && avis("Annulé.")]) } catch {} // la semaine de quêtes est peut-être à clôturer
 }
-/* Le ticket de caisse, noté depuis Courses. */
-async function noterTicket(montant, date = jour()) {
+/* Le ticket de caisse, noté depuis Courses. avec : ce que Courses change en même temps (articles, prix) ; tout s'annule ensemble. Montant 0 : pas de dépense. */
+async function noterTicket(montant, date = jour(), avec) {
+  if (!montant && avec) return await geste(async () => avec(), t => t ? majus(t) + "." : "Ticket rangé.") !== null;
   const c = catCourses(); if (!c) { avis("Crée d'abord une catégorie « Courses » dans Réglages, Argent."); return false }
   const deja = await agir("fin", "doublon", { date, montant, cat: c.id }).catch(() => null); if (deja && !await confirmer(`Tu as déjà « ${deja} », ${N2.format(montant)} €, le même jour dans ${c.name}. L'ajouter quand même ?`, "Ajouter")) return false;
-  return await geste(() => agir("fin", "ajouter", { date, libelle: "Courses", montant, cat: c.id }), r => `${N2.format(montant)} € notés dans Argent, ${r.categorie}.`) !== null;
+  let t = ""; return await geste(async () => { const r = await agir("fin", "ajouter", { date, libelle: "Courses", montant, cat: c.id }); t = avec?.() || ""; return r }, r => `${t && majus(t) + ". "}${N2.format(montant)} € notés dans Argent, ${r.categorie}.`) !== null;
 }
 </script><script>
 "use strict";
@@ -1444,6 +1462,7 @@ async function parlerCourses(q, lot) {
   const coches = []; for (const a of mode === "pris" && !tout ? fait.splice(0) : []) {
     if (doubles.has(a.l)) continue; if (a.l.n == null) { coches.push(a); continue }
     const { r } = await faire(() => agir("courses", "acheter", a.id, a.l.n, a.l.u), lot); if (r.pris) noter([a], "pris");
+    const pa = payes.find(p => p.L.length === 1 && p.L[0] === a.l), T = pa && totalDe(pa); if (T) { const { r: v } = await faire(() => agir("courses", "prix", a.id, a.l.n, a.l.u, T.v, date), lot); if (v) lot.L.push(`${v.nom}, ${v.pour} : ${euros(v.prix)}`) } // l'évolution des prix
     if (!r.verifie) R.push(`Pas coché : ${a.nom}. Je ne sais pas comparer « ${quantiteDite(a.l)} » au besoin de la semaine, ${r.besoin}. Redis-le avec le poids, ou coche-le toi-même.`);
     else if (r.pris) R.push(`Coché dans tes courses : ${a.nom}${r.cuisine ? "" : `, ${r.achete} pour un besoin de ${r.besoin}`}.`);
     else { lot.L.push(`${a.nom} : ${r.achete} sur ${r.besoin}`); R.push(`Pas coché : ${a.nom}. Tu en as ${r.achete}, il en faut ${r.besoin} pour la semaine ${r.semaine}. Il manque ${r.manque}.`) }
@@ -1507,6 +1526,22 @@ const DIT = {
     const g = !q && Object.entries(dep.reduce((a, t) => { const n = G.cats.find(c => c.id === t.cat)?.name || "?"; a[n] = (a[n] || 0) + (+t.amount || 0); return a }, {})).sort((a, b) => b[1] - a[1]).slice(0, 3);
     return `${quoi}, ${M} : ${euros(r.total)}, en ${pl(r.nombre, "opération")}.` + (g?.length > 1 ? ` D'abord : ${g.map(([n, v]) => `${n} ${eur(v)}`).join(", ")}.` : "");
   },
+  /* Ce qui revient dans le journal. « lequel a augmenté ? » ne donne que les hausses. */
+  async abonnements(s) {
+    exige("fin"); const b = await agir("fin", "abonnements"), H = b.actifs.filter(a => a.hausse).sort((x, y) => y.hausse.an - x.hausse.an), hausse = a => `${a.nom}, + ${euros(a.hausse.plus)} (${euros(a.hausse.de)} → ${euros(a.montant)}) depuis le ${court(a.hausse.le)}`;
+    if (!b.actifs.length) return "Je ne vois encore rien qui revienne dans ton journal. Il faut avoir noté trois fois le même paiement mensuel, ou deux fois un paiement annuel.";
+    if (/\baugment|\bhausse|\bplus cher\b/.test(s)) return H.length ? `En hausse depuis un an :\n${H.map(a => "- " + hausse(a)).join("\n")}` : "Aucun prix en hausse depuis un an parmi ce qui revient.";
+    return `${pl(b.actifs.length, "paiement revient", "paiements reviennent")} dans ton journal : ${euros(b.par_mois)} par mois en moyenne, ${eur(b.par_an)} par an.\n` + b.actifs.slice(0, 6).map(a => `- ${a.nom} : ${a.montant_variable ? "environ " : ""}${euros(a.montant)} ${a.rythme}, ${eur(a.par_an)} par an`).join("\n") + (b.actifs.length > 6 ? `\n- et ${b.actifs.length - 6} autres, dans Argent, Abonnements` : "") + (H.length ? `\nEn hausse : ${H.map(a => a.nom).join(", ")}.` : "");
+  },
+  /* Les prix relevés dans Courses. id : un article ; sinon, ce qui a bougé. */
+  async prix(id) {
+    const L = await agir("courses", "prixReleves"), dit = x => `${x.nom}, ${x.pour} : ${euros(x.prix)}`, bouge = x => `${euros(x.premier)} le ${court(x.depuis)}, soit ${x.ecart > 0 ? "+ " : "− "}${N1.format(Math.abs(x.pourcent))} %`;
+    if (id) { const x = L.find(x => x.id === id); return x && `${dit(x)}, relevé le ${court(x.le)}.` + (x.releves < 2 ? "" : x.ecart ? ` Il était à ${bouge(x)}.` : ` Il n'a pas bougé depuis le ${court(x.depuis)}.`) }
+    const H = L.filter(x => x.ecart > 0).sort((a, b) => b.pourcent - a.pourcent), B = L.filter(x => x.ecart < 0), n = L.filter(x => x.releves > 1).length;
+    if (!n) return L.length ? "Il faut deux relevés d'un même article pour voir son prix bouger. J'en ai un seul de chaque pour l'instant." : "Je n'ai encore aucun prix relevé. Colle un ticket de caisse dans Courses, ou dis-moi par exemple « j'ai acheté 3 kg de carottes pour 4,50 € ».";
+    return (H.length ? `En hausse, sur ${pl(n, "article suivi", "articles suivis")} :
+${H.slice(0, 6).map(x => `- ${dit(x)}, contre ${bouge(x)}`).join("\n")}` : `Rien en hausse, sur ${pl(n, "article suivi", "articles suivis")}.`) + (B.length ? `\nEn baisse : ${B.slice(0, 4).map(x => x.nom).join(", ")}.` : "");
+  },
   repas(s) {
     exige("courses"); const d = jourDit(s) || jour(), m = menusLe(d); if (!m) return "Je n'ai pas de menu pour ce jour-là."; const h = new Date().getHours(), auj = d === jour(), soir = /\bsoir\b|\bdiner\b/.test(s), midi = /\bmidi\b|\bdejeuner\b/.test(s), quand = auj ? "" : nomJour(d) + ". ";
     if (soir && !midi) return `${quand}${auj ? "Ce soir" : "Le soir"} : ${m.soir}.`; if (midi && !soir) return `${quand}${auj ? "Ce midi" : "Le midi"} : ${m.midi}.`; return auj && h >= 14 ? `Ce soir : ${m.soir}.` : `${quand}Midi : ${m.midi}. Soir : ${m.soir}.`;
@@ -1521,10 +1556,11 @@ const DIT = {
     const a = tendanceAu(L, plus(jour(), -28)), t = tendanceAu(L, jour()); return `Dernière pesée : ${N1.format(x.poids.derniere_pesee_kg)} kg, ${long(x.poids.le)}. En tendance : ${N1.format(x.poids.tendance_kg)} kg` + (a != null && Math.abs(t - a) >= .05 ? `, soit ${t > a ? "+" : "−"}${N1.format(Math.abs(t - a))} kg en quatre semaines.` : ".");
   },
   sommeil() { const x = exige("hub").sommeil; return x.moyenne_h === null ? "Aucune nuit notée ces sept derniers jours. Dis-moi par exemple « j'ai dormi 7h30 »." : `${heuresTxt(x.moyenne_h)} par nuit en moyenne, sur ${pl(x.nuits_notees, "nuit notée", "nuits notées")} ces sept derniers jours.` },
+  pas() { const x = exige("hub").pas; return x ? (x.aujourdhui ? `${NF.format(x.aujourdhui)} pas aujourd'hui, à la dernière reprise.` : "Rien de repris aujourd'hui.") + (x.moyenne_7_jours ? ` En moyenne ${NF.format(x.moyenne_7_jours)} par jour, sur ${pl(x.jours_notes, "jour noté", "jours notés")} ces sept derniers jours.` : "") : "Je n'ai aucun nombre de pas. Le raccourci de l'iPhone peut les copier : ouvre « Calendrier et santé du téléphone » dans Journée." },
   point() { const B = brief(); return B.length ? B.map(b => "- " + b.t).join("\n") : "Je n'ai encore aucune donnée : reprends tes applis depuis l'accueil." }
 };
 /* Écran désigné par son nom : « mes échecs », « le journal », « les réglages ». */
-const AUTRES = [[/\breleve\b/, "fin:releve"], [/\bcalendrier\b.*(?:iphone|telephone)/, "hub:calendrier"], [/reglage|parametre/, "reglages"], [/liste (?:de |des )?courses|\bcourses\b/, "courses:courses"], [/menu|repas/, "courses:menus"], [/recette/, "courses:recettes"], [/quete/, "quetes:week"], [/shugyo/, "hub:s"], [/note/, "hub:n"], [/agenda|programme|journee|planning/, "hub:o"], [/seance|sport|entrainement|muscu/, "train:sessions"], [/journal/, "fin:journal"], [/patrimoine/, "fin:patrimoine"], [/prevision/, "fin:previsions"], [/argent|budget|finance|compte/, "fin:dashboard"], [/tactique|probleme|puzzle/, "chess:tactique"], [/ouverture/, "chess:ouvertures"], [/finale/, "chess:finales"], [/echec/, "chess:jour"], [/semaine/, "hub:w"]];
+const AUTRES = [[/\bliens?\b/, "liens"], [/\brecherche\b/, "recherche"], [/\bticket\b(?! resto| restaurant)/, "courses:ticket"], [/\bprix\b/, "courses:prix"], [/\breleve\b/, "fin:releve"], [/\bcalendrier\b.*(?:iphone|telephone)|\bsante\b/, "hub:calendrier"], [/reglage|parametre/, "reglages"], [/liste (?:de |des )?courses|\bcourses\b/, "courses:courses"], [/menu|repas/, "courses:menus"], [/recette/, "courses:recettes"], [/quete/, "quetes:week"], [/shugyo/, "hub:s"], [/note/, "hub:n"], [/agenda|programme|journee|planning/, "hub:o"], [/seance|sport|entrainement|muscu/, "train:sessions"], [/journal/, "fin:journal"], [/patrimoine/, "fin:patrimoine"], [/prevision/, "fin:previsions"], [/abonnement|charges? fixe/, "fin:abonnements"], [/argent|budget|finance|compte/, "fin:dashboard"], [/tactique|probleme|puzzle/, "chess:tactique"], [/ouverture/, "chess:ouvertures"], [/finale/, "chess:finales"], [/echec/, "chess:jour"], [/semaine/, "hub:w"]];
 
 /* La quête de la semaine que compte une séance de sport : « renforcement » ou « muscu » d'abord. */
 const queteSport = () => { const x = calc("quetes"); if (x?.source !== "en direct" || x.semaine_cloturee_a_faire) return null; const L = x.hebdomadaires.map(q => ({ q, n: sansAcc(q.nom) })); return (L.find(x => /renforcement|muscu/.test(x.n)) || L.find(x => /\bsport|entrainement|\bseance/.test(x.n)))?.q || null };
@@ -1565,6 +1601,17 @@ async function comprendre(q0, lot) {
     if (!annuler(id)) return "Je n'ai pas pu annuler : tes données ont changé depuis. Corrige directement dans l'appli."; if (x) ecrire(msgs().map(y => y.id === x.id ? { ...y, f: { L: y.f.L, a: 1 } } : y)); return x ? "C'est annulé : " + x.f.L.join(", ") + "." : "La dernière action est annulée.";
   }
 
+  /* --- Liens entre les données : « est-ce que je fais plus mes quêtes quand je dors bien ? » --- */
+  if (/\bliens?\b.*\b(?:donnees|chiffres|habitudes)\b|\bcorrelations?\b/.test(nu1)) { ouvrirLiens(); lot.muet = true; return liensDits() }
+  if (m = nu1.match(/^(.*?)\b(?:quand|lorsque|les jours ou|apres|si)\b (.*)$/)) {
+    const x = /\b(?:dors|dormi|nuits?|sommeil)\b/.test(m[2]) ? "nuit" : /\b(?:marche\w*|pas)\b/.test(m[2]) ? "pas" : /\b(?:seances?|sport|entrain\w*|muscu)\b/.test(m[2]) ? "seance" : null, y = /\bquetes?\b/.test(m[1]) ? "quetes" : /\bshugyo\b|\bengagements?\b/.test(m[1]) ? "shugyo" : /\bdepens\w*\b/.test(m[1]) ? "depenses" : /\bechecs?\b/.test(m[1]) ? "echecs" : /\b(?:seances?|sport|entrain\w*)\b/.test(m[1]) ? "seance" : /\b(?:dors|sommeil|nuits?)\b/.test(m[1]) ? "nuit" : null;
+    if (question && PAIRES.some(p => p[0] === x && p[1] === y)) return liensDits(x, y);
+  }
+  /* --- « cherche garage », « où j'ai noté le code ? » : dans tout Jarvis, pas dans les mails ni sur internet --- */
+  if ((m = nu1.match(/^(?:(?:re)?cherche[rz]?(?:-moi)?|(?:re)?trouve[rz]?(?:-moi)?|ou (?:est-ce que )?(?:j'ai|ai-je) (?:note|mis|ecrit|range))\s+(?:partout |dans (?:jarvis|mes (?:notes|donnees)) )?(.{2,})$/)) && !/\b(?:mails?|gmail|internet|web|google|en ligne)\b/.test(s)) {
+    const t = fin1(q.replace(/[ ?.!]+$/, ""), m, 1).replace(/^(?:(?:le|la|les|mon|ma|mes|un|une|des|du|de)\s+|l'|d')/i, ""), R = trouverPartout(t, await fonds()); if (R.length) ouvrirRecherche(t); lot.muet = R.length > 0; return rechercheDite(t, R);
+  }
+
   /* --- Mesures --- */
   if (!question && (m = enChiffres(s).match(/^(?:(?:ce matin,? )?je (?:pese|fais)|(?:note )?(?:mon |le )?poids(?: du jour| de ce matin| ce matin)?(?: est de)?|(?:note )?(?:ma )?pesee(?: du jour| de ce matin)?(?: est de)?|j'ai pese|je suis a)?[ :]*(\d{2,3}(?:\.\d+)?) ?(?:kg|kilos?)(?: ?(?:et )?(\d))?(?: ce matin| aujourd'hui)?[ .!]*$/))) {
     const { r } = await faire(() => agir("train", "peser", +m[1] + (m[2] && !m[1].includes(".") ? +m[2] / 10 : 0)), lot); lot.L.push(`Pesée : ${N1.format(r.kg)} kg`); return `Pesée notée : ${N1.format(r.kg)} kg, tendance ${N1.format(r.tendance)} kg.`;
@@ -1573,12 +1620,26 @@ async function comprendre(q0, lot) {
     const h = dureeDite(s); if (h === null) return /\bdormi\b/.test(s) ? "Combien d'heures ? Redis-le avec la durée, par exemple « j'ai dormi 7h30 »." : null; if (h > 14) return "Je note une nuit de 14 heures au plus.";
     const { r } = await faire(() => agir("hub", "sommeil", h), lot); lot.L.push("Sommeil : " + heuresTxt(r)); return `Nuit notée : ${heuresTxt(r)}.`;
   }
+  if (!question && (m = enChiffres(s).match(/^(?:j'ai (?:fait|marche) )?(\d{1,3}(?: ?\d{3})?) pas(?: (aujourd'hui|hier))?[ .!]*$/))) { const n = +m[1].replace(" ", ""), d = m[2] === "hier" ? plus(jour(), -1) : jour(); exige("hub"); await faire(() => agir("hub", "pas", n, d), lot); lot.L.push(`Pas : ${NF.format(n)}`); return `C'est noté : ${NF.format(n)} pas${m[2] === "hier" ? " hier" : " aujourd'hui"}.` }
+  if (/^(?:mes|le nombre de) pas$|\bcombien\b.*\bde pas\b|\bnombre de pas\b/.test(nu1)) return DIT.pas();
   if (/\b(?:combien|quel)\b.*\b(?:pese|poids)\b|^(?:mon )?poids$/.test(nu1)) return DIT.poids();
   if (/\b(?:combien|comment)\b.*\b(?:dormi|sommeil|dors)\b|^(?:mon )?sommeil$/.test(nu1)) return DIT.sommeil();
 
   /* --- Argent --- */
   if (/\bcourses\b/.test(s) && /\bbudget\b|\bcombien\b.*\breste\b|\breste\b.*\bcombien\b/.test(s) && !/\b(?:acheter|prendre|articles?)\b/.test(s)) return DIT.budgetCourses();
+  /* « je peux m'offrir un casque à 150 € ? » */
+  if (m = s.match(/\b(?:(?:je|on) (?:peux|peut|pourrais|pourrait)|puis-je|pourrais-je|peut-on|(?:ai-je|j'ai|on a|a-t-on) les moyens)\b.*?\b(?:offrir|acheter|payer|permettre|depenser|commander|moyens(?= (?:de|d'|pour)))\b(.*)/)) {
+    const chiffres = enChiffres(m[1]), prix = chiffres.match(/(\d[\d ]*(?:\.\d{1,2})?) ?(?:€|euros?|balles)(?: ?(\d{2})(?!\d))?/), quoi = fin1(q, m, 1).replace(/\s*(?:qui (?:co[uû]te|vaut)\s+|(?:à|a|pour|de|environ|co[uû]tant)\s+)*\d[\d .,]*(?:€|euros?|balles)(?:\s*\d{2})?/i, " ").replace(/^\s*(?:(?:de|d'|pour|en|dans|m'|me|l')\s*(?:acheter|offrir|payer)?\s*)?/i, "").replace(/\b(?:ce mois-ci|aujourd'hui|maintenant|cette semaine|quand m[êe]me)\b/gi, " ").replace(/[ ?!.]+$/, "").replace(/\s+/g, " ").trim(), nom = quoi.replace(/^(?:un|une|des|du|de la|le|la|les|ce|cette|ces|cet)\s+/i, "");
+    if (prix) { exige("fin"); return achatDit(+prix[1].replace(/ /g, "") + (prix[2] && !prix[1].includes(".") ? +prix[2] / 100 : 0), nom.length > 1 ? nom.slice(0, 60) : "") }
+    if (nom.length > 1 && !/\bcombien\b|\bdepenser\b/.test(s)) { exige("fin"); return demanderSuite(`À quel prix, ${quoi} ?`, async r => { const v = prixDit(r); return v > 0 ? achatDit(v, nom.slice(0, 60)) : null }) }
+  }
+  if ((question || /^(?:(?:mes|les|le|liste|total|cout|de|des|du) )*(?:abonnements?|charges? fixes?|paiements? recurrents?)\b/.test(s)) && /\babonnements?\b|\bcharges? fixes?\b|\b(?:paiements?|prelevements?|depenses?) (?:recurrent\w*|fixes?|qui revien\w*)\b/.test(s) && !(/\b(?:depense|paye)/.test(s) && /\b(?:mois|semaine|annee|hier|aujourd'hui|en (?:janv|fevr|mars|avr|mai|juin|juil|aout|sept|oct|nov|dec))/.test(s) && !/\bpar (?:mois|an)/.test(s)) && !/^(?:ouvre|affiche|montre|va)\b/.test(s)) return DIT.abonnements(s);
   if (/\b(?:combien|que|qu'est-ce que|il me)\b.*\b(?:reste|puis-je (?:encore )?depenser|peux (?:encore )?depenser)\b|\breste a (?:vivre|depenser)\b|^budget (?:par|du) jour/.test(nu1) && !/\b(?:acheter|prendre|courses|articles?|seances?|quetes?|faire|jours?)\b/.test(s.replace(/par jour|du jour/, ""))) return DIT.reste();
+  if ((question || /^(?:(?:le|les|l'|mes) )?(?:prix|evolution|hausses?)\b/.test(s)) && /\b(?:prix|coute|coutent|vaut|valent|hausses?|augmente\w*)\b/.test(s) && !/\b(?:mois|semaine|annee|repas|recettes?|plats?|menu|budget)\b/.test(s)) {
+    if (/\b(?:prix|hausses?|augmente\w*)\b/.test(s) && /\b(?:augmente\w*|hausses?|monte\w*|evolution|bouge\w*|baisse\w*|mes prix|les prix|des prix)\b/.test(s) && !/\b(?:du|de la|de l'|d')\s?(?!s?prix)[a-z]+\b.*\?/.test(s.replace(/\b(?:dans|de) (?:mes |les |la liste (?:de |des ))?courses\b/, ""))) return DIT.prix();
+    const objet = nu1.replace(/^.*?\b(?:prix|coute(?:nt)?|vaut|valent|hausses?|augmente(?:nt)?)\b/, " ").replace(/^\s*(?:(?:est|sont|a|ont|sur|en ce moment|du|de la|des|de|le|la|les|un|une)\s+|(?:de l'|d'|l')\s*)*(?:(?:kilos?|litres?|paquets?|boites?|briques?|filets?|sachets?) (?:de |d'))?/, "").trim();
+    if (objet.length > 2) { const c = lireAchats(objet).L, A = c.length === 1 ? chercherArticles(c[0], await agir("courses", "prixReleves")) : [], x = A.length === 1 && A[0].length === 1 && await DIT.prix(A[0][0].id); if (x) return x }
+  }
   if ((question || /^(?:mes |total (?:des |de mes )?)?depenses\b/.test(s)) && /\b(?:depens\w*|coute\w*|paye\w*)\b/.test(s)) return DIT.depenses(nu1);
   if (!question && (m = s.match(/^(?:j'ai (?:recu|touche|gagne|encaisse)|(?:note )?(?:mon |le )?(salaire|loyer recu|prime|remboursement)(?: recu)?)\b(.*)$/))) { const e = enChiffres(m[0]).match(/(\d+(?:[ .]\d{3})*(?:\.\d{1,2})?) ?(?:€|euros?)/), n = e && +e[1].replace(/[ ](?=\d{3})/g, ""); if (n > 0) { const mot = m[1] || (m[2].match(/(?:€|euros?)\s+(?:de |d'|pour )?(?:mon |ma |le |la |l'|du )?([a-z]+)/) || m[2].match(/(?:mon|ma|le|la|un|une)\s+([a-z]+)/))?.[1] || ""; exige("fin"); return noterMouvement("revenu", mot, n, mot && majus(mot), lot) } }
   if (!question && (m = enChiffres(s).match(/^(?:j'ai )?(?:mis|epargne|place|verse|vire|mets) (?:.*? )?(\d+(?:\.\d{1,2})?) ?(?:€|euros?)(?: (?:de cote|sur|dans|en|au)\s*(.*))?$/)) && /\b(?:cote|epargne|livret|pea|assurance|place|epargn\w*)\b/.test(s)) { exige("fin"); return noterMouvement("epargne", (m[2] || "").replace(/^(?:mon |ma |le |la |l')/, "").split(" ")[0], +m[1], "", lot) }
@@ -1609,12 +1670,13 @@ async function comprendre(q0, lot) {
     const { r } = await faire(() => changerReglage("debit", DEBITS[k][0]), lot); lot.L.push("Vitesse de lecture : " + r); return `Vitesse de lecture : ${r.toLowerCase()}.`;
   }
 
-  /* --- Relevé bancaire, calendrier du téléphone --- */
+  /* --- Ticket de caisse, relevé bancaire, calendrier du téléphone --- */
+  if (/^(?:je (?:veux|voudrais|peux) |j'ai )?(?:coll\w*|scann?e\w*|importe\w*|ajoute\w*|note\w*|lire|lis|un|mon)\b.*\btickets?\b(?! resto| restaurant| de (?:metro|bus|train|tram))(?: de (?:caisse|courses))?$/.test(nu1)) { lot.ouvre = ["courses", "ticket"]; lot.muet = true; return "J'ouvre le ticket de caisse. Copie son texte depuis la photo, puis touche « Coller le ticket »." }
   if (/^(?:je (?:veux|voudrais|peux) )?(?:importe\w*|charge\w*|reprend\w*|integre\w*|ajoute\w*|lire|lis)\b.*\breleves?\b(?! d'eau| de note)/.test(nu1)) { exige("fin"); lot.ouvre = ["fin", "releve"]; lot.muet = true; return "J'ouvre l'import du relevé." }
-  if (/^(?:je (?:veux|voudrais|peux) )?(?:importe\w*|reprend\w*|envoie\w*|envoyer|copie\w*|synchronise\w*|relie\w*|connecte\w*|mets?|mettre)\b.*\b(?:calendrier|agenda|planning|programme|evenements?|rendez-vous|rdv)\b.*\b(?:iphone|telephone)\b/.test(nu1)) { exige("hub"); lot.ouvre = ["hub", "calendrier"]; lot.muet = true; return "J'ouvre le lien avec le calendrier du téléphone." }
+  if (/^(?:je (?:veux|voudrais|peux) )?(?:importe\w*|reprend\w*|envoie\w*|envoyer|copie\w*|synchronise\w*|relie\w*|connecte\w*|mets?|mettre)\b.*\b(?:calendrier|agenda|planning|programme|evenements?|rendez-vous|rdv)\b.*\b(?:iphone|telephone)\b|^(?:je (?:veux|voudrais) )?(?:importe\w*|reprend\w*|mets? a jour|colle\w*|synchronise\w*)\b.*\b(?:sante|sommeil|pas)\b/.test(nu1)) { exige("hub"); lot.ouvre = ["hub", "calendrier"]; lot.muet = true; return "J'ouvre le lien avec le calendrier et la santé du téléphone." }
 
   /* --- Ouvrir un écran --- */
-  if ((m = nu1.match(/^(?:ouvre(?:-moi)?|va (?:a|dans|sur|voir)|montre(?:-moi)?|affiche(?:-moi)?|emmene-moi (?:a|dans|sur))\s+(?:l'appli |l'onglet |l'ecran )?(.+)$/))) { const x = AUTRES.find(([r]) => r.test(m[1])); if (x) { const [k, e] = x[1].split(":"); if (k !== "reglages") exige(k === "quetes" ? "quetes" : k); lot.ouvre = [k, e]; lot.muet = true; return `J'ouvre ${k === "reglages" ? "les réglages" : APPS[k].n + (FENETRES[k]?.[e] ? ", " + FENETRES[k][e][1] : EC[k][e] && EC[k][e] !== APPS[k].n ? ", " + EC[k][e] : "")}.` } }
+  if ((m = nu1.match(/^(?:ouvre(?:-moi)?|va (?:a|dans|sur|voir)|montre(?:-moi)?|affiche(?:-moi)?|emmene-moi (?:a|dans|sur))\s+(?:l'appli |l'onglet |l'ecran )?(.+)$/))) { const x = AUTRES.find(([r]) => r.test(m[1])); if (x) { const [k, e] = x[1].split(":"); lot.muet = true; if (k === "liens") { ouvrirLiens(); return "J'ouvre les liens entre tes données." } if (k === "recherche") { ouvrirRecherche(); return "J'ouvre la recherche." } if (k !== "reglages") exige(k === "quetes" ? "quetes" : k); lot.ouvre = [k, e]; lot.muet = true; return `J'ouvre ${k === "reglages" ? "les réglages" : APPS[k].n + (FENETRES[k]?.[e] ? ", " + FENETRES[k][e][1] : EC[k][e] && EC[k][e] !== APPS[k].n ? ", " + EC[k][e] : "")}.` } }
 
   /* --- Priorité, mémoire, note --- */
   if ((m = s.match(/^(?:(?:ajoute|mets|note) (?:en |comme )?|ma |mes |la )?priorite(?: du jour| n(?:ume|°)?r?o? ?\d)?\s*(?:est |c'est |:|,|sera )?\s*(?:de |d')?(.{2,})$/)) && !question) { const { r } = await faire(() => agir("hub", "ajouterPriorite", majus(fin1(q, m, 1))), lot); lot.L.push("Priorité : " + r); return `Priorité posée : ${r}.` }
@@ -1647,6 +1709,200 @@ async function comprendre(q0, lot) {
   }
   if (attendue?.encore && !question && s.split(" ").length < 4) { attente1 = { ...attendue, h: Date.now() }; return attendue.encore() } // pas une catégorie : on redemande, avec les choix
   return null;
+}
+</script><script>
+"use strict";
+/* ============ « Je peux me l'offrir ? » : ce qu'un achat change au budget du mois ============ */
+/* Part du même calcul que « à dépenser par jour » (js/conseils.js). Une dépense est « habituelle » si ce n'est ni un revenu, ni de l'épargne, ni une charge fixe. */
+function effetAchat(montant) {
+  const v = arr(montant), a = aDepenser(), x = calc("fin"), T = jour(); if (!a || !(v > 0)) return null;
+  const reste = arr(a.reste - v), epargner = a.a_epargner;
+  /* D'habitude : les 90 derniers jours, ou depuis la première opération s'il y en a au moins 30. */
+  const o = D("fin").o, debut = o.tx.reduce((d, t) => t.date < d ? t.date : d, T), du = debut > plus(T, -90) ? debut : plus(T, -90), nj = ecart(du, T), dep = nj >= 30 ? depensesCourantes(o)(du, plus(T, -1)).reduce((n, t) => n + (+t.amount || 0), 0) : 0, habitude = nj >= 30 && dep > 0 ? arr(dep / nj) : null;
+  /* La marge d'un mois : revenus moins dépenses moins épargne, en moyenne sur les trois derniers mois. */
+  const M = x.mois_precedents.filter(m => m.revenus > 0), marge = M.length ? arr(M.reduce((n, m) => n + m.solde, 0) / M.length) : null, f = x.fonds_urgence;
+  const r = { montant: v, reste_avant: a.reste, reste, jours: a.jours, fin: a.fin, estime: a.estime, par_jour_avant: a.par_jour, par_jour: arr(reste / a.jours), objectif_pct: a.objectif_pct, a_epargner: epargner, objectif_perdu: epargner > 0 && a.reste < epargner, manque_objectif: Math.max(0, arr(epargner - reste)), habitude, marge_mensuelle: marge, mois_pour_payer: marge > 0 ? Math.ceil(v / marge) : null, fonds: f.cible > 0 && f.epargne > 0 ? { avant: Math.round(f.pourcent), apres: Math.round((f.epargne - v) / f.cible * 100), possible: f.epargne >= v } : null };
+  r.verdict = reste < 0 ? "non" : epargner > 0 && !r.objectif_perdu && reste < epargner ? "objectif" : habitude !== null && r.par_jour < habitude * .8 ? "juste" : "oui";
+  return r;
+}
+const VERDICTS = { oui: "Oui, ça passe", juste: "Oui, mais ce sera juste", objectif: "Oui, mais pas en épargnant comme prévu", non: "Pas sur le budget de ce mois" };
+/* Les raisons, une phrase chacune, avec leurs chiffres. */
+function raisonsAchat(r) {
+  const L = []; if (r.reste < 0) L.push(r.reste_avant < 0 ? `Le budget du mois est déjà dépassé de ${euros(-r.reste_avant)}.` : `Il reste ${euros(r.reste_avant)} jusqu'au ${court(r.fin)} : il manquerait ${euros(-r.reste)}.`);
+  else L.push(`Il te resterait ${euros(r.reste)} jusqu'au ${court(r.fin)}, soit ${eur(r.par_jour)} par jour au lieu de ${eur(r.par_jour_avant)}.`);
+  if (r.reste >= 0 && r.habitude !== null) L.push(`D'habitude, tu dépenses ${eur(r.habitude)} par jour, hors charges fixes.`);
+  if (r.verdict === "objectif") L.push(`Pour mettre ${NF.format(r.objectif_pct)} % de côté, il manquerait ${euros(r.manque_objectif)}.`); else if (r.reste >= 0 && r.objectif_perdu) L.push(`Ton objectif d'épargne de ${NF.format(r.objectif_pct)} % est déjà hors d'atteinte ce mois-ci.`);
+  if (r.reste < 0) L.push(r.marge_mensuelle > 0 ? `Ces derniers mois, il te reste ${eur(r.marge_mensuelle)} par mois en moyenne : ${r.mois_pour_payer > 1 ? `compte ${r.mois_pour_payer} mois pour le payer sans toucher à ton épargne` : "un mois suffirait pour le payer sans toucher à ton épargne"}.` : r.marge_mensuelle !== null ? "Ces derniers mois, il ne te reste rien en moyenne une fois tout payé : il faudrait d'abord réduire une dépense." : "");
+  if (r.reste < 0 && r.fonds) L.push(r.fonds.possible ? `Payé avec ton fonds d'urgence, celui-ci passerait de ${r.fonds.avant} % à ${r.fonds.apres} % de sa cible.` : "Ton fonds d'urgence n'y suffirait pas.");
+  if (r.estime) L.push("Les revenus de ce mois ne sont pas encore tous notés : le calcul prend la moyenne des trois derniers mois.");
+  return L.filter(Boolean);
+}
+const SANS_REVENU = "Je ne peux pas le calculer : il me faut des revenus notés ce mois-ci, ou sur l'un des trois derniers mois.";
+const achatDit = (montant, quoi = "") => { const r = effetAchat(montant); return r ? `${quoi ? majus(quoi) + ", " : ""}${euros(r.montant)} : ${VERDICTS[r.verdict][0].toLowerCase() + VERDICTS[r.verdict].slice(1)}. ${raisonsAchat(r).join(" ")}` : SANS_REVENU };
+
+/* La fenêtre : le résultat suit ce qui est tapé. */
+const prixDit = t => { const m = enChiffres(plat1(t)).replace(/(\d) (?=\d{3}(?!\d))/g, "$1").match(/(\d+(?:\.\d{1,2})?)\s*(?:€|euros?)?(?:\s*(\d{2})(?!\d))?/); return m ? +m[1] + (m[2] && !m[1].includes(".") ? +m[2] / 100 : 0) : NaN };
+function peindreAchat() {
+  const v = prixDit($("#pa-v").value), z = $("#pa-r"), r = v > 0 && effetAchat(v); $("#pa-n").hidden = !r;
+  z.innerHTML = !(v > 0) ? '<p class="mut">Écris un prix : la réponse s\'affiche ici.</p>' : !r ? `<p>${esc(SANS_REVENU)}</p>` : `<section class="point"><h3 class="v-${r.verdict}">${esc(VERDICTS[r.verdict])}</h3>${raisonsAchat(r).map(t => `<p>${esc(t)}</p>`).join("")}<p class="petit mut">Calculé sur ce qui est noté dans ton journal.</p></section>`;
+}
+async function ouvrirAchat(montant, quoi = "") {
+  if (!ouvrable("fin")) return ouvrir("fin"); charger("fin"); $("#pa-v").value = montant > 0 ? String(montant).replace(".", ",") : ""; $("#pa-q").value = quoi; peindreAchat(); if (!$("#pa").open) $("#pa").showModal(); $("#pa-v").focus();
+}
+$("#pa-v").addEventListener("input", peindreAchat); $("#f-pa").addEventListener("submit", e => { e.preventDefault(); $("#pa-v").blur() });
+/* Achat décidé : la phrase est prête dans « Noter », il reste à l'envoyer. */
+$("#pa-n").onclick = () => { const v = prixDit($("#pa-v").value), q = $("#pa-q").value.trim(); $("#pa").close(); if (!large.matches) parler(false); aller("accueil"); const c = $("#noter"); c.value = `${N2.format(v).replace(/,00$/, "")} € ${q || ""}`; c.focus(); c.setSelectionRange(c.value.length, c.value.length) };
+</script><script>
+"use strict";
+/* ============ Recherche partout : un seul champ pour tout ce qui est noté dans Jarvis ============ */
+/* Un résultat : t (titre), s (détail), va (ce qui l'ouvre). On compare au début des mots, sans accents ni pluriel ; la date et le genre (« note », « recette ») comptent aussi, mais jamais seuls. */
+const VIDES = new Set("de du des d la le les l un une et a au aux en ou mon ma mes avec pour dans sur que qui".split(" "));
+const motsDe = s => sansAcc(s).replace(/(\d)[.,](\d)/g, "$1v$2").split(/[^a-z0-9]+/).filter(Boolean), motsCherches = q => { const L = motsDe(q), U = L.filter(m => !VIDES.has(m)); return [...new Set((U.length ? U : L).map(racine))].filter(m => m.length > 1 || /\d/.test(m)) };
+const jma = d => P(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: d.slice(0, 4) === jour().slice(0, 4) ? undefined : "numeric" }), dateEnMots = d => d ? P(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "";
+function extrait(texte, M) {
+  const t = String(texte || "").replace(/\s+/g, " ").trim(); if (t.length < 90) return t; const s = [...t].map(c => sansAcc(c)[0] || " ").join(""), i = Math.max(0, Math.min(...M.map(m => { const j = s.search(new RegExp("\\b" + m)); return j < 0 ? 1e9 : j }).concat(1e9)) % 1e9 - 30);
+  return (i ? "…" + t.slice(i).replace(/^\S*\s/, "") : t).slice(0, 88).replace(/\s\S*$/, "") + "…";
+}
+/* 0 : non. 3 : le titre commence par la recherche. 2 : tout est dans le titre. 1 : le reste. */
+function accord(M, x, genre) {
+  const T = motsDe(x.t), C = motsDe(x.c || ""), A = motsDe(genre + " " + dateEnMots(x.d)), a = L => m => L.some(w => w.startsWith(m)); let titre = 0, texte = 0;
+  for (const m of M) if (a(T)(m)) { titre++; texte++ } else if (a(C)(m)) texte++; else if (!a(A)(m)) return 0;
+  return !texte ? 0 : titre === M.length ? T[0]?.startsWith(M[0]) ? 3 : 2 : 1;
+}
+/* Tout ce qu'on peut trouver, par genre. */
+async function fonds() {
+  const T = jour(), vif = k => { const x = D(k); return x?.direct && ouvrable(k) ? x.o : null }, G = [], g = (nom, genre, L) => L.length && G.push({ nom, genre, L }), va = (k, e, fn, ...a) => () => { ouvrir(k, e); if (fn) agir(k, fn, ...a).catch(x => avis(x.message)) };
+  const h = vif("hub");
+  if (h) {
+    g("Programme", "rendez-vous evenement agenda", (h.ev || []).map(e => {
+      let d = e.date; if (e.rep !== null && e.rep !== undefined && d < T) d = e.rep === "d" ? T : plus(T, (e.rep - wd(P(T)) + 7) % 7); const quand = e.rep === "d" ? "Chaque jour" : typeof e.rep === "number" ? `Chaque ${P(d).toLocaleDateString("fr-FR", { weekday: "long" })}` : majus(jma(d));
+      return { t: e.t, d, s: quand + (e.time ? " à " + e.time : ""), va: va("hub", "w", "voirEvenement", e.id, d), o: d >= T ? ecart(T, d) : 1e4 + ecart(d, T) }
+    }).sort((a, b) => a.o - b.o));
+    g("Notes", "note", (h.notes || []).filter(n => n.t || n.b).map(n => ({ t: n.t || "Sans titre", c: n.b, corps: 1, va: va("hub", "n", "voirNote", n.id) })));
+    g("Une ligne par jour", "ligne jour", Object.entries(h.line || {}).filter(([, v]) => String(v || "").trim()).sort((a, b) => a[0] < b[0] ? 1 : -1).map(([d, v]) => ({ t: String(v), d, s: majus(jma(d)), va: va("hub", "o", "voirJour", d) })));
+    g("Objectifs et priorités", "objectif priorite", [...(h.pri || []).filter(p => p?.t).map(p => ({ t: p.t, s: p.x ? "Priorité, faite" : "Priorité", va: va("hub", "o") })), ...(h.goals || []).map(x => ({ t: x.t, s: x.x ? "Objectif atteint" : "Objectif de l'année", va: va("hub", "y") }))]);
+  }
+  g("À faire", "tache a faire", liste("tache").map(t => ({ t: t.t, d: t.ech, s: t.f ? "Fait" : t.ech ? "Pour le " + jma(t.ech) : "", va: () => { aller("accueil"); const a = $("#c-taches"); a.querySelector("details").open = true; a.scrollIntoView({ block: "start" }) } })));
+  const f = vif("fin");
+  if (f) { const C = new Map(f.cats.map(c => [c.id, c.name])); g("Opérations", "operation depense paiement", f.tx.slice().sort((a, b) => a.date < b.date ? 1 : -1).map(t => ({ t: t.label || C.get(t.cat) || "Sans libellé", c: (C.get(t.cat) || "") + " " + N2.format(+t.amount || 0), d: t.date, s: `${euros(+t.amount || 0)}, ${jma(t.date)}, ${C.get(t.cat) || "?"}`, va: va("fin", "journal", "chercher", t.label || "", t.date.slice(0, 7)) }))) }
+  const s = vif("train");
+  if (s) {
+    const A = (s.archive || []).slice().sort((a, b) => a.date < b.date ? 1 : -1), E = new Map(); A.forEach(a => (a.detail || []).forEach(d => { const k = d.name.toLowerCase().trim(), e = E.get(k); e ? e.n++ : E.set(k, { nom: d.name, n: 1, d: a.date }) }));
+    g("Exercices", "exercice", [...E.values()].map(e => ({ t: e.nom, s: `${pl(e.n, "séance")}, la dernière le ${jma(e.d)}`, va: va("train", "progression", "voirExercice", e.nom) })));
+    g("Séances", "seance entrainement", A.map(a => ({ t: a.name, d: a.date, s: majus(jma(a.date)) + (a.durationMin ? `, ${a.durationMin} min` : ""), va: va("train", "history", "voirSeance", a.id) })));
+  }
+  if (ouvrable("courses")) try {
+    const c = await agir("courses", "aChercher"); g("Recettes", "recette plat repas", c.plats.map(p => ({ t: p.nom, c: p.avec.join(", "), s: p.temps, avec: p.avec, va: va("courses", "recettes", "recette", p.id) })));
+    g("Liste de courses", "article courses", c.articles.map(a => ({ t: a.nom, s: a.pris ? "Pris cette semaine" : "À prendre cette semaine", va: va("courses", "courses", "voirArticle", a.id) })));
+  } catch {}
+  const q = vif("quetes"); if (q) g("Quêtes", "quete", [[q.week?.dailies, "Quête du jour"], [q.week?.weeklies, "Quête de la semaine"], [q.monthly, "Quête du mois"], [q.boss, "Boss"]].flatMap(([L, s]) => (L || []).map(x => ({ t: x.label, s: s + (x.status === "accompli" ? ", accompli" : x.paused ? ", en pause" : ""), va: va("quetes", "week") }))));
+  g("Ce que je retiens", "memoire", liste("memoire").map(m => ({ t: m.t, s: "Mémoire de Jarvis", va: () => ouvrir("reglages", "jarvis") })));
+  g("Écrans", "ecran ouvrir", [["Bilan de la semaine", "Accueil", ouvrirBilan], ["Liens entre mes données", "Accueil", () => ouvrirLiens()], ["Je peux me l'offrir ?", "Argent", () => ouvrirAchat()],
+    ...DOMS.filter(k => ouvrable(k)).flatMap(k => [...Object.entries(EC[k]).filter(([e]) => !(k === "hub" && e === "q")).map(([e, t]) => [t, APPS[k].n, va(k, e)]), ...Object.entries(FENETRES[k] || {}).map(([e, x]) => [x[1], APPS[k].n, va(k, e)])]), ...Object.entries(SECTIONS).map(([k, x]) => [x[0], "Réglages", () => ouvrir("reglages", k), x[1]])].map(([t, s, va, c]) => ({ t, s, c, va })));
+  return G;
+}
+/* Rend les genres qui ont des résultats, le plus proche d'abord. */
+function trouverPartout(q, G) {
+  const M = motsCherches(q); if (!M.length) return [];
+  return G.map((g, i) => { const L = g.L.map((x, j) => ({ ...x, n: accord(M, x, g.genre), j })).filter(x => x.n).sort((a, b) => b.n - a.n || a.j - b.j);
+    for (const x of L) if (x.corps) x.s = extrait(x.c, M); else if (x.avec && x.n === 1) x.s = "Avec " + x.avec.filter(a => M.some(m => motsDe(a).some(w => w.startsWith(m)))).join(", ").toLowerCase(); return { nom: g.nom, L, n: L[0]?.n || 0, i } }).filter(g => g.L.length).sort((a, b) => b.n - a.n || a.i - b.i);
+}
+
+/* ---- La fenêtre ---- */
+let trouves = [], fondsLus = null, ouverts = new Set();
+function peindreRecherche() {
+  const q = $("#re-q").value.trim(), z = $("#re-r"); trouves = fondsLus && motsCherches(q).length ? trouverPartout(q, fondsLus) : []; let i = 0; const n = trouves.reduce((a, g) => a + g.L.length, 0);
+  z.innerHTML = !motsCherches(q).length ? '<p class="mut">Notes, rendez-vous, opérations, recettes, séances, quêtes, écrans et réglages. Tout reste sur ton appareil.</p>' : !fondsLus ? '<p class="mut">Je cherche…</p>' : !n ? `<p>Rien pour « ${esc(q)} ». Essaie un seul mot, ou le début du mot.</p>` :
+    `<p class="mut petit" role="status">${pl(n, "résultat")}</p>` + trouves.map((g, k) => { const tout = ouverts.has(g.nom) ? 60 : 4; return `<section><h3>${esc(g.nom)}</h3><ul>${g.L.slice(0, tout).map((x, j) => `<li><button type="button" data-va="${k}:${j}"><b>${esc(x.t.length > 110 ? x.t.slice(0, 108).replace(/\s\S*$/, "") + "…" : x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ""}</button></li>`).join("")}</ul>${g.L.length > tout ? tout === 4 ? `<button type="button" class="lien" data-plus="${esc(g.nom)}">${g.L.length === 5 ? "Voir l'autre" : `Voir les ${g.L.length - 4} autres`}</button>` : `<p class="petit mut">Et ${g.L.length - 60} de plus : précise ta recherche.</p>` : ""}</section>` }).join("");
+}
+async function ouvrirRecherche(q = "") {
+  ouverts = new Set(); fondsLus = null; $("#re-q").value = q; if (!$("#re").open) $("#re").showModal(); peindreRecherche(); $("#re").scrollTop = 0; if (!q) $("#re-q").focus(); const G = await fonds(); fondsLus = G; peindreRecherche();
+}
+$("#re-q").addEventListener("input", () => { ouverts = new Set(); peindreRecherche() }); $("#f-re").addEventListener("submit", e => { e.preventDefault(); $("#re-q").blur() });
+$("#re-r").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; if (b.dataset.plus) { ouverts.add(b.dataset.plus); peindreRecherche(); return }
+  const [g, j] = (b.dataset.va || "").split(":"), x = trouves[g]?.L[j]; if (!x) return; $("#re").close(); if (!large.matches) parler(false); x.va();
+});
+/* La même recherche, en quelques lignes. */
+const rechercheDite = (q, R) => { const n = R.reduce((a, g) => a + g.L.length, 0); return n ? `${pl(n, "résultat")} pour « ${q} » :\n` + R.slice(0, 4).flatMap(g => g.L.slice(0, 2).map(x => `- ${g.nom} : ${x.t}${x.s ? ` (${x.s})` : ""}`)).slice(0, 6).join("\n") : `Je n'ai rien trouvé pour « ${q} ».` };
+</script><script>
+"use strict";
+/* ============ Liens entre les données : deux groupes de jours comparés, et le hasard écarté autant que possible ============ */
+/* Chaque question est choisie d'avance. On coupe les jours en deux (nuits longues ou courtes, avec ou sans séance), on compare les moyennes, puis on mélange les jours 4 000 fois
+   pour voir si le hasard en ferait autant. Le mélange reste dans la même quinzaine, semaine et week-end à part : une habitude qui change avec le temps ou le samedi ne compte pas comme un lien.
+   Plus on pose de questions, plus on exige (correction de Bonferroni). */
+const LIEN = { min: 10, jours: 180, tirages: 4000 };
+const PAIRES = [
+  ["nuit", "quetes", 0, "Sommeil et quêtes du jour"], ["nuit", "shugyo", 0, "Sommeil et Shugyo"], ["nuit", "depenses", 0, "Sommeil et dépenses"], ["nuit", "seance", 0, "Sommeil et sport"], ["nuit", "echecs", 0, "Sommeil et échecs"],
+  ["seance", "quetes", 0, "Sport et quêtes du jour"], ["seance", "nuit", 1, "Sport et nuit suivante"], ["seance", "depenses", 0, "Sport et dépenses"], ["pas", "nuit", 1, "Pas et nuit suivante"], ["pas", "quetes", 0, "Pas et quêtes du jour"]
+];
+const CAUSES = {
+  nuit: { nom: "Nuits notées", pas: .25, dit: s => [`Nuit de ${heuresTxt(s)} ou plus`, "Nuit plus courte"], phrase: s => `après une nuit de ${heuresTxt(s)} ou plus` },
+  pas: { nom: "Jours avec des pas", pas: 500, dit: s => [`${NF.format(s)} pas ou plus`, "Moins de pas"], phrase: s => `les jours à ${NF.format(s)} pas ou plus` },
+  seance: { nom: "Jours de séance", dit: () => ["Avec séance", "Sans séance"], phrase: () => "les jours de séance" }
+};
+const EFFETS = {
+  quetes: { nom: "Jours de quêtes", dit: v => NF.format(v * 100) + " %", quoi: "des quêtes faites", phrase: (a, b) => `tu fais ${NF.format(a * 100)} % de tes quêtes, contre ${NF.format(b * 100)} %` },
+  shugyo: { nom: "Jours de Shugyo", dit: v => N1.format(v) + " sur 6", quoi: "engagements tenus", phrase: (a, b) => `tu tiens ${N1.format(a)} engagements sur 6, contre ${N1.format(b)}` },
+  depenses: { nom: "Jours de dépenses", dit: v => eur(v), quoi: "par jour, hors charges fixes", phrase: (a, b) => `tu dépenses ${eur(a)} par jour, contre ${eur(b)}` },
+  seance: { nom: "Jours de séance", dit: v => NF.format(v * 100) + " %", quoi: "des jours avec séance", phrase: (a, b) => `tu t'entraînes ${NF.format(a * 100)} % des jours, contre ${NF.format(b * 100)} %` },
+  echecs: { nom: "Jours d'échecs", dit: v => N1.format(v), quoi: "exercices par jour", phrase: (a, b) => `tu fais ${N1.format(a)} exercices d'échecs par jour, contre ${N1.format(b)}` },
+  nuit: { nom: "Nuits notées", dit: v => heuresTxt(v), quoi: "de sommeil", phrase: (a, b) => `tu dors ${heuresTxt(a)} la nuit suivante, contre ${heuresTxt(b)}` }
+};
+/* Les valeurs de chaque jour, jusqu'à hier. Un jour vide compte zéro seulement dans une semaine où quelque chose est noté : une semaine sans rien est une semaine sans saisie. */
+function seriesJours() {
+  const T = jour(), J = Array.from({ length: LIEN.jours }, (_, i) => plus(T, i - LIEN.jours)), vif = k => { const x = D(k); return x?.direct ? x.o : null }, X = { nuit: {}, pas: {}, seance: {}, quetes: {}, shugyo: {}, depenses: {}, echecs: {} }, sem = {}; for (const d of J) sem[d] = semISO(P(d));
+  const semaines = (k, v) => { const S = {}; for (const d of J) { const x = v(d); if (x === null) continue; (S[sem[d]] ||= []).push([d, x]) } for (const L of Object.values(S)) if (L.some(x => x[1] > 0)) for (const [d, x] of L) X[k][d] = x };
+  const h = vif("hub"), t = vif("train"), f = vif("fin"), c = vif("chess"), q = vif("quetes");
+  if (h) { for (const d of [...J, T]) { if (h.sleep?.[d] > 0) X.nuit[d] = +h.sleep[d]; if (d < T && h.pas?.[d] > 0) X.pas[d] = +h.pas[d] } if (h.sg?.booted !== undefined) semaines("shugyo", d => d < (h.sg.start || "9") ? null : (h.sg.d?.[d]?.c || []).filter(Boolean).length) }
+  if (t) { const A = new Set((t.archive || []).map(a => a.date)), un = [...A].sort()[0]; if (un) for (const d of J) if (d >= un) X.seance[d] = A.has(d) ? 1 : 0 }
+  if (f) { const L = depensesCourantes(f)(J[0], J.at(-1)), S = {}, un = f.tx.reduce((a, t) => t.date < a ? t.date : a, T); for (const t of L) S[t.date] = (S[t.date] || 0) + (+t.amount || 0); semaines("depenses", d => d < un ? null : S[d] || 0) }
+  if (c) { const un = Object.keys(c.jours || {}).sort()[0]; if (un) semaines("echecs", d => d < un ? null : +c.jours[d] || 0) }
+  if (q) { const W = {}; for (const w of q.history || []) if (Array.isArray(w.days) && w.nd > 0) W[w.weekId] = w.days.map(n => Math.min(1, n / w.nd)); const w = q.week, L = (w?.dailies || []).filter(d => !d.paused); if (L.length) W[w.weekId] = [0, 1, 2, 3, 4, 5, 6].map(i => L.filter(d => d.days?.[i] === true).length / L.length); semaines("quetes", d => W[sem[d]]?.[wd(P(d))] ?? null) }
+  return X;
+}
+const moyenne = L => L.reduce((a, b) => a + b, 0) / L.length;
+/* Toujours les mêmes tirages : le résultat ne change pas d'une ouverture à l'autre. */
+const hasard = g => () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+/* L : [jour, dans le premier groupe, valeur]. Rend la part des mélanges au moins aussi éloignés que la réalité. */
+function partDuHasard(L) {
+  const B = {}, T = jour(); for (const x of L) (B[Math.floor((ecart(x[0], T) - 1) / 14) + (wd(P(x[0])) > 4 ? "w" : "s")] ||= []).push(x); const G = Object.values(B).map(L => ({ v: L.map(x => x[2]), k: L.filter(x => x[1]).length, s: L.reduce((a, x) => a + (x[1] ? x[2] : 0), 0) }));
+  /* Dans chaque bloc, la somme attendue du premier groupe si le hasard décidait. */
+  const libres = G.filter(g => g.k && g.k < g.v.length), ecartVrai = libres.reduce((a, g) => a + g.s - g.k * moyenne(g.v), 0), al = hasard(20260101); if (!libres.length) return { p: 1, sens: 0 }; let n = 0;
+  for (let i = 0; i < LIEN.tirages; i++) { let e = 0; for (const g of libres) { const v = g.v; let s = 0; for (let j = 0; j < g.k; j++) { const r = j + Math.floor(al() * (v.length - j)), x = v[r]; v[r] = v[j]; v[j] = x; s += x } e += s - g.k * moyenne(v) } if (Math.abs(e) >= Math.abs(ecartVrai) - 1e-9) n++ }
+  return { p: (n + 1) / (LIEN.tirages + 1), sens: Math.sign(ecartVrai) };
+}
+let liensLus = null;
+function liensDonnees() {
+  const cle = [jour(), ...["hub", "quetes", "train", "fin", "chess"].map(lireVivant)]; if (liensLus && cle.every((x, i) => x === liensLus.cle[i])) return liensLus; // rien n'a changé
+  const X = seriesJours(), R = [], attente = [];
+  for (const [x, y, plusTard, titre] of PAIRES) {
+    const L = Object.keys(X[x]).map(d => [d, X[x][d], X[y][plusTard ? plus(d, 1) : d]]).filter(l => l[2] !== undefined && l[0] < jour()); let seuil = .5;
+    if (CAUSES[x].pas && L.length) { const V = L.map(l => l[1]).sort((a, b) => a - b), pas = CAUSES[x].pas, m = Math.round(V[V.length >> 1] / pas) * pas, petit = s => Math.min(L.filter(l => l[1] >= s).length, L.filter(l => l[1] < s).length); seuil = [m, m + pas, m - pas].sort((a, b) => petit(b) - petit(a))[0] } // une valeur ronde, au plus près du milieu
+    const A = L.filter(l => l[1] >= seuil), B = L.filter(l => l[1] < seuil), n = Math.min(A.length, B.length), o = { x, y, titre, seuil, na: A.length, nb: B.length };
+    if (n < LIEN.min) { attente.push({ ...o, manque: LIEN.min - n }); continue } const a = moyenne(A.map(l => l[2])), b = moyenne(B.map(l => l[2])); R.push({ ...o, a, b, ...partDuHasard(L.map(l => [l[0], l[1] >= seuil, l[2]])) });
+  }
+  /* Net : le hasard ferait aussi bien moins d'une fois sur vingt, toutes questions comprises. Et la différence affichée va dans le même sens que celle qui est calculée à période égale. */
+  for (const r of R) { const va = r.a !== r.b && Math.sign(r.a - r.b) === r.sens; r.etat = va && r.p * R.length < .05 ? "net" : va && r.p < .05 ? "piste" : "rien" }
+  R.sort((a, b) => a.p - b.p); return liensLus = { cle, R, attente, comptes: Object.fromEntries(Object.entries({ ...CAUSES, ...EFFETS }).map(([k, c]) => [k, k === "seance" ? Object.values(X.seance).filter(Boolean).length : Object.keys(X[k]).length])) };
+}
+const lienDit = r => `${majus(CAUSES[r.x].phrase(r.seuil))}, ${EFFETS[r.y].phrase(r.a, r.b)} sinon`, verdictLien = r => r.etat === "net" ? "Différence nette." : r.etat === "piste" ? "Une piste, à confirmer avec plus de jours." : "Pas de différence nette : le hasard peut l'expliquer.";
+const CAUSE_NON = "Un lien ne prouve pas une cause.";
+function liensDits(x, y) {
+  const { R, attente } = liensDonnees();
+  if (x) { const r = R.find(r => r.x === x && r.y === y), a = attente.find(r => r.x === x && r.y === y); if (r) return `${lienDit(r)}. ${verdictLien(r)} Compté sur ${r.na} jours contre ${r.nb}.` + (r.etat === "rien" ? "" : " " + CAUSE_NON); if (a) return `Pas encore assez de jours pour le dire : il en faut ${LIEN.min} de chaque côté, j'en ai ${a.na} et ${a.nb}.` }
+  const N = R.filter(r => r.etat === "net"), Q = R.filter(r => r.etat === "piste"); if (!R.length) return `Pas encore assez de jours notés pour comparer. Il en faut au moins ${LIEN.min} de chaque côté, par exemple ${LIEN.min} nuits longues et ${LIEN.min} nuits courtes.`;
+  return N.length || Q.length ? [...N.map(r => `- ${lienDit(r)}. Différence nette.`), ...Q.map(r => `- ${lienDit(r)}. Une piste, à confirmer.`)].join("\n") + `\n${CAUSE_NON}` : `Aucune différence nette pour l'instant, sur ${pl(R.length, "comparaison")}.`;
+}
+function ouvrirLiens() {
+  const { R, attente, comptes } = liensDonnees(), barre = (nom, v, r, fort) => `<div class="lb${fort ? " fort" : ""}"><span>${esc(nom)}</span><i><u style="width:${Math.max(1.5, v / (Math.max(r.a, r.b) || 1) * 100)}%"></u></i><b>${esc(EFFETS[r.y].dit(v))}</b></div>`;
+  const carte = r => { const [a, b] = CAUSES[r.x].dit(r.seuil); return `<section class="li"><h3>${esc(r.titre)}</h3><p class="petit mut">${esc(majus(EFFETS[r.y].quoi))}</p>${barre(`${a} (${pl(r.na, "jour")})`, r.a, r, true)}${barre(`${b} (${pl(r.nb, "jour")})`, r.b, r)}<p class="petit v-${r.etat}">${esc(verdictLien(r))}</p></section>` };
+  const vus = R.filter(r => r.etat !== "rien"), non = R.filter(r => r.etat === "rien");
+  $("#li-corps").innerHTML = (R.length ? vus.length ? vus.map(carte).join("") : `<p>Aucune différence nette pour l'instant, sur ${pl(R.length, "comparaison")}. C'est aussi une réponse : rien ne dit que l'un change l'autre.</p>` : `<p>Pas encore assez de jours notés. Il en faut au moins ${LIEN.min} de chaque côté : par exemple ${LIEN.min} nuits longues et ${LIEN.min} nuits courtes. Compte plusieurs semaines.</p>`) +
+    (non.length ? `<details><summary>Sans différence nette (${non.length})</summary><div class="lis">${non.map(carte).join("")}</div></details>` : "") +
+    (attente.length ? `<details${R.length ? "" : " open"}><summary>Pas encore assez de jours (${attente.length})</summary><div><ul class="bilan">${attente.map(r => `<li><span>${esc(r.titre)}</span><b>encore ${pl(r.manque, "jour")}</b></li>`).join("")}</ul><p class="petit mut">Noté sur six mois : ${Object.entries({ nuit: "nuits", pas: "jours avec des pas", seance: "séances", quetes: "jours de quêtes", shugyo: "jours de Shugyo", depenses: "jours de dépenses", echecs: "jours d'échecs" }).map(([k, n]) => `${comptes[k]} ${n}`).join(", ")}.</p></div></details>` : "") +
+    `<p class="petit mut">${CAUSE_NON} Une bonne nuit et une bonne journée peuvent venir toutes les deux d'un jour calme.</p><details><summary>Comment c'est calculé</summary><p class="petit">Je prends les six derniers mois, sans aujourd'hui, et je coupe les jours en deux groupes au plus près du milieu. Je mélange ensuite les jours ${NF.format(LIEN.tirages)} fois, dans la même quinzaine, semaine et week-end à part. « Différence nette » : le hasard ferait aussi bien moins d'une fois sur vingt, en tenant compte du nombre de comparaisons. « Piste » : moins d'une fois sur vingt pour celle-ci seule.</p></details>`;
+  if (!$("#li").open) $("#li").showModal(); $("#li").scrollTop = 0;
 }
 </script><script>
 "use strict";
@@ -1695,12 +1951,17 @@ function outils(cartes,lot,dire){
   act("engagement_shugyo","Coche ou décoche un des six engagements du Shugyo du jour.",S1({nom:str("nom de l'engagement"),fait:{type:"boolean"}},["nom"]),async a=>{const N=await agir("hub","engagements"),i=N.findIndex(n=>sansAcc(n).includes(sansAcc(a.nom))||sansAcc(a.nom).includes(sansAcc(n)));if(i<0)throw new Error("Engagements possibles : "+N.join(", ")+".");return(await agir("hub","engagement",i,a.fait!==false))+(a.fait===false?" : décoché":" : tenu")}),
   act("liste_courses","Note un article comme acheté (par son id), ou en ajoute un à la liste de la semaine affichée. Si l'utilisateur dit une quantité, passe quantite et unite : l'article n'est coché que si le besoin de la semaine est couvert, sinon la réponse dit ce qui manque.",S1({pris:str("id de l'article acheté"),quantite:{type:"number",description:"quantité dite, ex. 3"},unite:{type:"string",enum:["kg","g","l","cl","ml","piece","douzaine","boite","brique","pot","tranche","paquet"],description:"paquet : tout emballage tel que sachet, filet, bouteille"},ajouter:str("nom de l'article à ajouter"),nombre:{type:"number"}}),async a=>{if(a.pris&&+a.quantite>0){const r=await agir("courses","acheter",String(a.pris),+a.quantite,a.unite||"");return r.deja?r.nom+" : déjà coché":r.pris?`${r.nom} : pris (${r.achete} pour un besoin de ${r.besoin})`:r.verifie?`${r.nom} : pas coché, ${r.achete} sur ${r.besoin}, il manque ${r.manque}`:`${r.nom} : pas coché, quantité impossible à comparer au besoin (${r.besoin})`}if(a.pris)return(await agir("courses","cocher",String(a.pris),true))+" : pris";return(await agir("courses","ajouter",plein(a.ajouter,"l'article").slice(0,80),+a.nombre||1))+" : ajouté à la liste"}),
   act("changer_repas","Change un repas de la semaine affichée dans Courses et menus. Plats possibles : voir l'erreur renvoyée si le nom est inconnu.",S1({jour:{type:"string",enum:["samedi","dimanche","lundi","mardi","mercredi","jeudi","vendredi"]},moment:{type:"string",enum:["midi","soir"]},plat:str("nom du plat")},["jour","moment","plat"]),async a=>{const PL=await agir("courses","plats"),n=sansAcc(a.plat),p=PL.find(p=>sansAcc(p.nom)===n)||PL.find(p=>sansAcc(p.nom).includes(n));if(!p)throw new Error("Plats possibles : "+PL.map(p=>p.nom).join(" ; "));const j=["samedi","dimanche","lundi","mardi","mercredi","jeudi","vendredi"].indexOf(a.jour);if(j<0)throw new Error("Jour inconnu.");await agir("courses","repas",j,a.moment==="soir",p.id);return`${a.jour} ${a.moment} : ${p.nom}`}),
-  o("ouvrir","Affiche une appli à l'utilisateur, sur un écran précis. "+DOMS.map(k=>k+" : "+[...Object.entries(EC[k]),...Object.entries(FENETRES[k]||{}).map(([e,x])=>[e,x[1]])].map(([e,t])=>e+" ("+t+")").join(", ")).join(". ")+". reglages : "+Object.keys(SECTIONS).join(", ")+".",S1({appli:{type:"string",enum:[...DOMS,"reglages"]},ecran:str("code de l'écran, facultatif")},["appli"]),a=>{if(a.appli==="reglages"){lot.ouvre=["reglages",SECTIONS[a.ecran]?a.ecran:undefined];return"Les réglages s'affichent à la fin de ta réponse."}const k=DOMS.includes(a.appli)?a.appli:null;if(!k)throw new Error("Appli inconnue.");lot.ouvre=[k,EC[k][a.ecran]||FENETRES[k]?.[a.ecran]?a.ecran:undefined];return"L'appli s'affiche à la fin de ta réponse."}),
+  o("ouvrir","Affiche une appli à l'utilisateur, sur un écran précis. "+DOMS.map(k=>k+" : "+[...Object.entries(EC[k]),...Object.entries(FENETRES[k]||{}).map(([e,x])=>[e,x[1]])].map(([e,t])=>sansAcc(t).startsWith(e)?e:e+" ("+t+")").join(", ")).join(". ")+". reglages : "+Object.keys(SECTIONS).join(", ")+".",S1({appli:{type:"string",enum:[...DOMS,"reglages"]},ecran:str("code de l'écran, facultatif")},["appli"]),a=>{if(a.appli==="reglages"){lot.ouvre=["reglages",SECTIONS[a.ecran]?a.ecran:undefined];return"Les réglages s'affichent à la fin de ta réponse."}const k=DOMS.includes(a.appli)?a.appli:null;if(!k)throw new Error("Appli inconnue.");lot.ouvre=[k,EC[k][a.ecran]||FENETRES[k]?.[a.ecran]?a.ecran:undefined];return"L'appli s'affiche à la fin de ta réponse."}),
   o("regler","Lit ou change un réglage de Jarvis ou de ses applis. Sans valeur : renvoie toutes les valeurs actuelles et les choix possibles, sans rien changer. Couleur : #RRGGBB. Dates : AAAA-MM-JJ. Oui ou non : true ou false. "+Object.entries(REGL).map(([c,r])=>c+" ("+r.n+(r.u?", "+r.u:"")+")").join(", ")+".",S1({reglage:{type:"string",enum:Object.keys(REGL)},valeur:str("nouvelle valeur ; absente pour lire")}),async a=>{
     const v=await valeursReglages(),c=a.reglage;if(a.valeur===undefined||a.valeur==="")return tasser(v);if(!REGL[c])throw new Error("Réglage inconnu.");
     const{r}=await faire(()=>changerReglage(c,REGL[c].t==="oui"?!/^(false|non|0|off)$/i.test(String(a.valeur)):String(a.valeur)),lot);lot.L.push(REGL[c].n+" : "+r);peindreReglages();return"Fait. "+REGL[c].n+" : "+r},"Je regarde tes réglages"),
   o("operations_finances","Cherche dans les opérations du budget. Renvoie le total et jusqu'à 40 opérations. groupe : revenu, essentiel, loisir, pro, epargne.",S1({du:str("AAAA-MM-JJ"),au:str("AAAA-MM-JJ"),texte:str("mot du libellé ou de la catégorie"),categorie:str("nom de catégorie"),groupe:str("groupe")}),a=>tasser(operations(a)),"Je fouille tes opérations"),
+  o("abonnements","Ce qui revient dans le journal d'Argent (abonnements, charges fixes), repéré aux dates et aux montants : rythme, coût par an, prochaine date, hausses de prix sur un an.",S1({}),async()=>tasser(await agir("fin","abonnements")),"Je cherche ce qui revient"),
+  o("prix_articles","Les prix des articles de courses relevés sur les tickets, les phrases et la liste : dernier prix, premier prix, évolution en %. Prix pour un paquet habituel.",S1({}),async()=>tasser(await agir("courses","prixReleves")),"Je regarde les prix relevés"),
+  o("effet_achat","Ce qu'un achat change au budget : reste du mois, somme par jour avant et après, objectif d'épargne, mois nécessaires s'il ne passe pas. À appeler pour « je peux m'offrir… ? ». Ne note rien.",S1({montant:{type:"number",description:"prix en euros"}},["montant"]),a=>{const r=effetAchat(+a.montant);if(!r)throw new Error(SANS_REVENU);return tasser({...r,verdict:VERDICTS[r.verdict]})},"Je refais le calcul du mois"),
   o("historique_exercice","Dernières performances sur un exercice de musculation, par nom ou partie du nom.",S1({nom:str("nom de l'exercice")},["nom"]),a=>tasser(exercice(a.nom)),"Je relis tes séances"),
+  o("chercher_partout","Cherche un mot dans tout Jarvis : événements, notes, lignes du jour, tâches, opérations, exercices, séances, recettes, liste de courses, quêtes, mémoire, écrans. À utiliser quand on ne sait pas où l'information est notée.",S1({texte:str("mots cherchés")},["texte"]),async a=>tasser(trouverPartout(plein(a.texte,"le texte"),await fonds()).map(g=>({genre:g.nom,nombre:g.L.length,resultats:g.L.slice(0,6).map(x=>({titre:x.t,detail:x.s||undefined,date:x.d||undefined}))}))),"Je cherche partout"),
+  o("liens_donnees","Compare des groupes de jours sur six mois (sommeil, pas, séances, quêtes, Shugyo, dépenses, échecs) et dit si la différence est nette, une piste, ou due au hasard. Un lien ne prouve pas une cause : dis-le toujours. S'il manque des jours, dis-le aussi.",S1({}),async()=>{const{R,attente}=liensDonnees();return tasser({comparaisons:R.map(r=>({titre:r.titre,resultat:lienDit(r),verdict:verdictLien(r),jours:[r.na,r.nb]})),pas_assez_de_jours:attente.map(r=>({titre:r.titre,jours:[r.na,r.nb],il_en_faut:LIEN.min}))})},"Je compare tes jours"),
   o("chercher_notes","Cherche dans les notes et les lignes du jour du Dashboard. Texte vide = les plus récentes.",S1({texte:str("mot cherché")}),a=>tasser(notes(a.texte)),"Je cherche dans tes notes"),
   o("ajouter_tache","Ajoute une tâche à la liste « À faire ».",S1({texte:str("la tâche"),echeance:str("AAAA-MM-JJ, facultatif")},["texte"]),a=>{suivre(lot.ch,"M:"+tache(plein(a.texte,"la tâche"),a.echeance),"");lot.L.push("À faire : "+a.texte);return"Tâche ajoutée."}),
   o("terminer_tache","Marque une tâche de « À faire » comme faite, par son id.",S1({id:str("id de la tâche")},["id"]),a=>{const t=M[a.id];if(t?.k!=="tache")throw new Error("Tâche introuvable.");mettre(a.id,{...t,f:true});peindreAccueil();lot.L.push(t.t+" : fait");return"Tâche terminée : "+t.t}),
@@ -1715,7 +1976,7 @@ function outils(cartes,lot,dire){
   /* La vue peut limiter le nombre d'outils : les plus utiles d'abord. */
   const rang=n=>{const i=RANG.indexOf(n);return i<0?99:i};L.sort((a,b)=>rang(a.name)-rang(b.name));
   return lim?.tools?.maxCount?L.slice(0,lim.tools.maxCount):L}
-const RANG=["detail_appli","cocher_quete","ajouter_operation","ajouter_evenement","cocher_evenement","ajouter_tache","terminer_tache","ouvrir","regler","lire_agenda","chercher_mails","lire_mail","proposer_evenement","proposer_brouillon","liste_courses","noter_mesure","priorite","operations_finances","retenir","changer_repas","ajouter_note","engagement_shugyo"];
+const RANG=["detail_appli","cocher_quete","ajouter_operation","ajouter_evenement","cocher_evenement","ajouter_tache","terminer_tache","ouvrir","regler","lire_agenda","chercher_mails","lire_mail","proposer_evenement","proposer_brouillon","liste_courses","noter_mesure","priorite","operations_finances","effet_achat","abonnements","prix_articles","chercher_partout","liens_donnees","retenir","changer_repas","ajouter_note","engagement_shugyo"];
 
 function consigne(){const d=new Date(),X=Object.fromEntries(DOMS.map(k=>[k,calc(k)])),h=X.hub,q=X.quetes,ap={};DOMS.forEach(k=>{if(X[k])ap[k]={source:X[k].source,resume:PH[k](X[k])}});const vif=k=>X[k]?.source==="en direct";
   return`Tu es Jarvis, l'assistant intégré au tableau de bord personnel de l'utilisateur.${h?.prenom?" La personne que tu aides s'appelle "+h.prenom+".":""} Ses applis tournent dans la même page que toi : Dashboard (hub), Quêtes, Entraînement (train), Finances (fin), Échecs (chess), Courses et menus (courses). Tu lis leurs données et tu y agis avec tes outils. Tu réponds en français, tu le tutoies, calme et précis, avec une pointe d'esprit quand le moment s'y prête.
@@ -1797,7 +2058,7 @@ const enBas=force=>{const f=$("#fil");if(force||f.scrollHeight-f.scrollTop-f.cli
 function peindreFil(force){const vide=!msgs().length;$("#neuf").hidden=vide;if(occupe&&msgs().at(-1)?.r!=="u")return;
   $("#fil").innerHTML=vide?`<div class="debut"><h1>Dis-moi ce que tu as fait, ou ce que tu veux.</h1><ul>${EXEMPLES.map(x=>`<li>« ${x} »</li>`).join("")}</ul>${window.claude?"":'<p class="petit mut">Claude n\'est pas disponible à cette adresse : je m\'en tiens à des demandes simples.</p>'}</div>`:msgs().map(bulle).join("");if(elc)$("#fil").append(elc);if(!vide)enBas(force)}
 /* Hors de Claude, seulement ce que sansIA sait faire. */
-const EXEMPLES=window.claude?["J'ai médité et marché 30 minutes","J'ai acheté 3 kg de pommes de terre pour 7 €","Dentiste mardi à 14 h","Ajoute du café à la liste de courses","Où j'en suis cette semaine ?"]:["J'ai médité","J'ai acheté 3 kg de pommes de terre pour 7 €","Je pèse 78,4 kg","Dentiste mardi 14h","Combien il me reste ce mois-ci ?","Qu'est-ce qu'on mange ce soir ?","Annule"];
+const EXEMPLES=window.claude?["J'ai médité et marché 30 minutes","J'ai acheté 3 kg de pommes de terre pour 7 €","Dentiste mardi à 14 h","Ajoute du café à la liste de courses","Où j'en suis cette semaine ?"]:["J'ai médité","J'ai acheté 3 kg de pommes de terre pour 7 €","Je pèse 78,4 kg","Dentiste mardi 14h","Cherche une recette avec des poireaux","Combien il me reste ce mois-ci ?","Qu'est-ce qu'on mange ce soir ?","Annule"];
 const IDEES=window.claude?[["Briefing du jour","Fais mon briefing du jour : programme, agenda Google, mails importants non lus, quêtes et séance qui restent, puis l'action à faire en premier."],["Planifier ma journée","Propose un plan pour le reste de ma journée, à partir de mes agendas, de ma liste à faire et de mes quêtes."],["Trier mes mails","Quels mails des deux derniers jours attendent une réponse de ma part ?"],["Bilan de la semaine","Fais mon bilan de la semaine : quêtes, entraînement, dépenses, échecs. Un point fort, un point à corriger."],["Mon budget","Fais le point sur mon budget du mois et dis-moi où je peux réduire."]]:[["Maintenant","Qu'est-ce que je dois faire maintenant ?"],["Le point du jour","Fais le point"],["Reste à dépenser","Combien il me reste ce mois-ci ?"],["Demain","Quel est mon programme demain ?"],["Bilan de la semaine","Fais le bilan de ma semaine"],["Mes quêtes","Où en sont mes quêtes ?"]];
 $("#idees").innerHTML=IDEES.map((x,i)=>`<button type="button" data-i="${i}">${x[0]}</button>`).join("");
 const haut=()=>{const q=$("#q");q.style.height="auto";q.style.height=Math.min(160,q.scrollHeight)+"px"};
@@ -1892,6 +2153,9 @@ document.addEventListener("click", async e => {
   else if (d.v) { const deja = d.v === vue && d.v !== "reglages" && (large.matches || !document.body.classList.contains("causant")); if (!large.matches) parler(false); deja ? auDebut(d.v) : d.v === "accueil" ? aller("accueil") : ouvrir(d.v) }
   else if (d.ouvre) { const [k, ec] = d.ouvre.split(":"); if (!large.matches) parler(false); ouvrir(k, ec) }
   else if ("x" in d) b.closest("dialog").close();
+  else if ("achat" in d) ouvrirAchat();
+  else if ("cherche" in d) ouvrirRecherche();
+  else if ("liens" in d) ouvrirLiens();
   else if (d.i) demander(IDEES[d.i][1]);
   else if ("o" in d) valider(d.m, d.c, !!d.o);
   else if (d.lire) { if (lu === d.lire && etat === "parole") taire(); else if (d.lire.startsWith("essai:")) essayer(d.lire.slice(6)); else lireVoix(msgs().find(m => m.id === d.lire).t, d.lire, true) }

@@ -74,7 +74,8 @@
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
-      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: (m, d, avec) => J.noterTicket(m, d, avec), achat: () => J.achat() }, // calculé ou noté par Jarvis dans Argent
+      poids: (L, defaire) => J.poids(L, defaire), // des pesées reprises de Santé, notées dans Sport
       dansClaude: J.dansClaude, enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
@@ -208,6 +209,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
 .avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
 .fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
+/* Un écran ouvert sur une carte précise : la carte se place sous les onglets, pas derrière. */
+html{scroll-padding-top:62px}html:has(.sous-onglets:not([hidden])){scroll-padding-top:118px}
 </style>
 <style>
 /* Journée : ce que commun.css ne sait pas faire. */
@@ -223,7 +226,7 @@ header{position:sticky;top:0;z-index:30}
 .num{font-size:34px;line-height:1.1}
 /* Sommeil */
 .mb{display:flex;gap:6px;align-items:flex-end;height:60px;margin-top:14px}.mb i{flex:1;background:var(--ligne);border-radius:4px;cursor:pointer}.mb i.on{background:var(--or)}.mb i.sel{outline:2px solid var(--texte);outline-offset:2px}
-.mbl{display:flex;gap:6px;margin-top:4px}.mbl span{flex:1;text-align:center;font-size:13px;color:var(--mut);cursor:pointer;padding:6px 0}.mbl .on{color:var(--texte);font-weight:600}
+.mbl{display:flex;gap:6px;margin-top:4px}.mbl span{flex:1;text-align:center;font-size:13px;color:var(--mut);cursor:pointer;padding:6px 0}.pasb *{cursor:default}.mbl .on{color:var(--texte);font-weight:600}
 /* Semaine */
 .wk{overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:44px}.wg{display:grid;grid-template-columns:44px repeat(7,minmax(104px,1fr));min-width:800px}.wg>.dh,.wg>.col{scroll-snap-align:start}.sk{position:sticky;left:0;z-index:4;background:var(--carte)}
 .hc{font-size:13px;color:var(--mut);height:36px;text-align:right;padding-right:8px;transform:translateY(-9px)}.dh{text-align:center;padding:4px 0 8px;font-size:14px;color:var(--mut)}.dh b{display:block;font:600 22px/1.2 var(--titre);color:var(--texte)}.dh.t,.dh.t b{color:var(--or2)}
@@ -302,7 +305,7 @@ function vw(){const T=td(),d0=ad(T,wo*7),ds=[0,1,2,3,4,5,6].map(i=>ad(d0,i)),a=P
   const evs=L.map(o=>{const e=o.ev,y=(o.s/60-s0)*36;return y<0||y>HH*36?'':`<div class="ev ${e.done[x.d]?'d':''} ${e.rep===null?'x':''}" style="top:${y}px;height:${Math.max(24,(e.dur||60)*.6)}px;left:calc(3px + (100% - 6px)*${o.l}/${o.n});right:auto;width:calc((100% - 6px)/${o.n} - 2px)" data-a="evedit:${e.id}:${x.d}">${E(e.t)}<small>${e.time}${e.rep!==null?' ↻':''}</small></div>`}).join('');
   const nl=x.d===T&&nw.getHours()>=s0&&nw.getHours()<=s1?`<div class="nl" style="top:${(nw.getHours()-s0+nw.getMinutes()/60)*36}px"></div>`:'';
   return `<div class="col" style="height:${HH*36}px">${nl}${evs}</div>`});
- return `<div class="panel"><div class="row sp"><h3>${a.getDate()}${a.getMonth()===b.getMonth()?'':' '+MS[a.getMonth()]} au ${b.getDate()} ${MS[b.getMonth()]}</h3><div class="row"><button class="pm" data-a="wk:-1" aria-label="Semaine précédente">‹</button><button class="b sm" data-a="wk:0">Aujourd’hui</button><button class="pm" data-a="wk:1" aria-label="Semaine suivante">›</button></div></div><div style="margin:14px 0">${capt('Dentiste mardi 16h',CH.slice(0,3))}<button class="b sm" style="margin-top:10px" data-a="cal">Calendrier du téléphone</button></div>
+ return `<div class="panel"><div class="row sp"><h3>${a.getDate()}${a.getMonth()===b.getMonth()?'':' '+MS[a.getMonth()]} au ${b.getDate()} ${MS[b.getMonth()]}</h3><div class="row"><button class="pm" data-a="wk:-1" aria-label="Semaine précédente">‹</button><button class="b sm" data-a="wk:0">Aujourd’hui</button><button class="pm" data-a="wk:1" aria-label="Semaine suivante">›</button></div></div><div style="margin:14px 0">${capt('Dentiste mardi 16h',CH.slice(0,3))}<button class="b sm" style="margin-top:10px" data-a="cal">Calendrier et santé du téléphone</button></div>
  <div class="wk"><div class="wg"><div class="sk"></div>${data.map(x=>`<div class="dh ${x.d===T?'t':''}">${JS[wd(P(x.d))]}<b>${P(x.d).getDate()}</b>${x.fl.length?`<div class="ad">${x.fl.map(e=>`<span data-a="evedit:${e.id}:${x.d}" style="${e.done[x.d]?'opacity:.45;text-decoration:line-through':''}">${E(e.t)}</span>`).join('')}</div>`:''}</div>`).join('')}<div class="sk">${Array.from({length:HH},(_,i)=>`<div class="hc">${i+s0}h</div>`).join('')}</div>${tl.join('')}</div></div></div>`}
 function vn(){if(ns>=S.notes.length)ns=0;const n=S.notes[ns];
  return `<div class="nt"><div class="panel"><button class="b p" data-a="nn">Nouvelle note</button>${S.notes.map((x,i)=>`<div class="ni ${i===ns?'on':''}" data-a="ns:${i}">${E(x.t)||'Sans titre'}</div>`).join('')}</div><div class="panel">${n?`<input data-i="nt" value="${n.t.replace(/"/g,'&quot;')}" placeholder="Titre" aria-label="Titre"><textarea data-i="nb" aria-label="Texte" placeholder="Écris ici…">${E(n.b)}</textarea><div class="row sp" style="margin-top:10px"><span class="sub">Enregistré automatiquement</span><button class="b" data-a="nd">Supprimer</button></div>`:'<p class="sub">Aucune note.</p>'}</div></div>`}
@@ -333,7 +336,8 @@ function vo(){const d=td(),D=new Date(),O=occ(d),tp=prio(),ti=wd(D),
  <div class="panel"><div class="tete"><h3>Vide ta tête</h3></div>${capt('Marcher tous les jours 18h',CH)}</div>
  <div class="panel"><div class="tete"><h3>Top 3</h3><span class="sub">${(S.topDone&&S.topDone[d])||0} faite${((S.topDone&&S.topDone[d])||0)>1?'s':''} aujourd’hui</span></div>${tp.map((x,i)=>`<div class="ligne ${x.x?'d':''}">${chk(x.x,'tk:'+i)}<input class="tx" data-c="top:${i}" value="${E(x.t)}" placeholder="Priorité ${i+1}"></div>`).join('')}<p class="sub">Une priorité reste là tant que tu ne l’as pas cochée. Quand tu en coches une, les suivantes montent d’un cran.</p></div>
  <div class="panel"><div class="tete"><h3>Série</h3><span class="sub">jours d’affilée</span></div><div class="row sp"><div class="num">${st}</div><div class="sub" style="flex:1 1 170px">Quête validée, case cochée ou ligne écrite : tout garde ta série en vie.</div></div></div>
- <div class="panel"><div class="tete"><h3>Sommeil</h3><span class="sub">moy. 7 j ${(()=>{const a=[0,1,2,3,4,5,6].map(i=>S.sleep[ad(d,-i)]).filter(Boolean);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)+'h':'—'})()}</span></div>${(()=>{const sd=slDay(d),v=S.sleep[sd];return `<div class="row sp"><div><div class="num">${v?slFmt(v):'—'}</div><div class="sub" style="margin-top:2px">${sd===d?'Nuit d’aujourd’hui':(sd===ad(d,-1)?'Hier':P(sd).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}))}${sd!==d?' · <span style="color:var(--or2)">correction</span>':''}</div></div><div class="row" style="gap:8px"><button class="pm" data-a="sl:-.25" aria-label="Retirer 15 min">−</button><button class="pm" data-a="sl:.25" aria-label="Ajouter 15 min">+</button></div></div>`})()}<div class="mb">${[6,5,4,3,2,1,0].map(i=>{const k=ad(d,-i),v=S.sleep[k]||0;return `<i class="${v?'on':''}${k===slDay(d)?' sel':''}" data-a="slsel:${k}" style="height:${Math.max(8,v/10*100)}%" title="${k} · ${v?slFmt(v,1):'—'}"></i>`}).join('')}</div><div class="mbl">${[6,5,4,3,2,1,0].map(i=>{const k=ad(d,-i);return `<span class="${k===slDay(d)?'on':''}" data-a="slsel:${k}">${i===0?'Auj.':'LMMJVSD'[wd(P(k))]}</span>`}).join('')}</div><div class="sub">Touche une barre pour corriger une nuit passée.</div></div>
+ <div class="panel"><div class="tete"><h3>Sommeil</h3><span class="sub">moy. 7 j ${(()=>{const a=[0,1,2,3,4,5,6].map(i=>S.sleep[ad(d,-i)]).filter(Boolean);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)+'h':'—'})()}</span></div>${(()=>{const sd=slDay(d),v=S.sleep[sd];return `<div class="row sp"><div><div class="num">${v?slFmt(v):'—'}</div><div class="sub" style="margin-top:2px">${sd===d?'Nuit d’aujourd’hui':(sd===ad(d,-1)?'Hier':P(sd).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}))}${sd!==d?' · <span style="color:var(--or2)">correction</span>':''}</div></div><div class="row" style="gap:8px"><button class="pm" data-a="sl:-.25" aria-label="Retirer 15 min">−</button><button class="pm" data-a="sl:.25" aria-label="Ajouter 15 min">+</button></div></div>`})()}<div class="mb">${[6,5,4,3,2,1,0].map(i=>{const k=ad(d,-i),v=S.sleep[k]||0;return `<i class="${v?'on':''}${k===slDay(d)?' sel':''}" data-a="slsel:${k}" style="height:${Math.max(8,v/10*100)}%" title="${k} · ${v?slFmt(v,1):'—'}"></i>`}).join('')}</div><div class="mbl">${[6,5,4,3,2,1,0].map(i=>{const k=ad(d,-i);return `<span class="${k===slDay(d)?'on':''}" data-a="slsel:${k}">${i===0?'Auj.':'LMMJVSD'[wd(P(k))]}</span>`}).join('')}</div><div class="sub">Touche une barre pour corriger une nuit passée.</div><button class="b sm" style="margin-top:10px" data-a="cal">Reprendre depuis l’iPhone</button></div>
+ ${typeof Sante==='undefined'?'':Sante.carte(d)}
  <div class="panel w2"><div class="tete"><h3>Plan du jour</h3><span class="sub">${O.filter(e=>e.done[d]).length} sur ${O.length}</span></div>${O.map(e=>`<div class="ligne ${e.done[d]?'d':''}"><span class="tm">${e.time||'—'}</span>${chk(e.done[d],'ev:'+e.id)}<span class="tx" data-a="evedit:${e.id}:${d}" style="cursor:pointer">${E(e.t)}${e.rep!==null?' <span class="sub">↻</span>':''}</span><button class="icobtn nu" data-a="evdel:${e.id}" aria-label="Supprimer">✕</button></div>`).join('')||'<p class="sub">Journée libre. Ajoute quelque chose ci-dessus.</p>'}</div></div>`}
 function vy(){const v=AX.map(a=>sc(a).v),mn=AX[v.indexOf(Math.min(...v))],j=new Date(YR,0,1),pd=wd(j),all=[];for(let i=0;i<pd;i++)all.push(null);for(let d=new Date(j);d.getFullYear()===YR;d.setDate(d.getDate()+1))all.push(iso(d));
  const nl=all.filter(x=>x&&lv(x)>0).length;
@@ -468,7 +472,7 @@ document.addEventListener('click',e=>{if(e.target.id==='ov'){ov('');return}const
  case'close':ov('');return;
  case'chip':$('[data-e=cap]').value=b.textContent;return;case'addcap':{const i=$('[data-e=cap]');if(!i.value.trim()){toast('Écris d’abord ton événement');return}evForm(parse(i.value),true);return}case'evedit':{const v=S.ev.find(q=>q.id==x);if(v)evForm(v,false,y);return}case'evsave':evSave();return;case'evdelm':{const v=S.ev.find(q=>q.id==x);if(v&&confirm('Supprimer « '+v.t+' »'+(v.rep!==null?' (toute la série)':'')+' ?')){S.ev=S.ev.filter(q=>q.id!=x);ov('');save();draw()}return}
  case'tk':priDone(+x);return;case'ev':{const v=S.ev.find(q=>q.id==x);if(v)v.done[y||d]=!v.done[y||d];break}case'evdel':delEv(+x);return;
- case'w':S.water[d]=Math.max(0,(S.water[d]||0)+ +x);break;case'sl':{const k=slDay(d);S.sleep[k]=Math.min(14,Math.max(0,Math.round(((S.sleep[k]||7.5)+ +x)*4)/4));break}case'slsel':slSel=(x===d?null:x);draw();return;
+ case'w':S.water[d]=Math.max(0,(S.water[d]||0)+ +x);break;case'sl':{const k=slDay(d);S.sleep[k]=Math.min(14,Math.max(0,Math.round(((S.sleep[k]||7.5)+ +x)*4)/4));if(S.sleepS)delete S.sleepS[k];break}case'slsel':slSel=(x===d?null:x);draw();return;
  case'mv':S.move[d]=(S.move[d]||0)+ +x;(S.mvl[d]=S.mvl[d]||[]).push(+x);if(S.move[d]>=30&&S.move[d]-x<30)toast('Objectif mouvement atteint');break;case'mvu':{const l=S.mvl[d]||[],v=l.pop();if(v)S.move[d]-=v;break}
  case'hb':{const h=S.habits.find(q=>q.id==x);h.log[d]=h.log[d]?0:1;break}case'wk':wo=+x?wo+ +x:0;break;case'wh':{const s=sc(x);if(s.A)S.adj[x]=+y-Math.round(s.A.v);else S.wheel[x]=+y;break}case'sc':{const s=sc(x),n=+y;if(s.A)S.adj[x]=Math.max(-10,Math.min(10,(S.adj[x]||0)+n));else S.wheel[x]=Math.min(10,Math.max(1,S.wheel[x]+n));break}case'sg':if(!sgToggle(sgd(),+x))return;break;case'sv':sgv=x;resetView();break;case'sgd':sgSel=x;sgv='j';break;case'sgw':sgwo=+x?sgwo+ +x:0;break;case'sgp':S.sg.w[x]=Math.min(10,Math.max(1,S.sg.w[x]+ +y));break;case'sgwh':S.sg.w[x]=+y;break;case'stk':priDone(+x);return;case'sgm':{const m=sgm(sgd());m.x=m.x?0:1;break}case'qs':{resetView();if(tab!=='q'){tab='q';try{magasin.setItem('sys_tab','q')}catch(z){}scrollTo(0,0);draw(1)}try{$('#f-q').contentWindow.showScreen(x)}catch(z){}subnav();return}case'mk':S.mark[x]=!S.mark[x];break;case'day':dayCard(x);return;case'dmk':{if(x>d)return;const was=!!S.mark[x];if(was)delete S.mark[x];else S.mark[x]=true;save();draw();dayCard(x);toast(was?'Marque retirée':'Jour marqué actif');return}case'lall':ov(`<div class="panel"><div class="tete"><h3>Toutes mes lignes</h3></div>${lineHist(d,1)}<button class="b" data-a="close" style="width:100%">Fermer</button></div>`);return;
  case'go':S.goals[+x].x=!S.goals[+x].x;break;case'godel':S.goals.splice(+x,1);break;case'nn':S.notes.unshift({id:Date.now(),t:'',b:'',u:Date.now()});ns=0;break;case'ns':ns=+x;break;case'nd':if(confirm('Supprimer cette note ?'))S.notes.splice(ns,1);else return;break;
@@ -599,13 +603,13 @@ function reprendreCal(r) {
 const plc = (n, un, des) => n + " " + (n > 1 ? des : un);
 function calForm(fait) {
   const N = aEnvoyer(), A = aEnvoyer(true), v = S.calR ?? "30", c = pont.dansClaude, chg = N.filter(e => e.cal).length;
-  ov(`<div class="panel ef cal"><div class="tete"><h3>Calendrier du téléphone</h3><button class="icobtn nu" data-a="close" aria-label="Fermer">✕</button></div>${fait || ""}
+  ov(`<div class="panel ef cal"><div class="tete"><h3>Calendrier et santé du téléphone</h3><button class="icobtn nu" data-a="close" aria-label="Fermer">✕</button></div>${fait || ""}
  <h4>Envoyer mes événements</h4>${A.length ? `<div class="sub">${N.length ? plc(N.length, "événement à envoyer", "événements à envoyer") + "." : "Tout est déjà envoyé."} Le téléphone te prévient même quand Jarvis est fermé.${chg ? ` ${chg > 1 ? chg + " ont changé" : "Un a changé"} depuis le dernier envoi : supprime l'ancien s'il apparaît en double.` : ""}</div>
  <label class="fld">Rappel<select id="cal-r">${choixRappel(v)}</select></label>
  <button class="b p" data-a="calenv${N.length ? "" : ":1"}">${N.length ? `Envoyer ${plc(N.length, "événement", "événements")}` : `Renvoyer ${A.length > 1 ? "les " + A.length : "l'événement"}`}</button>
  <details class="aide"><summary>Et ensuite</summary><div class="sub">Dans la fenêtre de partage de l'iPhone, choisis Calendrier. S'il n'y est pas, choisis « Enregistrer dans Fichiers », puis ouvre le fichier et ajoute les événements.</div></details>` : '<div class="sub">Rien à venir pour l\'instant. Ajoute un événement, puis reviens ici.</div>'}
- <h4>Voir mon calendrier ici</h4><div class="sub">Jarvis ne peut pas lire seul le calendrier de l'iPhone. L'app Raccourcis copie tes événements, et tu les colles ici.${c ? " Ton agenda Google, lui, est déjà lu par Jarvis." : ""}</div>
- <details class="aide"${S.calI ? "" : " open"}><summary>Créer le raccourci, une seule fois</summary><ol class="sub"><li>Dans l'app Raccourcis, crée un raccourci nommé <b>Jarvis</b>.</li><li>Ajoute « Obtenir les événements à venir » et demande 30 événements.</li><li>Ajoute « Répéter chaque élément ». Dans la boucle, ajoute « Texte » et mets-y trois fois l'événement répété, réglé sur le titre, la date de début et la date de fin, avec des barres entre eux : <b>Titre | Date de début | Date de fin</b>.</li><li>Après la boucle, ajoute « Copier dans le Presse-papiers », avec les résultats de la répétition.</li></ol></details>
+ <h4>Reprendre mon calendrier et ma santé</h4><div class="sub">Jarvis ne peut pas lire seul le calendrier ni l'app Santé de l'iPhone. L'app Raccourcis copie tout, et tu colles ici.${c ? " Ton agenda Google, lui, est déjà lu par Jarvis." : ""}</div>
+ <details class="aide"${S.calI ? "" : " open"}><summary>Créer le raccourci, une seule fois</summary><ol class="sub"><li>Dans l'app Raccourcis, crée un raccourci nommé <b>Jarvis</b>.</li><li>Ajoute « Obtenir les événements à venir » et demande 30 événements.</li><li>Ajoute « Répéter chaque élément ». Dans la boucle, ajoute « Texte » et mets-y trois fois l'événement répété, réglé sur le titre, la date de début et la date de fin, avec des barres entre eux : <b>Titre | Date de début | Date de fin</b>.</li><li>Après la boucle, ajoute « Copier dans le Presse-papiers », avec les résultats de la répétition.</li></ol></details>${Sante.AIDE}
  ${c ? '<div class="sub">Lance ton raccourci Jarvis, puis reviens ici.</div><button class="b p" data-a="calcol">Coller</button>' : '<div class="duo"><a class="b" href="shortcuts://run-shortcut?name=Jarvis" target="_top">1. Copier</a><button class="b p" data-a="calcol">2. Coller</button></div>'}
  <label class="fld">Ou colle ici à la main<textarea id="cal-x" rows="2" placeholder="Dentiste | 28/12/2026 14:00 | 28/12/2026 14:30"></textarea></label><div id="cal-e" class="ko" role="alert"></div>
  <div class="row"><button class="b" data-a="calrep">Reprendre</button><label class="b fichier">Fichier .ics<input type="file" id="cal-f" multiple></label></div></div>`);
@@ -613,10 +617,13 @@ function calForm(fait) {
 const jmois = d => P(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 const majE = t => E(t[0].toUpperCase() + t.slice(1));
 const dejaDit = a => [a.neufs ? plc(a.neufs, "ajouté", "ajoutés") : "", a.gardes ? plc(a.gardes, "déjà là", "déjà là") : "", a.doubles ? plc(a.doubles, "déjà noté dans Jarvis", "déjà notés dans Jarvis") : "", a.retires ? plc(a.retires, "retiré, car absent du calendrier", "retirés, car absents du calendrier") : ""].filter(Boolean).join(", ");
-function importerCal(textes) {
+let calDefaire = null;
+async function importerCal(textes) {
   try {
-    let r = null; for (const t of textes) { const x = Calendrier.lire(t); r = r ? { E: [...r.E, ...x.E], nonLus: [...r.nonLus, ...x.nonLus], fichier: r.fichier || x.fichier } : x }
-    const a = reprendreCal(r); calForm(`<div class="avis" role="status"><span>${majE(dejaDit(a))}, ${a.du === a.au ? "le " + jmois(a.du) : `du ${jmois(a.du)} au ${jmois(a.au)}`}.${a.nonLus ? ` ${plc(a.nonLus, "ligne non lue", "lignes non lues")}.` : ""}</span>${a.neufs || a.retires ? '<button class="b sm" data-a="calann">Annuler</button>' : ""}</div>`); $("#ov").scrollTop = $("#ov .panel").scrollTop = 0;
+    const X = textes.map(Sante.trier), s = X.reduce((a, x) => ({ pas: { ...a.pas, ...x.pas }, nuits: { ...a.nuits, ...x.nuits }, poids: { ...a.poids, ...x.poids }, lignes: a.lignes + x.lignes, nonLus: a.nonLus + x.nonLus }), { pas: {}, nuits: {}, poids: {}, lignes: 0, nonLus: 0 }), sante = s.lignes + s.nonLus > 0;
+    let r = null; for (const t of X.map(x => x.reste.join("\n")).filter(t => t.trim() || !sante)) { const x = Calendrier.lire(t); r = r ? { E: [...r.E, ...x.E], nonLus: [...r.nonLus, ...x.nonLus], fichier: r.fichier || x.fichier } : x }
+    calAvant = calDefaire = null; const a = r && reprendreCal(r), b = sante && await Sante.reprendre(s); calDefaire = b && b.annuler;
+    calForm(`<div class="avis" role="status"><span>${a ? `${majE(dejaDit(a))}, ${a.du === a.au ? "le " + jmois(a.du) : `du ${jmois(a.du)} au ${jmois(a.au)}`}.${a.nonLus ? ` ${plc(a.nonLus, "ligne non lue", "lignes non lues")}.` : ""}` : ""}${b ? (a ? "<br>" : "") + E(Sante.dire(b, s)) : ""}</span>${a && (a.neufs || a.retires) || b && (b.pas || b.nuits || b.poids) ? '<button class="b sm" data-a="calann">Annuler</button>' : ""}</div>`); $("#ov").scrollTop = $("#ov .panel").scrollTop = 0;
   } catch (e) { $("#cal-e").textContent = e.message }
 }
 async function collerCal() {
@@ -627,9 +634,63 @@ document.addEventListener("click", e => {
   const b = e.target.closest?.("[data-a^=cal]"); if (!b) return; const [a, x] = b.dataset.a.split(":"); e.stopImmediatePropagation();
   if (a === "cal") calForm(); else if (a === "calcol") collerCal(); else if (a === "calrep") importerCal([$("#cal-x").value]);
   else if (a === "calenv") { const L = aEnvoyer(!!x); envoyerCal(L, $("#cal-r").value).then(ok => ok && calForm(`<div class="avis" role="status"><span>${plc(L.length, "événement envoyé", "événements envoyés")}. Vérifie qu'ils sont bien dans ton calendrier.</span></div>`)) }
-  else if (a === "calann" && calAvant) { S.ev = JSON.parse(calAvant); calAvant = null; save(); draw(); calForm('<div class="avis" role="status"><span>Annulé.</span></div>') }
+  else if (a === "calann" && (calAvant || calDefaire)) { if (calAvant) S.ev = JSON.parse(calAvant); const f = calDefaire; calAvant = calDefaire = null; save(); draw(); if (f) f(); calForm('<div class="avis" role="status"><span>Annulé.</span></div>') }
 }, true);
 document.addEventListener("change", async e => { if (e.target.id === "cal-f" && e.target.files.length) importerCal(await Promise.all([...e.target.files].map(f => f.text()))) });
+</script><script>
+/* Santé : pas, sommeil et poids copiés par le raccourci du téléphone, une ligne par relevé :
+     SANTE pas | date | valeur        SANTE sommeil | début | fin | phase        SANTE poids | date | valeur
+   Une page web ne peut pas lire l'app Santé : c'est l'app Raccourcis qui copie, et on colle ici. Ce qui a été noté à la main n'est jamais remplacé.
+   Chargé après calendrier.js, dont il utilise la lecture des dates. */
+"use strict";
+const Sante = (() => {
+  const SORTES = { pas: /^(?:pas|steps?|nombre de pas|step count)$/, sommeil: /^(?:sommeil|sleep|analyse du sommeil|sleep analysis)$/, poids: /^(?:poids|weight|masse corporelle|body mass|weight body mass)$/ };
+  /* « 8 543 », « 8,543.2 », « 78,4 kg ». entier : trois chiffres après un point ou une virgule sont des milliers. */
+  function num(t, entier) {
+    const m = String(t).replace(/[\s\u00a0\u202f'’]/g, "").match(/^\d[\d.,]*/); if (!m) return null; let x = m[0].replace(/[.,]$/, ""); const v = x.lastIndexOf(","), p = x.lastIndexOf(".");
+    if (v >= 0 && p >= 0) { const d = Math.max(v, p); x = x.slice(0, d).replace(/[.,]/g, "") + "." + x.slice(d + 1) } else if (entier && /^\d{1,3}(?:[.,]\d{3})+$/.test(x)) x = x.replace(/[.,]/g, ""); else x = x.replace(",", ".");
+    return isFinite(+x) ? +x : null;
+  }
+  /* Sépare les lignes de santé des événements du calendrier. */
+  function trier(txt) {
+    const r = { reste: [], pas: {}, poids: {}, nuits: {}, lignes: 0, nonLus: 0 }, N = {}; if (/BEGIN:VCALENDAR/.test(txt)) return { ...r, reste: [txt] };
+    for (const l of txt.split(/\r?\n/)) {
+      let c = l.split(/\s*[|\t]\s*/).map(x => x.trim()), t = Calendrier.nu(c[0]); if (t === "sante" && c.length > 1) { c = c.slice(1); t = "sante " + Calendrier.nu(c[0]) }
+      const sur = /^sante\b/.test(t), nom = t.replace(/^sante ?/, ""), k = Object.keys(SORTES).find(k => SORTES[k].test(nom)); if (!k) { if (sur) r.nonLus++; else r.reste.push(l); continue }
+      const V = c.slice(1).filter(Boolean), D = V.map(Calendrier.dateDite), dates = D.filter(Boolean), autres = V.filter((_, i) => !D[i]), non = () => { if (sur) r.nonLus++; else r.reste.push(l) };
+      if (k === "sommeil") { if (dates.length < 2 || !sur && !autres.length || dates[1].d <= dates[0].d || dates[1].d - dates[0].d > 864e5) { non(); continue } const a = +dates[0].d, b = +dates[1].d, d = iso(new Date((a + b) / 2 + 216e5)), p = Calendrier.nu(autres.join(" ")); if (!/eveil|awake|reveil/.test(p)) (N[d] ||= []).push([a, b, /\blit\b|\bbed\b/.test(p)]); r.lignes++; continue } // la nuit compte pour le jour du réveil : on change de jour à 18 h
+      const v = dates.length ? num(autres.find(x => num(x, k === "pas") !== null) ?? "", k === "pas") : null; if (v === null) { non(); continue } const d = iso(dates[0].d); r.lignes++;
+      if (k === "pas") r.pas[d] = (r.pas[d] || 0) + v; else { const kg = /\b(?:lb|lbs|livres?)\b/i.test(autres.join(" ")) ? v * .45359237 : v; if (!r.poids[d] || dates[0].d >= r.poids[d].h) r.poids[d] = { h: +dates[0].d, kg: Math.round(kg * 10) / 10 } }
+    }
+    /* Les phases se chevauchent, et deux appareils peuvent noter la même nuit : on compte chaque minute une fois. Sans phase de sommeil, le temps passé au lit. */
+    for (const d in N) {
+      const dodo = N[d].filter(x => !x[2]), L = (dodo.length ? dodo : N[d]).sort((a, b) => a[0] - b[0]); let s = 0, fin = 0; for (const [a, b] of L) { s += Math.max(0, b - Math.max(a, fin)); fin = Math.max(fin, b) }
+      const h = Math.round(s / 36e3) / 100; if (h >= 1) r.nuits[d] = { h: Math.min(14, h), lit: !dodo.length };
+    }
+    for (const d in r.pas) r.pas[d] = Math.round(r.pas[d]); return r;
+  }
+  /* Le premier jour d'une copie est souvent coupé (« les 7 derniers jours » partent de l'heure qu'il est) : on ne le prend que s'il est seul. */
+  const jours = o => { const L = Object.keys(o).filter(d => d <= td()).sort(); return L.length > 1 ? L.slice(1) : L };
+  async function reprendre(r) {
+    const avant = JSON.stringify([S.sleep, S.sleepS, S.pas]), a = { pas: 0, nuits: 0, gardees: 0, lit: 0, poids: 0, err: "" }; S.pas ||= {}; S.sleepS ||= {};
+    for (const d of jours(r.pas)) if (r.pas[d] > 0 && r.pas[d] < 2e5) { S.pas[d] = Math.max(S.pas[d] || 0, r.pas[d]); a.pas++ }
+    for (const d of jours(r.nuits)) { if (S.sleep[d] && !S.sleepS[d]) { a.gardees++; continue } S.sleep[d] = r.nuits[d].h; S.sleepS[d] = 1; a.nuits++; if (r.nuits[d].lit) a.lit++ }
+    save(); draw(); const P = Object.entries(r.poids).filter(([d]) => d <= td()).map(([d, x]) => [d, x.kg]); let pese = []; if (P.length) try { pese = await pont.poids(P); a.poids = pese.length } catch (e) { a.err = e?.message || "" }
+    a.annuler = async () => { [S.sleep, S.sleepS, S.pas] = JSON.parse(avant).map(x => x || {}); if (pese.length) await pont.poids(pese, true); save(); draw() }; return a;
+  }
+  const n2 = (n, un, des) => n + " " + (n > 1 ? des : un);
+  const dire = (a, r) => { const L = [a.pas && `pas de ${n2(a.pas, "jour", "jours")}`, a.nuits && `sommeil de ${n2(a.nuits, "nuit", "nuits")}${a.lit ? ` (${a.lit === a.nuits ? "d'après le temps passé au lit" : n2(a.lit, "d'après le temps passé au lit", "d'après le temps passé au lit")})` : ""}`, a.poids && n2(a.poids, "pesée", "pesées")].filter(Boolean); return `Santé : ${L.length ? L.join(", ") : "rien de nouveau"}.` + (a.gardees ? ` ${n2(a.gardees, "nuit notée", "nuits notées")} à la main, gardée${a.gardees > 1 ? "s" : ""}.` : "") + (a.err ? ` Poids non repris : ${a.err}` : "") + (r.nonLus ? ` ${n2(r.nonLus, "ligne de santé non lue", "lignes de santé non lues")}.` : "") };
+  /* La carte des pas, dans Aujourd'hui : elle n'apparaît qu'avec des données. */
+  const nf = v => Math.round(v).toLocaleString("fr-FR");
+  function carte(d) {
+    const p = S.pas || {}, J = [6, 5, 4, 3, 2, 1, 0].map(i => ad(d, -i)); if (!J.some(k => p[k])) return ""; const H = J.slice(0, 6).filter(k => p[k]), mx = Math.max(...J.map(k => p[k] || 0));
+    return `<div class="panel"><div class="tete"><h3>Pas</h3><span class="sub">${H.length ? `moy. ${nf(H.reduce((a, k) => a + p[k], 0) / H.length)} sur ${n2(H.length, "jour", "jours")}` : ""}</span></div><div class="num">${p[d] ? nf(p[d]) : "—"}</div><div class="sub">${p[d] ? "Aujourd'hui, à la dernière reprise" : "Pas encore repris aujourd'hui"}</div><div class="mb pasb">${J.map(k => `<i class="${p[k] ? "on" : ""}" style="height:${Math.max(8, (p[k] || 0) / mx * 100)}%" title="${dLong(k)} : ${p[k] ? nf(p[k]) + " pas" : "rien"}"></i>`).join("")}</div><div class="mbl pasb">${J.map((k, i) => `<span class="${i === 6 ? "on" : ""}">${i === 6 ? "Auj." : "LMMJVSD"[wd(P(k))]}</span>`).join("")}</div></div>`;
+  }
+  const AIDE = `<details class="aide"><summary>Y ajouter pas, sommeil et poids</summary><ol class="sub"><li>Dans le même raccourci, avant « Copier dans le Presse-papiers », ajoute l'action qui recherche des <b>échantillons de santé</b>. Type : Pas. Filtre : date de début dans les 8 derniers jours. Regroupe par jour.</li><li>Ajoute « Répéter chaque élément », et dans la boucle un « Texte » : <b>SANTE pas | Date de début | Valeur</b>, avec les deux derniers pris dans l'élément répété.</li><li>Recommence avec le type Sommeil, sans regrouper : <b>SANTE sommeil | Date de début | Date de fin | Valeur</b>.</li><li>Puis avec le type Poids : <b>SANTE poids | Date de début | Valeur</b>.</li><li>Dans « Copier dans le Presse-papiers », mets les résultats des quatre répétitions, un par ligne.</li><li>Au premier lancement, l'iPhone demande l'accès à Santé : accepte.</li></ol><p class="sub">Les noms exacts des actions changent un peu selon la version d'iOS. Une nuit notée à la main n'est jamais remplacée.</p></details>`;
+  return { trier, reprendre, dire, carte, AIDE, num };
+})();
+/* La page est déjà dessinée : la carte des pas arrive maintenant. */
+if (tab === "o" && Object.keys(S.pas || {}).length) draw();
 </script><script>
 /* Ce que Jarvis sait faire dans le Dashboard. */
 {
@@ -642,7 +703,8 @@ document.addEventListener("change", async e => { if (e.target.id === "cal-f" && 
     prioriteFaite(i) { priDone(i) },
     autreCitation() { const d = td(); (S.qoff ||= {})[d] = ((S.qoff[d] || 0) + 1) % 10; fini() },
     note(titre, texte) { S.notes.unshift({ id: Date.now(), t: titre, b: texte, u: Date.now() }); ns = 0; fini(); return titre },
-    sommeil(h, d = td()) { S.sleep[d] = Math.min(14, Math.max(0, Math.round(h * 4) / 4)); fini(); return S.sleep[d] },
+    sommeil(h, d = td()) { S.sleep[d] = Math.min(14, Math.max(0, Math.round(h * 4) / 4)); if (S.sleepS) delete S.sleepS[d]; fini(); return S.sleep[d] },
+    pas(n, d = td()) { if (!(n > 0 && n < 2e5)) throw new Error("Il faut un nombre de pas."); (S.pas ||= {})[d] = Math.round(n); fini(); return S.pas[d] },
     engagement(i, oui, d = td()) { const e = S.sg.d[d]?.c || []; if (!!e[i] !== oui) { if (sgToggle(d, i) === false) throw new Error("Le Shugyo n'a pas commencé."); fini() } return SGE[i][0] },
     regler(nom, v) { if (nom === "prenom") S.name = String(v).trim().slice(0, 40); else { S.sg.start = jourOk(v); sgSel = null } fini(); return nom === "prenom" ? S.name : v },
     /* Shugyo : le parcours en cours est archivé, jamais perdu. */
@@ -655,6 +717,9 @@ document.addEventListener("change", async e => { if (e.target.id === "cal-f" && 
     rafraichir() { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) draw() },
     quetes() { ensure("q") },
     calendrier() { calForm() },
+    voirNote(id) { const i = S.notes.findIndex(n => String(n.id) === String(id)); if (i >= 0) { ns = i; draw(1); document.querySelector("[data-i=nt]")?.scrollIntoView({ block: "center" }) } },
+    voirJour(d) { dayCard(d) },
+    voirEvenement(id, d) { const e = ev(id), lundi = x => ad(x, -wd(P(x))); wo = Math.round((P(lundi(d)) - P(lundi(td()))) / 6048e5); draw(1); evForm(e, false, d) },
     comprendre: t => parse(t),
     engagements: () => SGE.map(e => e[0]),
     reglages: () => ({ valeurs: { prenom: S.name || "", shugyo_depart: iso(sgS0()) }, shugyo: { jour: sgn(td()), fin: sgEnd(), archives: (S.sg.runs || []).map((r, i) => { const v = Object.values(r.d); return { i, debut: r.start, fin: ad(r.start, 99), complets: v.filter(e => e.c.every(Boolean)).length, coches: v.reduce((a, e) => a + e.c.filter(Boolean).length, 0) } }) } })
