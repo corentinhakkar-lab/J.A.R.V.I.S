@@ -413,14 +413,17 @@ const BON = {
 /* M : un petit document par chose (réglages, conversation, tâche, souvenir, en-tête d'une appli). */
 const CLE = "jarvis-1"; let M = {}, sale = new Set(), col = null, blocs = null, pret = false, pousse = false;
 try { const x = JSON.parse(localStorage.getItem(CLE)); if (x) { M = x.M || {}; sale = new Set(x.sale || []) } } catch {}
-const local = () => { try { localStorage.setItem(CLE, JSON.stringify({ M, sale: [...sale] })) } catch {} };
+function local() {
+  if (stocker(CLE, JSON.stringify({ M, sale: [...sale] }))) { hors.delete(CLE); return }
+  hors.add(CLE); if (col && pret && !sale.size) retirer(CLE); changement(); // tout est en ligne : une copie en retard renverrait de vieilles valeurs
+}
 const mettre = (id, v) => { M[id] = v; sale.add(id); local(); pousser() }, oter = id => { delete M[id]; sale.add(id); local(); pousser() };
 async function pousser() {
   if (!col || !pret || pousse) return; pousse = true;
   for (let tour = 0; sale.size && tour < 200; tour++) {
     const id = [...sale][0], v = M[id];
-    try { v ? await col.doc(id).set(v) : await col.doc(id).delete(); if (M[id] === v) sale.delete(id) }
-    catch (e) { if (e?.code === "invalid_argument" || e?.code === "quota_exceeded") { sale.delete(id); avis("Une donnée n'a pas pu être enregistrée en ligne. Elle reste sur cet appareil.") } else break }
+    try { v ? await col.doc(id).set(v) : await col.doc(id).delete(); pannes.delete(CLE); if (M[id] === v) sale.delete(id) }
+    catch (e) { if (e?.code === "invalid_argument" || e?.code === "quota_exceeded") { sale.delete(id); avis("Une donnée n'a pas pu être enregistrée en ligne. Elle reste sur cet appareil.") } else { pannes.add(CLE); break } }
   }
   pousse = false; local();
 }
@@ -434,13 +437,30 @@ const ecrire = m => { let L = m.slice(-40); while (L.length > 4 && JSON.stringif
    des morceaux (lists/blocs), puis un en-tête « h-appli » écrit en dernier. Un autre appareil ne lit donc jamais une copie à moitié écrite. */
 const mem = new Map(), TETES = "jarvis-coffre", TAILLE = 7e4;
 let T = {}; try { T = JSON.parse(localStorage.getItem(TETES)) || {} } catch {}
-const garderT = () => { try { localStorage.setItem(TETES, JSON.stringify(T)) } catch {} };
+const garderT = () => stocker(TETES, JSON.stringify(T));
 const lire = k => { if (!mem.has(k)) { let v = null; try { v = localStorage.getItem(k) } catch {} mem.set(k, v) } return mem.get(k) };
+/* La place. Une réserve est occupée d'avance : le jour où il faut la rendre, tout s'enregistre encore, et Jarvis prévient.
+   Une fois tout plein, la copie déjà enregistrée reste en place ; « hors » retient ce qui n'est qu'en mémoire, et chaque occasion de l'enregistrer est saisie. */
+const RESERVE = "jarvis-reserve", hors = new Set(), retirer = k => { try { localStorage.removeItem(k) } catch {} }; const pannes = new Set(); let serre = false; // pannes : ce dont le dernier envoi en ligne a échoué
+const rendre = () => { try { if (localStorage.getItem(RESERVE) === null) return false } catch { return false } retirer(RESERVE); serre = true; changement(); return true };
+function reserver(large) { do try { if (localStorage.getItem(RESERVE) === null) localStorage.setItem(RESERVE, " ".repeat(131072)); if (serre) { serre = false; changement() } return } catch {} while (large && alleger()); try { serre = localStorage.length > 0 } catch {} }
+/* Vrai si c'est écrit. Quand la place manque, les versions d'avant partent d'abord, la réserve ensuite. */
+function stocker(k, v) { for (;;) { try { localStorage.setItem(k, v); return true } catch { if (!alleger() && !rendre()) return false } } }
+const rattraper = () => { for (const k of [...hors]) k === CLE ? local() : poser(k, mem.get(k)) };
+/* « pleine » : des changements ne sont que dans cette page. « serrée » : la réserve a servi, tout est encore enregistré. Avec la base en ligne, seul un envoi raté compte. */
+const perdables = () => [...hors].filter(k => !col || pannes.has(NOM_DE[k] || CLE)), place = () => perdables().length ? "pleine" : serre && !col ? "serree" : "";
+const horsDit = () => perdables().map(k => k === CLE ? "ta liste et tes réglages" : APPS[NOM_DE[k]].n).join(", ");
+/* Ce que chaque chose occupe ici, en part du total : [[nom, part], …]. Toutes les pages d'une même adresse partagent la place. */
+function parts() {
+  const G = {}; let total = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), n = k.length + localStorage.getItem(k).length; if (k === RESERVE) continue; total += n; const g = NOM_DE[k] ? APPS[NOM_DE[k]].n : k.startsWith("jarvis-avant-") ? "Versions d'avant" : /^jarvis-|^(?:sys_tab|sl_qopen|courses-famille-1-w)$/.test(k) ? "Liste, conversation, réglages" : "Autres pages de cette adresse"; G[g] = (G[g] || 0) + n } } catch {}
+  return Object.entries(G).map(([g, n]) => [g, n / total]).sort((a, b) => b[1] - a[1]);
+}
 function poser(k, v) {
-  mem.set(k, v);
-  if (v === null) { try { localStorage.removeItem(k) } catch {} return }
-  do { try { localStorage.setItem(k, v); return } catch {} } while (alleger()); // plus de place : les versions d'avant passent après les données
-  try { localStorage.removeItem(k) } catch {} if (NOM_DE[k] && !col) avis("Ce navigateur n'a plus de place : fais une sauvegarde depuis Réglages, Données.");
+  const moins = (lire(k)?.length || 0) > (v?.length || 0); mem.set(k, v);
+  if (v === null) { retirer(k); hors.delete(k) }
+  else if (stocker(k, v)) { if (hors.delete(k)) changement() }
+  else if (NOM_DE[k]) { hors.add(k); changement(); if (!col) avis(`Mémoire pleine : ton dernier changement dans ${APPS[NOM_DE[k]].n} n'est pas enregistré. Fais une sauvegarde.`, ["Sauvegarder", sauvegarder]) }
+  if (moins && !hors.has(k)) { if (hors.size) rattraper(); if (serre && !hors.size) reserver() } // de la place s'est libérée
 }
 let changeT; const changement = () => { clearTimeout(changeT); changeT = setTimeout(() => peindreAccueil(), 60) };
 /* Appelé par les applis. geste : l'utilisateur a agi. Sans geste, une appli qui réécrit ses données en s'ouvrant ne compte pas comme un changement à envoyer. */
@@ -466,9 +486,9 @@ async function envoyer(n) {
     await Promise.all(Array.from({ length: nb }, (_, i) => blocs.doc(`${n}-${lot}-${i}`).set({ lot, i, v: txt.slice(i * TAILLE, (i + 1) * TAILLE) })));
     const tete = { k: "tete", lot, nb, rev: (h?.rev || 0) + 1, at: Date.now() };
     await col.doc("h-" + n).set(tete); M["h-" + n] = tete; local(); ok = true; dernier[n] = Date.now();
-    T[n] = { lot, at: tete.at, sale: lire(APPS[n].cle) !== txt, modif: T[n].modif, copie: T[n].copie }; garderT(); if (h) purger(n, h.lot, h.nb);
+    T[n] = { lot, at: tete.at, sale: lire(APPS[n].cle) !== txt, modif: T[n].modif, copie: T[n].copie }; garderT(); if (h) purger(n, h.lot, h.nb); pannes.delete(n); if (hors.has(APPS[n].cle)) retirer(APPS[n].cle); // la copie du navigateur est en retard : à la prochaine ouverture, celle en ligne fait foi
     for (const id of Object.keys(M)) if (M[id]?.k === "app" && M[id].app === n) oter(id); // l'ancienne copie allégée ne sert plus
-  } catch (e) { if (e?.code === "quota_exceeded" && !pleinDit) { pleinDit = true; avis("L'espace en ligne est plein : tes changements restent sur cet appareil.") } }
+  } catch (e) { pannes.add(n); changement(); if (e?.code === "quota_exceeded" && !pleinDit) { pleinDit = true; avis("L'espace en ligne est plein : tes changements restent sur cet appareil.") } }
   enCours[n] = false; if (T[n].sale) programmer(n, ok ? undefined : 30000); recevoir(); peindreEtat();
 }
 /* Un autre appareil a enregistré une version plus récente. */
@@ -485,7 +505,7 @@ async function tirer(n, h) {
   if (T[n]?.sale && ici !== null) garder = await question({ titre: `${APPS[n].t} : deux versions différentes`, texte: `Cette appli a été modifiée ici ${moment(T[n].modif || Date.now())}, et sur un autre appareil ${moment(h.at)}. Laquelle garder ? L'autre reste récupérable dans Réglages, Données, sur cet appareil.`, choix: [["la", "Celle de l'autre appareil"], ["ici", "Celle d'ici", 1]] }) || "ici";
   if (garder === "ici") { copieAvant(n, txt, h.at, "l'autre appareil"); T[n] = { ...T[n], lot: h.lot, sale: true }; garderT(); programmer(n, 500); return true }
   if (T[n]?.sale && ici !== null) copieAvant(n, ici, T[n].modif, "cet appareil");
-  poser(cle, txt); T[n] = T0; garderT(); recharger(n); changement(); peindreEtat(); return true;
+  poser(cle, txt); if (hors.has(cle)) retirer(cle); T[n] = T0; garderT(); recharger(n); changement(); peindreEtat(); return true;
 }
 /* Versions d'avant, sur cet appareil : la plus récente d'abord. Deux au plus prises d'office (une par jour, avant le premier changement) et deux avant un gros changement. */
 const cleV = n => "jarvis-avant-" + n;
@@ -505,6 +525,7 @@ function alleger() { const [n] = DOMS.filter(n => avants(n).length).sort((a, b) 
 /* L'entraînement tenait ses propres points de restauration : les deux derniers rejoignent la liste commune. */
 /* Hors de Claude, l'ancienne page d'entraînement peut être à la même adresse : ses points lui restent. */
 { const S = "sl_training_snaps", fait = "jarvis-points-repris"; let L = null; if (!lire(fait)) try { L = JSON.parse(lire(S)) } catch {} if (Array.isArray(L)) { for (const x of L.slice(-2)) if (x?.js) copieAvant("train", x.js, new Date(x.d + "T12:00").getTime(), x.l || "gardée par l'appli") } if (lire(S) !== null) window.claude ? poser(S, null) : poser(fait, "1") }
+reserver(true);
 /* Remplace les données d'une appli (reprise d'une sauvegarde, annulation, retour en arrière). */
 function remplacer(n, txt, { copie = true, pourquoi = "avant la reprise d'une sauvegarde" } = {}) { if (lire(APPS[n].cle) === txt) return; if (copie) garderVersion(n, pourquoi); poser(APPS[n].cle, txt); toucher(n); programmer(n, 800); recharger(n); changement() }
 
@@ -577,7 +598,8 @@ async function enregistrer(nom, blob) {
   $("#ft-nom").textContent = nom; $("#ft-texte").value = await blob.text(); $("#df").showModal(); return false;
 }
 window.Jarvis = { dansClaude: !!window.claude, lire, ecrire: ecrireAppli, effacer: effacerAppli, confirmer: t => confirmer(t), dire, enregistrer, couleurs: () => COUL, prenom: () => PRENOM, sons: () => SONS, copie: garderVersion, reglages: s => ouvrir("reglages", s), visible: a => visible(a), ecranVoulu: a => ecranVoulu(a), pret: (a, J, w) => appliPrete(a, J, w), signaler: (a, x) => signaler(a, x), parJour: () => { const a = aDepenser(); return a && { ...a, calcul: calculDit(a) } }, depensesCourses: (du, au) => depensesCourses(du, au), noterTicket: (m, d, avec) => noterTicket(m, d, avec), achat: () => ouvrirAchat(), poids: (L, defaire) => agir("train", defaire ? "depeser" : "peserLot", L) };
-addEventListener("visibilitychange", () => { if (document.hidden) vider() }); addEventListener("pagehide", vider);
+addEventListener("visibilitychange", () => { if (document.hidden) { rattraper(); vider() } }); addEventListener("pagehide", vider);
+addEventListener("beforeunload", e => { if (place() === "pleine") e.preventDefault() }); // le navigateur demande avant de fermer, quand il le permet
 </script><script>
 "use strict";
 /* ============ Les vraies applis, chacune dans son cadre ============ */
@@ -998,8 +1020,9 @@ const suivre = (ch, k, avant) => { ch[k] = [ch[k]?.[0] ?? avant, etatDe(k)] };
 const defaire = (k, v) => { if (k === "prefs") return remettrePrefs(JSON.parse(v)); if (k === "seance") return regler({ seance: v || null }); if (!k.startsWith("M:")) return remplacer(k, v, { copie: false }); const id = k.slice(2); if (!v) oter(id); else if (M[id]) mettre(id, { ...M[id], f: JSON.parse(v)[3] }); peindreAccueil(true); peindre() };
 let filA = Promise.resolve();
 /* Les actions passent l'une après l'autre. lot : plusieurs actions annulées ensemble (une réponse de Jarvis). */
+const PLEIN = "mémoire pleine, ce n'est pas encore enregistré.";
 const faire = (fn, lot) => filA = filA.catch(() => {}).then(async () => {
-  const a = photo(), r = await fn(), auto = await autoQuetes(); if (lot?.L) lot.L.push(...auto.map(autoLigne)); await new Promise(f => setTimeout(f, 30)); const b = photo(), ch = lot?.ch || {};
+  const a = photo(), r = await fn(), auto = await autoQuetes(); if (lot?.L) lot.L.push(...auto.map(autoLigne)); if (lot?.L && place() === "pleine" && !lot.L.includes(majus(PLEIN))) lot.L.push(majus(PLEIN)); await new Promise(f => setTimeout(f, 30)); const b = photo(), ch = lot?.ch || {};
   for (const k in a) if (a[k] !== b[k] && a[k] !== null) ch[k] = [ch[k]?.[0] ?? a[k], b[k]];
   const id = !lot && Object.keys(ch).length ? uid() : null; if (id) garderRetour(id, ch); return { r, id, auto };
 });
@@ -1010,7 +1033,7 @@ function annuler(id) {
 }
 /* Une action lancée depuis l'accueil, avec son message et son bouton Annuler. */
 async function geste(fn, msg) {
-  try { const { r, id, auto } = await faire(fn); if (msg) avis((typeof msg === "function" ? msg(r) : msg) + (auto.length ? " " + autoDit(auto) : ""), id && ["Annuler", () => annuler(id) && avis("Annulé.")]); return r } catch (e) { avis(e?.message || "Ça n'a pas marché. Réessaie."); return null } finally { peindreAccueil(true) }
+  try { const { r, id, auto } = await faire(fn); if (msg) avis((typeof msg === "function" ? msg(r) : msg) + (auto.length ? " " + autoDit(auto) : "") + (place() === "pleine" ? " Attention : " + PLEIN : ""), id && ["Annuler", () => annuler(id) && avis("Annulé.")]); return r } catch (e) { avis(e?.message || "Ça n'a pas marché. Réessaie."); return null } finally { peindreAccueil(true) }
 }
 
 /* --- Dessin --- */
@@ -1029,6 +1052,9 @@ function peindreAccueil(force) {
   const resume = (k, t) => { const z = Z(k, "[data-r]"); if (z.textContent !== t) z.textContent = t };
   /* Ce qui demande une réponse */
   const manque = attente ? [] : ["hub", "chess", "train", "fin"].filter(k => !ouvrable(k)), q = X.quetes; let A = "";
+  const pl0 = attente ? "" : place();
+  if (pl0 === "pleine") A += `<section class="alerte" id="a-place"><h2>Mémoire pleine</h2><p>Ce navigateur n'a plus de place. Tes derniers changements (${esc(horsDit())}) disparaîtront si tu fermes Jarvis. Ce qui était enregistré avant y est toujours.</p><div class="rang"><button type="button" class="b p" data-sauver="1">Sauvegarder dans un fichier</button><button type="button" class="b" data-ouvre="reglages:donnees">Faire de la place</button></div></section>`;
+  else if (pl0 && Date.now() > (reg().placeTard || 0)) A += '<section class="alerte" id="a-place"><h2>Mémoire presque pleine</h2><p>Tout est encore enregistré, mais ce navigateur n\'a presque plus de place. Fais une sauvegarde, puis regarde ce qui en prend le plus.</p><div class="rang"><button type="button" class="b p" data-sauver="1">Sauvegarder dans un fichier</button><button type="button" class="b" data-ouvre="reglages:donnees">Faire de la place</button><button type="button" class="b" data-sauver="place">Plus tard</button></div></section>';
   if (manque.length) A += `<section class="alerte"><h2>${manque.length === 4 ? "Reprends tes données une fois" : "Encore " + pl(manque.length, "appli") + " à reprendre"}</h2><p>Tes applis tournent maintenant dans Jarvis, en entier. Donne-leur tes données : choisis tous les fichiers d'un coup.</p><ul>${manque.map(k => `<li><strong>${APPS[k].t}</strong> <span>${esc(APPS[k].ou.slice(1, 2).join(""))}</span></li>`).join("")}</ul><div class="rang"><label class="b p fich">Choisir mes fichiers<input type="file" id="fich-a" data-fich multiple accept=".json,.txt,application/json,text/plain"></label>${manque.includes("chess") ? '<button type="button" class="b" data-ouvre="chess:">Coller mes échecs</button>' : ""}</div></section>`;
   if (vif("quetes") && q.semaine_cloturee_a_faire) A += '<section class="alerte ligne"><p>La semaine de quêtes est finie : clôture-la pour ouvrir la nouvelle.</p><button type="button" class="b p" data-cloture>Clôturer</button></section>';
   else if (vif("quetes") || vif("hub")) { const j = wd(new Date()), h0 = new Date().getHours(); if (j === 0 && h0 < 12 && reg().bilan !== semISO(P(plus(T0, -1)))) A += '<section class="alerte ligne"><p>Nouvelle semaine. Regarde d\'abord ce que t\'a appris la dernière.</p><button type="button" class="b" data-bilan>Voir le bilan</button></section>' }
@@ -1091,7 +1117,7 @@ const sauvegarder = async () => { if (await toutSauver()) { regler({ sauve: Date
 /* --- Cartes : ce qu'on déplie le reste --- */
 const PLIS = "jarvis-plis"; let plis = {}; try { plis = JSON.parse(localStorage.getItem(PLIS)) || {} } catch {}
 document.querySelectorAll("[data-pli]").forEach(d => { d.open = plis[d.dataset.pli] ?? large.matches; d.firstElementChild.addEventListener("click", () => setTimeout(() => { plis[d.dataset.pli] = d.open; try { localStorage.setItem(PLIS, JSON.stringify(plis)) } catch {} })) });
-function peindreEtat() { const e = enregistre(); $("#etat-d").textContent = attente ? "J'ouvre tes données…" : e === "ok" ? "Tout est enregistré." : e === "attente" ? "Enregistrement en cours…" : "Enregistré sur cet appareil seulement." }
+function peindreEtat() { const e = enregistre(); $("#etat-d").textContent = attente ? "J'ouvre tes données…" : place() === "pleine" ? "Mémoire pleine : tes derniers changements ne sont pas enregistrés." : e === "ok" ? "Tout est enregistré." : e === "attente" ? "Enregistrement en cours…" : "Enregistré sur cet appareil seulement." }
 
 /* --- Gestes : les valeurs sont lues tout de suite, car la page peut changer avant que l'action passe --- */
 $("#v-accueil").addEventListener("change", async e => {
@@ -1107,7 +1133,7 @@ $("#v-accueil").addEventListener("click", e => {
   if (d.w) geste(() => agir("quetes", "compter", d.w, +d.n), r => r + ".");
   else if (d.jouer) { const x = aFaire.find(x => x.cle === d.jouer); if (x) jouer(x) }
   else if (d.tard) { remettrePlusTard(d.tard); peindreAccueil(true) }
-  else if (d.sauver) { if (d.sauver === "1") sauvegarder(); else { regler({ sauveTard: Date.now() + 864e5 }); peindreAccueil(true) } }
+  else if (d.sauver) { if (d.sauver === "1") sauvegarder(); else if (d.sauver === "place") { regler({ placeTard: Date.now() + 864e5 }); peindreAccueil(true) } else { regler({ sauveTard: Date.now() + 864e5 }); peindreAccueil(true) } }
   else if ("bilan" in d) d.bilan === "mois" ? ouvrirBilanMois() : ouvrirBilan();
   else if (d.seance) lancerSeance(d.seance).catch(x => avis(x.message));
   else if ("cloture" in d) { ouvrir("quetes", "week"); agir("quetes", "cloturer").catch(x => avis(x.message)) }
@@ -1374,8 +1400,9 @@ const SECTIONS = {
   })],
   courses: ["Courses", "Budget, petits-déjeuners, prix", () => avecAppli("courses", R => groupe("", champs(R.valeurs, "courses_budget", "courses_semaine", "courses_petits_dejeuners")) + groupe("Mes prix", R.prix ? `<p>${pl(R.prix, "prix corrigé", "prix corrigés")} par toi.</p><button type="button" class="b" data-prix>Revenir aux estimations</button>` : '<p class="mut">Tu n\'as corrigé aucun prix : la liste utilise les estimations.</p>'))],
   donnees: ["Données", "Sauvegarde, versions d'avant", () => {
-    const e = enregistre(), s = reg().sauve;
+    const e = enregistre(), s = reg().sauve, q = place();
     return groupe("", `<p>${e === "local" ? "Tes données sont dans ce navigateur seulement." : "Tes données sont dans ton espace privé et se retrouvent sur tes appareils. " + (e === "ok" ? "Tout est enregistré." : "Enregistrement en cours…")}</p><button type="button" class="b p" id="sauver">Tout sauvegarder</button><p class="petit mut">Un fichier contient toutes les applis, ta liste, la mémoire et les réglages. ${s ? "Dernière sauvegarde " + esc(moment(s)) + "." : ""}</p>`) +
+      (e === "local" ? groupe("Place", `<p>${q === "pleine" ? `Plus de place. Pas enregistré : ${esc(horsDit())}.` : q ? "Presque plus de place. Tout est encore enregistré." : "Il reste de la place."} Ce qui l'occupe :</p><ul class="bilan">${parts().map(([g, x]) => `<li><span>${esc(g)}</span><b>${x < .01 ? "moins de 1" : NF.format(x * 100)} %</b></li>`).join("")}</ul>`, q ? "Sauvegarde d'abord. Ensuite, supprime ce qui ne te sert plus, ici ou dans les autres pages de cette adresse." : "") : "") +
       groupe("Reprendre une sauvegarde", `<label class="b fich">Choisir des fichiers<input type="file" id="fich" data-fich multiple accept=".json,.txt,application/json,text/plain"></label><details id="d-colle"><summary>Coller une sauvegarde</summary><div class="col"><label class="ch"><span>Contenu</span><textarea rows="3" id="colle" data-colle></textarea></label><button type="button" class="b" data-reprend>Reprendre ce texte</button></div></details>`) +
       groupe("Appli par appli", DOMS.map(k => { const t = T[k]?.modif || T[k]?.at || M["h-" + k]?.at, la = !!lireVivant(k), A = avants(k);
         return `<details class="cat" id="don-${k}"><summary><span>${esc(APPS[k].n)}</span><small>${la ? t ? "modifiée " + esc(moment(t)) : "en place" : APPS[k].neuf ? "vide" : "pas encore reprise"}</small></summary><div class="col">
