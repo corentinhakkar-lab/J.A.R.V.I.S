@@ -184,7 +184,7 @@ article h2{font-size:20px;flex:none}article h3{margin-top:4px;color:var(--mut)}.
 .inter{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;min-height:44px;cursor:pointer}[role=switch]{appearance:none;width:52px;height:30px;margin:0;border-radius:15px;background:var(--ligne);border:2px solid var(--mut);position:relative;cursor:pointer;transition:background .15s}[role=switch]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--texte);transition:transform .15s}[role=switch]:checked{background:var(--or);border-color:var(--or)}[role=switch]:checked::after{transform:translateX(22px);background:var(--encre)}
 input[type=color]{width:64px;height:44px;padding:3px;border:1px solid var(--ligne);border-radius:10px;background:var(--fond);cursor:pointer}
 .teintes{display:flex;flex-wrap:wrap;gap:4px}.teintes input{appearance:none;width:44px;height:44px;margin:0;border-radius:50%;background:var(--t);border:6px solid var(--carte);cursor:pointer}.teintes input:checked{box-shadow:0 0 0 3px var(--texte)}
-fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0 0 8px}.choix{display:grid;gap:8px}.choix label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--ligne);border-radius:12px;cursor:pointer}.choix label:has(:checked){border-color:var(--or)}.choix input{appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--mut);border-radius:50%}.choix input:checked{border:7px solid var(--or)}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0 0 8px}.choix{display:grid;gap:8px}.choix label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--ligne);border-radius:12px;cursor:pointer}.choix label:has(:checked){border-color:var(--or)}.choix input{appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--mut);border-radius:50%}.choix input:checked{border:7px solid var(--or)}.voix{display:flex;align-items:center;gap:8px}.voix label{flex:1;min-width:0;min-height:48px;align-items:center}.voix span{min-width:0;overflow-wrap:anywhere}.voix .b{flex:none;min-width:96px}details>.choix{padding-top:8px}
 .seg>label{display:inline-block;position:relative}.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.seg span{display:grid;place-items:center;min-height:44px;padding:0 16px;border:1px solid var(--ligne);background:var(--fond);margin-left:-1px}.seg label:first-of-type span{border-radius:10px 0 0 10px;margin:0}.seg label:last-of-type span{border-radius:0 10px 10px 0}.seg :checked+span{background:var(--or);border-color:var(--or);color:var(--encre)}.seg :focus-visible+span{outline:3px solid var(--or2);outline-offset:2px;z-index:1;position:relative}
 .cat{border-top:1px solid var(--ligne)}.cat summary{justify-content:space-between;gap:12px;min-height:48px;list-style:none}.cat summary::-webkit-details-marker{display:none}.cat summary span{overflow-wrap:anywhere}.cat summary small{font-weight:400;font-size:14px;color:var(--mut);text-align:right}.cat[open] summary span{color:var(--or2)}.cat>.col{padding:4px 0 18px}
 @container(min-width:700px){.r{grid-template-columns:250px minmax(0,1fr)}#r-nav{border-right:1px solid var(--ligne);padding-right:14px}#r-nav button{border:0!important;border-radius:12px;padding-inline:12px}#r-nav h1{padding-left:12px}#r-corps{padding:22px 28px 40px}[data-ouvert] #r-nav,[data-ouvert] #r-corps{display:grid}.retour{display:none}#r-nav [aria-current]{background:var(--carte);color:var(--or2)}}
@@ -673,7 +673,7 @@ chess(){const s=D("chess");if(!s)return null;const o=s.o,r=jour(s.ref),a=o.auj?.
     evolution_30j:(()=>{const h=(o.hist||[]).filter(x=>x[0]>=plus(r,-30));return h.length>1?h.at(-1)[1]-h[0][1]:null})(),dernieres_parties:(o.parties||[]).slice(0,5).map(p=>({date:p.d,adversaire:p.lv===3000?"Stockfish":p.lv+" Elo",resultat:p.r===1?"gagnée":p.r?"nulle":"perdue"}))}}};
 /* Courses et menus se calcule dans l'appli : on garde sa dernière réponse tant que ses données ne changent pas. */
 let etatC=null;
-C.courses=()=>{const J=F.courses?.J;if(!J)return null;const v=lire(APPS.courses.cle)+"|"+lire(APPS.courses.cle+"-w")+jour();if(etatC?.v!==v)etatC={v,o:J.etat()};const o=etatC.o,w=o.semaines[o.semaine-1],i=(new Date().getDay()+1)%7,j=o.semaines[o.en_cours-1].menus[i];
+C.courses=()=>{const J=F.courses?.J;if(!J)return null;const v=lire(APPS.courses.cle)+"|"+lire(APPS.courses.cle+"-w")+jour();if(etatC?.v!==v){const o=J.etat(),s=o.semaines[o.en_cours-1];etatC={v:s.du<=jour()&&jour()<=s.au?v:null,o}}/* gardé seulement s'il contient la date du jour */const o=etatC.o,w=o.semaines[o.semaine-1],i=(new Date().getDay()+1)%7,j=o.semaines[o.en_cours-1].menus[i];
   return{source:"en direct",date:jour(),semaine_en_cours:o.en_cours,semaine_affichee:o.semaine,note:"Quatre semaines qui tournent, du samedi au vendredi. repas_aujourdhui vient de la semaine en cours ; articles_a_prendre et total_semaine, de la semaine affichée.",
     repas_aujourdhui:j?{midi:j.midi,soir:j.soir}:null,articles_a_prendre:w.a_prendre.length,total_semaine:w.total,budget_semaine:o.budget,semaines:o.semaines.map((s,n)=>({semaine:n+1,...s}))}};
 const calc=k=>{try{return C[k]()}catch{return null}};
@@ -956,11 +956,11 @@ async function noterTicket(montant, date = jour()) {
 /* ============ Accueil : voir et faire sans changer d'écran ============ */
 /* Chaque geste passe par la vraie appli (agir) : ses règles, son XP, ses arrondis. */
 /* --- Annuler : on garde l'état d'avant et d'après chaque action --- */
-/* « prefs » : la couleur et les sons ; « seance » : le jour de la séance déjà comptée ; « M:id » : une fiche de Jarvis (tâche, souvenir). */
+/* « prefs » : la couleur, les sons et la voix ; « seance » : le jour de la séance déjà comptée ; « M:id » : une fiche de Jarvis (tâche, souvenir). */
 const fiche = id => M[id] ? JSON.stringify([M[id].k, M[id].t, M[id].ech ?? null, !!M[id].f]) : "";
-const etatDe = k => k.startsWith("M:") ? fiche(k.slice(2)) : k === "seance" ? reg().seance ?? "" : k === "prefs" ? JSON.stringify([reg().couleur ?? null, reg().sons ?? null]) : lire(APPS[k].cle) ?? (APPS[k].neuf ? "{}" : null);
+const etatDe = k => k.startsWith("M:") ? fiche(k.slice(2)) : k === "seance" ? reg().seance ?? "" : k === "prefs" ? JSON.stringify(PREFS.map(c => reg()[c] ?? null)) : lire(APPS[k].cle) ?? (APPS[k].neuf ? "{}" : null);
 const photo = () => Object.fromEntries([...DOMS, "prefs"].map(k => [k, etatDe(k)])), retours = {};
-const remettrePrefs = ([couleur, sons]) => { const r = { ...reg() }; delete r.couleur; delete r.sons; mettre("reglages", { ...r, ...(couleur !== null && { couleur }), ...(sons !== null && { sons }) }); appliquerPrefs(); peindreReglages() };
+const PREFS = ["couleur", "sons", "voixClaude", "voixAppareil", "debit"], remettrePrefs = V => { const r = { ...reg() }; PREFS.forEach((c, i) => { if (V[i] === null) delete r[c]; else r[c] = V[i] }); mettre("reglages", r); appliquerPrefs(); peindreReglages() };
 const garderRetour = (id, ch) => { retours[id] = ch; const L = Object.keys(retours); if (L.length > 12) delete retours[L[0]] };
 /* Une fiche ajoutée ou changée se défait comme le reste. avant : son état d'avant, vide si elle n'existait pas. */
 const suivre = (ch, k, avant) => { ch[k] = [ch[k]?.[0] ?? avant, etatDe(k)] };
@@ -1134,6 +1134,8 @@ const REGL = {
   prenom: { a: "hub", t: "texte", n: "Prénom", d: "Affiché à l'accueil et dans tes applis." },
   couleur: { t: "couleur", n: "Couleur" },
   sons: { t: "oui", n: "Sons", d: "Quêtes, séances, finances et alarme de repos." },
+  voix_nom: { t: "choix", n: "Voix", get o() { return choixVoix() }, pose: v => regler({ [cleVoix()]: v }) }, // la liste dépend de l'appareil
+  debit: { t: "choix", n: "Vitesse de lecture", get o() { return aVoix() ? DEBITS : [] }, pose: v => regler({ debit: +v }) },
   shugyo_depart: { a: "hub", t: "date", n: "Départ du Shugyo" },
   echecs_palier: { a: "chess", t: "choix", n: "Palier", d: "Le niveau à partir duquel ton parcours commence." },
   echecs_pseudo: { a: "chess", t: "texte", n: "Mon pseudo", d: "Le nom écrit dans tes parties PGN : l'analyse sait alors quelle couleur tu avais." },
@@ -1156,12 +1158,13 @@ async function changerReglage(c, v) {
   const r = REGL[c]; if (!r) throw new Error("Réglage inconnu.");
   if (r.t === "nombre") { v = String(v).trim() === "" ? 0 : nombre(v); if (Number.isNaN(v)) throw new Error("Écris un nombre.") }
   if (r.a) { v = await agir(r.a, "regler", c, v); RV[r.a] = F[r.a].J.reglages(); if (c === "prenom") appliquerPrefs() }
+  else if (r.pose) { const L = options(c), x = L.find(o => o[0] === String(v)) || L.find(o => sansAcc(o[1]) === sansAcc(String(v))); if (!L.length) throw new Error("Je ne peux pas lire à voix haute ici."); if (!x) throw new Error("Choix possibles : " + L.map(o => o[1]).join(", ") + "."); r.pose(v = x[0]) }
   else { if (c === "couleur" && !estHex(v)) throw new Error("Couleur attendue, par exemple #D4AF37."); regler({ [c]: c === "sons" ? !!v : v.toUpperCase() }); appliquerPrefs(); v = reg()[c] }
   return enMots(c, v);
 }
 /* Valeurs actuelles, pour l'assistant. */
 async function valeursReglages() {
-  const V = { couleur: enMots("couleur", COUL.choix), sons: SONS }; for (const a of new Set(Object.values(REGL).map(r => r.a).filter(Boolean))) if (ouvrable(a)) { RV[a] = await agir(a, "reglages"); Object.assign(V, RV[a].valeurs) }
+  const V = { couleur: enMots("couleur", COUL.choix), sons: SONS, ...(aVoix() && { voix_nom: voixChoisie(), debit: String(debit()) }) }; for (const a of new Set(Object.values(REGL).map(r => r.a).filter(Boolean))) if (ouvrable(a)) { RV[a] = await agir(a, "reglages"); Object.assign(V, RV[a].valeurs) }
   return { valeurs: V, choix: Object.fromEntries(Object.keys(REGL).filter(c => REGL[c].t === "choix" && options(c).length).map(c => [c, options(c).map(o => o.slice(0, 2).join(" : "))])) };
 }
 
@@ -1182,6 +1185,14 @@ function avecAppli(k, dessin) {
   if (F[k]?.J) RV[k] = F[k].J.reglages(); else charger(k);
   return RV[k] ? dessin(RV[k]) : '<p class="mut">J\'ouvre les réglages…</p>';
 }
+/* La voix : une ligne par voix, avec de quoi l'entendre avant de choisir. */
+function champVoix() {
+  if (!aVoix()) return groupe("Voix de Jarvis", '<p class="mut">Jarvis ne peut pas lire à voix haute ici.</p>'); const L = choixVoix(), v = voixChoisie(), aide = window.claude ? "Les voix de Claude. En français, elles peuvent se ressembler." : "Les voix françaises que ce navigateur laisse utiliser." + (iOS ? " Une voix téléchargée dans les réglages de l'iPhone n'y figure pas forcément." : "");
+  const ligne = ([k, n, x], i) => { const id = "essai:" + k; return `<div class="voix"><label><input type="radio" name="voix" id="r-vx-${i}" data-r="voix_nom" value="${esc(k)}" ${k === v ? "checked" : ""}><span>${esc(n)}${x ? `<small>${esc(x)}</small>` : ""}</span></label><button type="button" class="b" data-lire="${esc(id)}" aria-label="Écouter, ${esc(n)}">${etat === "parole" && lu === id ? "Arrêter" : "Écouter"}</button></div>` };
+  const T = L.map((o, i) => [ligne(o, i), o]), gardees = T.filter(([, o]) => !o[3] || o[0] === v), autres = T.filter(([, o]) => o[3] && o[0] !== v);
+  return groupe("Voix de Jarvis", (plat ? "" : `<label class="inter"><span><span>Lire les réponses à voix haute</span></span><input type="checkbox" role="switch" id="r-voix" ${reg().voix ? "checked" : ""}></label>`) +
+    (L.length ? `<fieldset class="choix"><legend>Voix</legend>${gardees.map(x => x[0]).join("")}</fieldset>${autres.length ? `<details class="cat" id="v-autres"><summary><span>Autres voix</span><small>${autres.length}, plus artificielles</small></summary><div class="choix">${autres.map(x => x[0]).join("")}</div></details>` : ""}<p class="mut">${aide}</p>` : '<p class="mut">Ce navigateur ne propose aucune voix française : il lira avec sa voix habituelle.</p>') + champs({ debit: String(debit()) }, "debit"));
+}
 const groupe = (titre, h, aide = "") => `<section class="grp">${titre ? `<h3>${esc(titre)}</h3>` : ""}${aide ? `<p class="mut">${aide}</p>` : ""}${h}</section>`;
 
 /* --- Les sections, dans l'ordre de la barre --- */
@@ -1197,8 +1208,8 @@ const SECTIONS = {
       <form id="f-shu" class="col"><label class="ch"><span>Date de départ</span><input type="date" id="shu" required value="${valeurs.shugyo_depart}"></label><div class="rang"><button class="b p" value="deplacer">Déplacer le départ</button><button class="b" value="zero">Repartir à zéro à cette date</button></div></form>`, "Déplacer le départ garde tes cases cochées. Repartir à zéro archive le parcours en cours.") +
     (s.archives.length ? groupe("Parcours archivés", `<ul class="liste">${s.archives.map(a => `<li><div>${esc(court(a.debut))} au ${esc(long(a.fin))}<small style="display:block">${pl(a.complets, "jour")} à 6 sur 6, ${pl(a.coches, "case cochée", "cases cochées")}</small></div><button type="button" data-shu="${a.i}">Reprendre</button></li>`).join("")}</ul>`) : ""))],
   chess: ["Échecs", "Palier, pseudo", () => avecAppli("chess", R => groupe("", champs(R.valeurs, "echecs_palier", "echecs_pseudo")))],
-  jarvis: ["Jarvis", "Voix, façon de répondre, mémoire", () =>
-    groupe("", (aVoix() && !plat ? `<label class="inter"><span><span>Lire les réponses à voix haute</span></span><input type="checkbox" role="switch" id="r-voix" ${reg().voix ? "checked" : ""}></label>` : "") + `<label class="ch"><span>Comment il doit te répondre</span><textarea id="cons" rows="3" placeholder="Va droit au but. Propose toujours une prochaine action.">${esc(reg().consignes || "")}</textarea></label>`) +
+  jarvis: ["Jarvis", "Voix, façon de répondre, mémoire", () => champVoix() +
+    groupe("", `<label class="ch"><span>Comment il doit te répondre</span><textarea id="cons" rows="3" placeholder="Va droit au but. Propose toujours une prochaine action.">${esc(reg().consignes || "")}</textarea></label>`) +
     groupe("Mémoire", `<ul class="liste">${liste("memoire").map(m => `<li><div>${esc(m.t)}</div><button type="button" data-sup="${esc(m.id)}">Oublier</button></li>`).join("") || '<li class="mut">Rien de retenu pour l\'instant.</li>'}</ul><form id="fm" class="ajout"><input type="text" id="im" aria-label="À retenir" placeholder="Je ne travaille pas le mercredi après-midi" autocomplete="off"><button class="b">Ajouter</button></form>`, "Ce que Jarvis garde d'une conversation à l'autre. Dis-lui « retiens que… », ou ajoute-le ici.")],
   train: ["Sport", "Programme et cycle", () => avecAppli("train", R =>
     groupe("", champs(R.valeurs, "sport_programme"), "Changer de programme range tes séances actuelles : tu les retrouves en y revenant. XP, records et historique ne bougent pas.") +
@@ -1476,7 +1487,7 @@ const DIT = {
     const r = x.budget_semaine - d.total; return `${r >= 0 ? `Il te reste ${euros(arr(r))} pour les courses` : `Tu dépasses de ${euros(arr(-r))} le budget des courses`}, du ${court(s.du)} au ${court(s.au)} : ${euros(d.total)} notés dans ${d.categorie}, sur ${euros(x.budget_semaine)}.`;
   },
   async depenses(s) {
-    exige("fin"); const p = periode(s); let q = sansPeriode(s).replace(/^.*?\b(?:depens(?:e|es|er|ees?)|payes?|coutes?|coute)\b/, " ").replace(/[?.!]/g, " ").replace(/^\s*(?:(?:j'ai|on a|total|en tout|deja|environ|m'ont|m'a|ont|a|en|pour|dans|chez|au|aux|les?|la|l'|des?|du|d'|mes|ma|mon|je|tu|est-ce que)(?:\s+|(?<=')))+/, "").trim();
+    exige("fin"); const p = periode(s); let q = sansPeriode(s).replace(/^.*?\b(?:depens(?:e|es|er|ees?)|payes?|coutes?|coute)\b/, " ").replace(/[?.!]/g, " ").replace(/^\s*(?:(?:j'ai|on a|total|en tout|deja|environ|m'ont|m'a|ont|a|en|pour|dans|chez|au|aux|les?|la|des?|du|mes|ma|mon|je|tu|est-ce que)\s+|[ld]'\s*)+/, "").trim();
     if (!q) { const m = /cout|pay/.test(s) && s.match(/\b(?:mes|les|le|la|mon|ma)\s+([a-z' -]+?)\s+(?:m'(?:ont|a)|ont|a)\b/); if (m) q = m[1] }
     const c = q.length > 2 ? await agir("fin", "categorie", q) : null, G = D("fin").o, dep = !q && G.tx.filter(t => t.date >= p.du && t.date <= p.au && !/revenu|epargne/.test(G.cats.find(c => c.id === t.cat)?.group || "pro"));
     const r = q ? operations({ du: p.du, au: p.au, ...(c ? { categorie: c.nom } : { texte: q }) }) : { nombre: dep.length, total: arr(dep.reduce((a, t) => a + (+t.amount || 0), 0)) };
@@ -1577,6 +1588,13 @@ async function comprendre(q0, lot) {
   }
   if (!question && new RegExp(`^${VERBES_FAITS}(?:fait|faire|fini|finir|termine[r]?) (?:ma |la |une |mon )?(?:seance|muscu|entrainement|sport|renforcement)\\b`).test(s)) {
     const r = await compterSeance(lot); if (r?.deja) return `Ta séance du jour est déjà comptée dans « ${r.q.nom} ».`; if (r) { lot.L.push(r.r); return `C'est compté : ${r.r}. Le détail de la séance se note dans Sport.` }
+  }
+
+  /* --- Sa voix --- */
+  if (/^(?:change[rz]?|choisi[rs]?|modifie[rz]?) (?:de |ta |la |ma )?voix\b/.test(nu1)) { lot.ouvre = ["reglages", "jarvis"]; lot.muet = true; return aVoix() ? "J'ouvre le choix de la voix." : "Je ne peux pas lire à voix haute ici." }
+  if ((m = nu1.match(/^parle (?:un peu |beaucoup )?(plus vite|moins vite|plus lentement|moins lentement|normalement)$/))) {
+    const i = DEBITS.findIndex(d => +d[0] === +debit()), k = m[1] === "normalement" ? 1 : Math.max(0, Math.min(DEBITS.length - 1, i + (/^(?:plus vite|moins lentement)$/.test(m[1]) ? 1 : -1))); if (k === i && aVoix()) return `C'est déjà la vitesse « ${DEBITS[k][1].toLowerCase()} ».`;
+    const { r } = await faire(() => changerReglage("debit", DEBITS[k][0]), lot); lot.L.push("Vitesse de lecture : " + r); return `Vitesse de lecture : ${r.toLowerCase()}.`;
   }
 
   /* --- Ouvrir un écran --- */
@@ -1773,14 +1791,32 @@ const haut=()=>{const q=$("#q");q.style.height="auto";q.style.height=Math.min(16
 const humeur=e=>{etat=e;document.querySelectorAll("[data-lire]").forEach(b=>b.textContent=e==="parole"&&b.dataset.lire===lu?"Arrêter":"Écouter");$("#humeur").textContent={ecoute:"Je t'écoute",reflexion:"Je réfléchis",parole:"Je parle",repos:""}[e];document.body.classList.toggle("actif-voix",e==="ecoute");
   $("#mic").setAttribute("aria-pressed",e==="ecoute");$("#ic").setAttribute("d",occupe?"M7 7h10v10H7z":"M12 19V5M6 11l6-6 6 6");$("#envoi").setAttribute("aria-label",occupe?"Arrêter":"Envoyer");if(calme.matches)requestAnimationFrame(tracer)};
 const nu=t=>t.replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").replace(/https?:\/\/\S+/g,"").replace(/[*_#`]/g,"").replace(/^\s*-\s+/gm,"").trim();
-let lu=null,plat=false,sonOn=false;const vocal=()=>plat?sonOn:!!reg().voix;
-async function lireVoix(t,id,clic){const x=nu(t);if(!x)return;lu=id;
+/* --- La voix choisie. Dans Claude : ses voix. Ailleurs : les voix françaises que le navigateur donne. Deux choix séparés : ce ne sont pas les mêmes. ---
+   Safari cache les voix téléchargées et montre parfois deux fois la même (github.com/readium/speech, docs/WebSpeech.md). */
+let voixC=["buttery","airy","glassy","rounded"];const cleVoix=()=>window.claude?"voixClaude":"voixAppareil",PAYS={FR:"France",CA:"Canada",BE:"Belgique",CH:"Suisse",LU:"Luxembourg"};
+const VIEILLES=/^(?:eddy|flo|grandma|grandpa|grand-mere|grand-pere|jacques|reed|rocko|sandy|shelley)\b/; // Eloquence : des voix artificielles, installées d'office par Apple
+function voixFr(){
+  const D=new Map();for(const v of window.speechSynthesis?.getVoices()||[]){const lang=String(v.lang).replace("_","-");if(!/^fr\b/i.test(lang))continue;
+    const nom=v.name.replace(/^Microsoft |^Android Speech Recognition and Synthesis from /g,"").replace(/ Online| - French.*$| ?\([^()]*(?:\([^()]*\))?[^()]*\)/gi,"").trim()||v.name,s=v.voiceURI+" "+v.name,pays=lang.slice(3,5).toUpperCase();
+    const q=/eloquence/i.test(s)||VIEILLES.test(sansAcc(nom))?0:/premium/i.test(s)?4:/enhanced|am[ée]lior|natural|google/i.test(s)?3:/super-compact/i.test(s)?1:2,id=nom+"|"+lang;if(!(D.get(id)?.q>=q))D.set(id,{id,v,nom,q,pays})}
+  return[...D.values()].sort((a,b)=>!a.q-!b.q||(b.pays==="FR")-(a.pays==="FR")||b.q-a.q||a.nom.localeCompare(b.nom))}
+/* [identifiant, nom, détail, à part] ; « » : le choix automatique. */
+const choixVoix=()=>{if(window.claude)return tts?[["","Celle de mes réglages Claude",""],...voixC.map(v=>[v,majus(v),""])]:[];const L=voixFr();return L.length?[["","Automatique",L[0].nom+" en ce moment"],...L.map(x=>[x.id,x.nom,[PAYS[x.pays]||"",x.q===4?"qualité supérieure":/enhanced|am[ée]lior/i.test(x.v.voiceURI+x.v.name)?"qualité améliorée":""].filter(Boolean).join(", "),!x.q])]:[]};
+const voixChoisie=()=>{const v=reg()[cleVoix()]||"";return choixVoix().some(o=>o[0]===v)?v:""},DEBITS=[["0.8","Lente"],["1","Normale"],["1.2","Rapide"],["1.4","Très rapide"]],debit=()=>DEBITS.some(d=>d[0]===String(reg().debit))?reg().debit:1;
+const essayer=v=>lireVoix(`Bonjour${PRENOM?" "+PRENOM:""}. Je suis Jarvis, et voici ma voix.`,"essai:"+v,true,v);
+/* Des morceaux courts : une lecture de plus de 14 secondes peut s'arrêter en route dans Chrome (même source). */
+function morceaux(x,n=200){const L=[];for(const p of x.split(/\n+/)){let c="";for(let s of p.trim().replace(/([.!?…:;])\s+/g,"$1\n").split("\n")){while(s.length>n){const i=s.lastIndexOf(" ",n);if(c)L.push(c);c="";L.push(s.slice(0,i>0?i:n));s=s.slice(i>0?i:n).trim()}if(c&&(c+" "+s).length>n){L.push(c);c=s}else c=(c+" "+s).trim()}if(c)L.push(c)}return L}
+let lu=null,plat=false,sonOn=false,file=[];const vocal=()=>plat?sonOn:!!reg().voix;
+async function lireVoix(t,id,clic,voix=voixChoisie()){const x=nu(t);if(!x)return;lu=id;
   if(tts){const L=[];for(const p of x.split(/\n+/)){let r=p.trim();while(r.length>1500){let i=r.lastIndexOf(". ",1500);i=i>0?i+1:1500;L.push({text:r.slice(0,i)});r=r.slice(i).trim()}if(r)L.push({text:r})}
-    try{await tts.speak(L.length===1?L[0].text:L,{language:"fr"})}catch(e){if(plat&&!sonOn){if(clic)avis("Active d'abord le son avec le bouton en haut à droite.");return}if(e?.code==="not_granted"){tts=null;majVoix()}else if(e?.code==="rate_limited")avis("Lecture vocale limitée pour l'instant.")}}
-  else if(window.speechSynthesis&&!window.claude){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang="fr-FR";const v=speechSynthesis.getVoices().find(v=>/^fr/.test(v.lang));if(v)u.voice=v;u.onstart=()=>humeur("parole");u.onend=u.onerror=()=>{if(etat==="parole")humeur("repos")};speechSynthesis.speak(u)}}
+    try{await tts.speak(L.length===1?L[0].text:L,{language:"fr",rate:debit(),...(voix&&{voice:voix})})}catch(e){if(plat&&!sonOn){if(clic)avis(vue==="reglages"&&!document.body.classList.contains("causant")?"Ouvre Jarvis, active le son en haut à droite, puis réessaie.":"Active d'abord le son avec le bouton en haut à droite.");return}if(e?.code==="not_granted"){tts=null;majVoix()}else if(e?.code==="rate_limited")avis("Lecture vocale limitée pour l'instant.")}}
+  else if(window.speechSynthesis&&!window.claude){speechSynthesis.cancel();const V=voixFr(),v=(V.find(o=>o.id===voix)||V[0])?.v,L=file=morceaux(x).map(m=>{const u=new SpeechSynthesisUtterance(m);u.lang=v?.lang||"fr-FR";if(v)u.voice=v;u.rate=debit();return u}); // file : gardée, sinon Safari peut perdre la fin
+    const fin=()=>{if(file===L&&etat==="parole")humeur("repos")};L[0].onstart=()=>{if(file===L)humeur("parole")};L.forEach(u=>u.onerror=fin);L.at(-1).onend=fin;L.forEach(u=>speechSynthesis.speak(u))}}
 function taire(){try{tts?.stop()}catch{}try{if(!window.claude)window.speechSynthesis?.cancel()}catch{}if(etat==="parole")humeur("repos")}
 const aVoix=()=>!!(tts||(window.speechSynthesis&&!window.claude));
 const majVoix=()=>{const b=$("#voix");b.hidden=!aVoix()||plat;b.setAttribute("aria-pressed",!!reg().voix);b.textContent=reg().voix?"Voix active":"Voix"};
+/* La liste des voix arrive parfois après l'ouverture de la page, sans prévenir sur iPhone. */
+if(!window.claude&&window.speechSynthesis){let n=0;const v=()=>{if(voixFr().length)peindreReglages();else if(n++<20)setTimeout(v,300)};speechSynthesis.addEventListener?.("voiceschanged",()=>peindreReglages());setTimeout(v,300)}
 /* ============ Écouter ============ */
 /* Dans Claude : sa dictée. Ailleurs : la reconnaissance du navigateur, ou le micro du clavier quand l'iPhone la refuse.
    WebKit ne la fournit pas aux applis de l'écran d'accueil (bugs.webkit.org, 225298) : elle y est présente mais échoue. */
@@ -1829,7 +1865,7 @@ function peindre(fil) { appliquerPrefs(); peindreAccueil(); peindreReprise(); pe
 async function reprendreTextes(X) {
   const L = []; let v = false, j = null; for (const t of X) { L.push(...reconnaitre(t)); v ||= vieilleCopie(t); try { const o = JSON.parse(t); if (o?.app === "jarvis" && o.jarvis) j = o.jarvis } catch {} }
   if (j) for (const id in j) if (/^(t-|m-)[a-z0-9]+$/.test(id) && !M[id] && ["tache", "memoire"].includes(j[id]?.k)) mettre(id, j[id]);
-  { const r = j?.reglages; if (r) { const b = { ...(typeof r.voix === "boolean" && { voix: r.voix }), ...(typeof r.consignes === "string" && { consignes: r.consignes.slice(0, 2000) }), ...(estHex(r.couleur) && { couleur: r.couleur }), ...(typeof r.sons === "boolean" && { sons: r.sons }) }; mettre("reglages", { ...b, ...M.reglages, k: "reglages" }); majVoix(); appliquerPrefs() } }
+  { const r = j?.reglages; if (r) { const b = { ...(typeof r.voix === "boolean" && { voix: r.voix }), ...(typeof r.consignes === "string" && { consignes: r.consignes.slice(0, 2000) }), ...(estHex(r.couleur) && { couleur: r.couleur }), ...(typeof r.sons === "boolean" && { sons: r.sons }), ...Object.fromEntries(["voixClaude", "voixAppareil"].filter(c => typeof r[c] === "string").map(c => [c, r[c].slice(0, 200)])), ...(DEBITS.some(x => x[0] === String(r.debit)) && { debit: r.debit }) }; mettre("reglages", { ...b, ...M.reglages, k: "reglages" }); majVoix(); appliquerPrefs() } }
   await bilanReprise(L, v);
 }
 
@@ -1842,7 +1878,7 @@ document.addEventListener("click", async e => {
   else if ("x" in d) b.closest("dialog").close();
   else if (d.i) demander(IDEES[d.i][1]);
   else if ("o" in d) valider(d.m, d.c, !!d.o);
-  else if (d.lire) { if (lu === d.lire && etat === "parole") taire(); else lireVoix(msgs().find(m => m.id === d.lire).t, d.lire, true) }
+  else if (d.lire) { if (lu === d.lire && etat === "parole") taire(); else if (d.lire.startsWith("essai:")) essayer(d.lire.slice(6)); else lireVoix(msgs().find(m => m.id === d.lire).t, d.lire, true) }
   else if (d.copie) copier(msgs().find(m => m.id === d.copie).t);
   else if (d.annule) annulerMsg(d.annule);
   else if (d.sup) { oter(d.sup); peindre() }
@@ -1876,7 +1912,7 @@ if (window.claude?.use) {
   u("downloads").then(d => telecharge = d);
   u("sample").then(async s => { sample = s; lim = await s?.limits?.().catch(() => null); $("#web").hidden = !lim?.webSearch });
   u("mcp").then(m => mcp = m);
-  u("tts").then(async t => { tts = t; if (t?.soundButton) { $("#son").hidden = false; $("#voix").hidden = true; plat = await t.soundButton($("#son"), { tone: "dark" }).catch(() => false); $("#son").hidden = !plat; if (plat) t.onSound?.(e => { sonOn = e.on }) } t?.onState(({ state }) => { if (state === "speaking") humeur("parole"); else if (state === "idle" && etat === "parole") humeur("repos") }); majVoix(); if (!occupe) peindreFil() });
+  u("tts").then(async t => { tts = t; if (t?.soundButton) { $("#son").hidden = false; $("#voix").hidden = true; plat = await t.soundButton($("#son"), { tone: "dark" }).catch(() => false); $("#son").hidden = !plat; if (plat) t.onSound?.(e => { sonOn = e.on }) } t?.onState(({ state }) => { if (state === "speaking") humeur("parole"); else if (state === "idle" && etat === "parole") humeur("repos") }); majVoix(); if (!occupe) peindreFil(); const L = await t?.voices?.().catch(() => null); if (L?.length) voixC = L; peindreReglages() });
   u("dictation").then(d => { dict = d; $("#mic").hidden = !d; if (!d) return; d.onPartial(({ text }) => entendu(text)); d.onFinal(({ text }) => entendu(text, true)); d.onState(({ state }) => { if (state === "idle" && etat === "ecoute") finir() }) });
   const CH = ["q", "noter", "it", "im", "ev", "pri", "art", "op-m", "op-l"]; claude.hot?.snapshot?.(() => ({ c: CH.map(i => $("#" + i)?.value || ""), vue, section })); claude.hot?.ready?.(d => { d?.c?.forEach((v, i) => { const e = $("#" + CH[i]); if (v && e && !e.value) e.value = v }); if (APPS[d?.vue] || d?.vue === "reglages") ouvrir(d.vue, d.vue === "reglages" ? d.section : undefined) });
 }
