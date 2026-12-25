@@ -219,7 +219,7 @@ html{scroll-padding-top:62px}html:has(.sous-onglets:not([hidden])){scroll-paddin
 /* Quêtes : ce que commun.css ne sait pas faire. Les onglets sont affichés par la Journée. */
 .FOR,.STR{color:#FF9A57}.INT{color:#8FB4FF}.VOL{color:#A9B7CC}.SAG,.VIT{color:var(--ok)}.SOC,.CHA{color:#E4C98F}.PRO,.WIS{color:#B9A8FF}
 .stats-flex{display:grid;gap:14px;justify-items:center}.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;width:100%}#radar{max-width:100%;height:auto!important}@media(min-width:760px){.stats-flex{grid-template-columns:1fr auto;align-items:center}}
-.stat .c{color:var(--mut)}.bdg{margin-left:4px;font-size:14px}
+.stat .c{color:var(--mut)}.bdg{margin-left:4px;font-size:14px}.auto-d{display:block;color:var(--mut);font-weight:400}.auto-q{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.auto-q p{grid-column:1/-1;margin:0}.auto-q p:empty{display:none}
 /* Quêtes du jour */
 .tq{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;text-align:left}.tq-label{flex:1;line-height:1.35}.tq-xp{font-size:14px;color:var(--mut);white-space:nowrap}
 .tq.done .tq-label{color:var(--mut);text-decoration:line-through}.tq.passe{opacity:.7}.tq.mtn .tq-label{color:var(--or2)}
@@ -526,8 +526,17 @@ const COMP={
   SOC:{name:'Social',ic:'🦁',desc:'Relations, amitié, famille',color:'#E4C98F'},
   PRO:{name:'Prospérité',ic:'🦅',desc:'Projets, finances, ambition',color:'#B9A8FF'}
 };
-function pauseHTML(q,dow){return `<div style="display:grid;gap:8px"><label class="row"><input id="ps-pause" type="checkbox" ${q&&q.paused?'checked':''}> Mettre en pause (masquée, sans impact sur tes stats)</label>${dow?`<div><div class="dim" style="margin-bottom:6px">Jours actifs</div><div class="jours-actifs">${['L','M','M','J','V','S','D'].map((l,i)=>`<label><input class="ps-dow" type="checkbox" ${!q||!q.dow||q.dow[i]!==false?'checked':''}>${l}</label>`).join('')}</div></div>`:''}</div>`;}
+function pauseHTML(q,dow){return `<div style="display:grid;gap:8px"><label class="row" style="flex-wrap:nowrap"><input id="ps-pause" type="checkbox" ${q&&q.paused?'checked':''}> Mettre en pause (masquée, sans impact sur tes stats)</label>${dow?`<div><div class="dim" style="margin-bottom:6px">Jours actifs</div><div class="jours-actifs">${['L','M','M','J','V','S','D'].map((l,i)=>`<label><input class="ps-dow" type="checkbox" ${!q||!q.dow||q.dow[i]!==false?'checked':''}>${l}</label>`).join('')}</div></div>`:''}</div>`;}
 function readPause(dow){const o={paused:!!document.getElementById('ps-pause').checked};if(dow)o.dow=[...document.querySelectorAll('.ps-dow')].map(c=>c.checked);return o;}
+/* Une quête du jour qui se coche toute seule, dès un nombre de pas ou d'heures de sommeil. Le calcul est dans js/auto.js. */
+const AUTO={pas:['pas','Nombre de pas','8000','Les pas notés dans Journée, ou repris de Santé, cochent la quête dès ce nombre atteint.'],sommeil:['h de sommeil','Heures de sommeil','7 ou 7h30','La nuit compte pour le jour du réveil.']};
+const autoTxt=a=>a.k==='sommeil'?Math.floor(a.v)+' h'+(a.v%1?' '+String(Math.round(a.v%1*60)).padStart(2,'0'):'')+' de sommeil':a.v.toLocaleString('fr-FR')+' pas';
+function autoHTML(q){const a=q&&q.auto;return `<div class="auto-q"><label class="fld">Se coche toute seule<select id="dq-auto" onchange="autoChoix(true)"><option value="">Non</option><option value="pas"${a&&a.k==='pas'?' selected':''}>Mes pas</option><option value="sommeil"${a&&a.k==='sommeil'?' selected':''}>Mon sommeil</option></select></label><label class="fld" id="dq-avl"><span></span><input id="dq-av" autocomplete="off" value="${a?String(a.v).replace('.',','):''}"></label><p class="dim" id="dq-aide"></p></div>`;}
+function autoChoix(neuf){const k=document.getElementById('dq-auto').value,l=document.getElementById('dq-avl'),i=document.getElementById('dq-av'),x=AUTO[k];l.hidden=!x;if(neuf)i.value='';document.getElementById('dq-aide').textContent=x?x[3]+' Les jours déjà passés de la semaine comptent aussi.':'';if(!x)return;l.firstElementChild.textContent=x[1];i.placeholder='Ex. : '+x[2];i.inputMode=k==='pas'?'numeric':'text';if(neuf)i.focus();}
+/* false : pas de suivi. null : seuil illisible, on reste dans la fenêtre. */
+function readAuto(){const k=document.getElementById('dq-auto').value,t=document.getElementById('dq-av').value.trim().toLowerCase();if(!k)return false;let v;if(k==='pas')v=parseInt(t.replace(/[^\d]/g,''),10);else{const m=t.match(/^(\d{1,2})\s*h(?:eures?)?\s*(\d{1,2})?$/);v=m?+m[1]+(+m[2]||0)/60:parseFloat(t.replace(',','.'));}
+  if(k==='pas'?!(v>0&&v<200000):!(v>0&&v<=14)){toast(k==='pas'?'Écris le nombre de pas à atteindre.':'Écris la durée à atteindre, par exemple 7 ou 7h30.');document.getElementById('dq-av').focus();return null;}return{k,v:k==='pas'?v:Math.max(.25,Math.round(v*4)/4)};}
+const autoDit=d=>d.auto?`<small class="auto-d">Dès ${autoTxt(d.auto)}</small>`:'';
 function qArr(k){return k==='boss'?S.boss:S.monthly;}
 function qStep(q){if(q&&q.step>0)return q.step;return /page/i.test((q&&q.unit)||'')?10:1;}
 function bumpQ(k,id,d){const q=qArr(k).find(x=>x.id===id);if(!q)return;q.cur=Math.max(0,(q.cur||0)+d);render();}
@@ -907,7 +916,7 @@ function renderToday(){
     const v=d.days[todayIdx];
     return `<button class="tq ${v===true?'done':(v==='ko'?'fail':'')}" onclick="toggleDay(${di},${todayIdx})">
       <span class="tq-check">${v==='ko'?'✕':''}</span>
-      <span class="tq-label">${esc(d.label)}${bdg(d,d.statRewards)}</span>
+      <span class="tq-label">${esc(d.label)}${bdg(d,d.statRewards)}${autoDit(d)}</span>
       <span class="tq-xp">+${d.xp} XP</span></button>`;
   }).join('')||'<span class="dim">Aucune quête du jour.</span>';
 }
@@ -1003,7 +1012,7 @@ function renderWeek(){
     const cells=d.days.map((v,i)=>`<span class="day ${v===true?'on':(v==='ko'?'ko':'')}${(i===todayIdx&&!_pending)?' today':''}" role="button" tabindex="0" onclick="toggleDay(${di},${i})" title="${dn[i]}${v===true?' \u2014 valid\u00e9':(v==='ko'?' \u2014 non valid\u00e9':'')}">${v==='ko'?'\u2715':dn[i]}</span>`).join('');
     const n=d.days.filter(v=>v===true).length;
     const rw=Object.keys(d.statRewards||{}).map(s=>'+'+d.statRewards[s]+' '+s).join(' ');
-    return `<tr><td class="q-tete"><b>${esc(d.label)}${bdg(d,d.statRewards)}${d.season?' <span class="pill">habitude</span>':''}</b><button class="icobtn nu" onclick="openDailyModal('${d.id}')" title="Modifier la quête" aria-label="Modifier">✎</button><div class="dim">${rw?rw+' dès 5 jours':'pas de stat'}<span class="dq-xp">+${d.xp} XP par jour</span></div></td>
+    return `<tr><td class="q-tete"><b>${esc(d.label)}${bdg(d,d.statRewards)}${d.season?' <span class="pill">habitude</span>':''}${autoDit(d)}</b><button class="icobtn nu" onclick="openDailyModal('${d.id}')" title="Modifier la quête" aria-label="Modifier">✎</button><div class="dim">${rw?rw+' dès 5 jours':'pas de stat'}<span class="dq-xp">+${d.xp} XP par jour</span></div></td>
       <td>${d.xp}</td><td>${cells}</td>
       <td><b class="${n>=5?'VIT':''}">${n}</b>/7</td></tr>`;
   }).join('');
@@ -1390,6 +1399,7 @@ function renderConstance(h){
 function constDetail(ri,i){CONST_SEL=(CONST_SEL&&CONST_SEL[0]===ri&&CONST_SEL[1]===i)?null:[ri,i];renderConstance(S.history);}
 function performClose(wid,wk,x){
   S.history.push({weekId:wid, xp:x.final, base:wk.xp, streak:x.streak, mult:x.mult, days:x.dayCounts, nd:x.nd,
+    np:[0,1,2,3,4,5,6].map(i=>S.week.dailies.filter(d=>d.days[i]===true||!d.paused&&!(d.dow&&d.dow[i]===false)).length), // cases prévues ce jour-là, pour le bilan du mois
     dq:[0,1,2,3,4,5,6].map(i=>S.week.dailies.filter(d=>d.days[i]===true).map(d=>d.label)), dl:S.week.dailies.map(d=>d.label),
     ...wk.stats});
   S.week.dailies.forEach(d=>d.days=[false,false,false,false,false,false,false]);
@@ -1531,6 +1541,7 @@ function openDailyModal(id){
     <div class="grid">
       <label class="fld">Intitulé<input id="dq-label" value="${q?esc(q.label):''}" placeholder="Ex: Boire 2 L d'eau"></label>
       ${edHTML()}
+      ${autoHTML(q)}
       ${pauseHTML(q,true)}
     </div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
@@ -1538,13 +1549,14 @@ function openDailyModal(id){
       <button class="btn ghost sm" id="dq-cancel">Annuler</button>
       <button class="btn sm" id="dq-save">Enregistrer</button>
     </div>`;
-  showModal();
+  showModal(); autoChoix();
   document.getElementById('dq-cancel').onclick=closeModal;
   document.getElementById('dq-save').onclick=()=>{
     const label=document.getElementById('dq-label').value.trim()||'Quête du jour';
+    const a=readAuto(); if(a===null)return;
     const E=edResult(); const xp=E.xp!==null?E.xp:q.xp;
-    if(q){ q.label=label; q.xp=xp; q.statRewards=E.rew; q.moment=E.moment; Object.assign(q,readPause(true)); }
-    else{ S.week.dailies.push({id:uid(),label,xp,statRewards:E.rew,moment:E.moment,...readPause(true),days:[false,false,false,false,false,false,false]}); }
+    if(q){ q.label=label; q.xp=xp; q.statRewards=E.rew; q.moment=E.moment; Object.assign(q,readPause(true)); if(!a||q.auto?.k!==a.k)delete q.autoJ; if(a)q.auto=a; else delete q.auto; }
+    else{ S.week.dailies.push({id:uid(),label,xp,statRewards:E.rew,moment:E.moment,...readPause(true),...(a&&{auto:a}),days:[false,false,false,false,false,false,false]}); }
     closeModal(); render();
   };
   if(q){document.getElementById('dq-del').onclick=()=>{
@@ -1782,6 +1794,18 @@ pont.offrir({
     try { parent.draw() } catch {}
     return d.label;
   },
+  /* Les quêtes qui suivent les pas ou le sommeil : L vient de js/auto.js. */
+  auto(L) {
+    if (weekPending()) return 0; let n = 0;
+    for (const { id, i, j, oui } of L) {
+      const di = S.week.dailies.findIndex(d => d.id === id), d = S.week.dailies[di]; if (!d) continue;
+      if (d.autoJ?.s !== S.week.weekId) d.autoJ = { s: S.week.weekId, j: [0, 0, 0, 0, 0, 0, 0] }; d.autoJ.j[i] = j;
+      if (oui === true) for (let k = 0; k < 3 && d.days[i] !== true; k++) toggleDay(di, i); else if (oui === false && d.days[i] === true) { toggleDay(di, i); if (i === (new Date().getDay() + 6) % 7) d.days[i] = false }
+      n++;
+    }
+    save(); render(); try { parent.draw() } catch {} return n;
+  },
+  autoDefaire(L) { return this.auto(L.map(x => ({ ...x, j: 1, oui: false }))) },
   compter(id, n) {
     if (weekPending()) throw new Error("La semaine " + S.week.weekId + " attend d'être clôturée. Ouvre Quêtes : l'appli te propose de le faire.");
     const wi = S.week.weeklies.findIndex(w => w.id === id); if (wi < 0) throw new Error("Quête introuvable.");

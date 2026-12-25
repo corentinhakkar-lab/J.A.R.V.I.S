@@ -226,11 +226,13 @@ main,main section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}h2,h
 #tkv{display:grid;gap:12px;margin-top:12px}.tkh{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tkh>:last-child:nth-child(odd){grid-column:1/-1}.tkl{display:grid;grid-template-columns:26px minmax(0,1fr) 92px;gap:8px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--ligne)}.tkl .nm{font-weight:600;overflow-wrap:anywhere}.tkl>:is(select,.tkq){grid-column:2/-1;width:100%}.tkq{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center}.tkl:has(>input[type=checkbox]:not(:checked))>:is(select,.tkq){display:none}.tkl:has(>input[type=checkbox]:not(:checked)) .nm{color:var(--mut);text-decoration:line-through}.tkl .d{color:var(--alerte)}.oui{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
 #px>.m{margin-bottom:12px}.pxl{border-top:1px solid var(--ligne)}.pxl summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:2px 12px;align-items:center;padding:12px 0;list-style:none;cursor:pointer}.pxl summary::-webkit-details-marker{display:none}.pxl summary::after{content:"›";grid-area:1/3/3/4;color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}.pxl[open] summary::after{transform:rotate(90deg)}.pxl summary b{font-weight:600}.pxl summary .v{font:600 18px/1.2 var(--titre);text-align:right}.pxl summary .hausse{color:var(--alerte)}.pxl summary .baisse{color:var(--ok)}.pxl summary :is(.hausse,.baisse,.egal){text-align:right;font-size:14px;font-weight:600}.pxl .egal{color:var(--mut)}.pxl svg{display:block;width:100%;height:auto;touch-action:pan-y;overflow:visible}.pxl svg text{font:500 13px var(--corps);fill:var(--mut)}.pxl .in{padding-bottom:14px}.pxl .lu{min-height:22px;font-size:14px;color:var(--mut)}.pxl .lu b{color:var(--texte)}
 .add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+/* Tes recettes */
+#rf{display:grid;gap:12px}.rft3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}.rfx{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--ligne)}.rfx>b{font-weight:600;overflow-wrap:anywhere}.rfx select{width:100%}.rfx .d{color:var(--alerte);font-weight:600}.rfn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#rf textarea{width:100%}#rfe:empty{display:none}.rfg{margin-top:14px}
 /* Budget */
 body:not([data-tab="budget-mois"]) :is(.bud,#paye){display:none}
 .mw{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;line-height:1.3}.mw b,.ligne b{flex:none;font:600 17px/1.2 var(--titre);white-space:nowrap}.mw .ko{--oc:var(--ko)}.ligne{justify-content:space-between}
 #v-reperes ul{padding-left:1.2em;display:grid;gap:8px}#v-reperes li{max-width:72ch}#v-reperes li::marker{color:var(--or)}
-@media(max-width:620px){.day,.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.day>b{grid-column:1/-1;padding:0}.cols span:first-child{display:none}.rec .in{grid-template-columns:minmax(0,1fr)}
+@media(max-width:620px){.rft3{grid-template-columns:1fr 1fr}.rft3>:last-child{grid-column:1/-1}.day,.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.day>b{grid-column:1/-1;padding:0}.cols span:first-child{display:none}.rec .in{grid-template-columns:minmax(0,1fr)}
 .it{grid-template-columns:26px 124px minmax(0,1fr) 64px}.it>input[type=checkbox]{align-self:start}.it .nmw{grid-column:2/-1}.it .st{grid-column:2}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add:not(.tk)>:is(:first-child,:last-child){grid-column:1/-1}.add.tk{grid-template-columns:minmax(0,1fr) auto}}
 .it.vise{outline:2px solid var(--or2);outline-offset:4px;border-radius:8px}
 </style></head><body>
@@ -241,7 +243,15 @@ body:not([data-tab="budget-mois"]) :is(.bud,#paye){display:none}
 <section id="v-menus"><div class="panel"><div class="tete"><div><h2 id="mt"></h2><p class="m" id="ms"></p></div><button class="btn ghost sm" id="edit" aria-pressed="false">Changer</button></div>
 <div class="cols"><span></span><span>Midi</span><span>Soir</span></div><div id="grid"></div>
 <details class="aide"><summary>Comment lire ce tableau</summary><p class="m">Encadré en or, on cuisine. Sinon, on réchauffe le plat de la veille : c'est aussi la gamelle du midi. La semaine commence le samedi, jour des courses. Touche un repas pour ouvrir sa recette.</p></details></div></section>
-<section id="v-recettes" hidden><div class="panel"><div class="tete"><div><h2>18 recettes, 30 minutes de préparation au plus</h2><p class="m">Un repas = 2 adultes et 1 petit enfant. Les temps sont estimés.</p></div></div><div id="recs"></div></div></section>
+<section id="v-recettes" hidden><div class="panel"><div class="tete"><div><h2 id="rct"></h2><p class="m">Un repas = 2 adultes et 1 petit enfant. Les temps sont estimés.</p></div><button class="btn sm" id="rfo">Ajouter</button></div><p class="note" id="rfm" role="status" hidden></p></div>
+<div class="panel" id="rf" hidden><div class="tete"><h2 id="rft"></h2><button class="btn ghost sm" id="rfz">Coller une recette</button></div><p class="m" id="rfe" role="status"></p>
+<label class="fld">Nom<input id="rfa" maxlength="90" autocomplete="off"></label>
+<div class="rft3"><label class="fld">Préparation (min)<input id="rfp" inputmode="numeric" autocomplete="off"></label><label class="fld">Cuisson (min)<input id="rfc" inputmode="numeric" autocomplete="off"></label><label class="fld">Donne combien de repas<input id="rfr" inputmode="decimal" autocomplete="off"></label></div>
+<label class="fld">Ingrédients, un par ligne<textarea id="rfi" rows="6" placeholder="500 g de pommes de terre"></textarea></label><p class="m" id="rfb"></p><div id="rfl"></div>
+<label class="fld">Étapes, une par ligne (facultatif)<textarea id="rfs" rows="5"></textarea></label>
+<label class="fld">Pour l'enfant (facultatif)<input id="rfk" maxlength="300" autocomplete="off"></label>
+<div class="row"><button class="btn" id="rfok">Enregistrer</button><button class="btn ghost" id="rfno">Annuler</button></div></div>
+<div class="panel"><div id="recs"></div></div></section>
 <section id="v-courses" hidden><div class="panel"><h2 id="ct"></h2><p class="m" id="cs"></p><div class="row"><button class="btn ghost sm" id="copy">Copier la liste</button><button class="btn ghost sm" id="uncheck">Tout décocher</button></div>
 <details class="aide"><summary>Prix et cases à cocher</summary><p class="m">Prix en gris italique : une estimation, à remplacer par le tien. Ton prix est gardé pour les 4 semaines. Un article coché ou déjà à la maison passe en fin de liste ; décoche-le pour le remettre à sa place.</p></details></div>
 <div id="list"></div>
@@ -309,8 +319,14 @@ const PA=['omel','soupe','roti','rizp','rizp','chili','chili','sardi','sardi','d
 let S={};const KEY='courses-famille-1';
 try{S=JSON.parse(magasin.getItem(KEY))||{}}catch(e){}
 let W=0,tab='menus',ed=false,mult={};
-const it=id=>S['i-'+id]||{},cfg=()=>({budget:200,pdj:true,...S.cfg}),plan=w=>(S['plan'+w]||{}).m||(w%2?PB:PA);
-const garder=()=>magasin.setItem(KEY,JSON.stringify(S)),put=(id,o)=>{S[id]=o;garder()};
+const it=id=>S['i-'+id]||{},cfg=()=>({budget:200,pdj:true,...S.cfg}),plan=w=>{const d=w%2?PB:PA,m=(S['plan'+w]||{}).m;return m?m.map((r,i)=>R[r]?r:d[i]):d}; // une recette supprimée laisse la place au repas proposé
+/* Tes recettes (rec-…) et tes articles (art-…) rejoignent R et A, sous « m-… ». */
+const miens=()=>{for(const L of [R,A])for(const k in L)if(k.startsWith('m-'))delete L[k];
+ for(const[k,o]of Object.entries(S))if(k.startsWith('art-')&&o)A['m-'+k.slice(4)]=[o.n,+o.ray||0,o.u,+o.lot||1,o.lib,+o.prix||0];
+ for(const[k,o]of Object.entries(S))if(k.startsWith('rec-')&&o)R['m-'+k.slice(4)]={n:o.n,p:+o.p||0,c:+o.c||0,i:Object.fromEntries(Object.entries(o.i||{}).filter(([a])=>A[a])),s:o.s||[],k:o.k||'',x:o.x||[],pour:o.pour||1,moi:1}};
+const garder=()=>magasin.setItem(KEY,JSON.stringify(S)),put=(id,o)=>{S[id]=o;if(/^(rec|art)-/.test(id))miens();garder()},oter=id=>{delete S[id];miens();garder()};miens();
+/* Un article à toi, sans recette, sans prix relevé et sans réglage : il ne sert plus. */
+const menage=()=>{for(const k of Object.keys(S))if(k.startsWith('art-')){const id='m-'+k.slice(4);if(!S['i-'+id]&&!Object.values(R).some(r=>id in r.i))delete S[k]}miens();garder()};
 const setI=(id,o)=>put('i-'+id,{...it(id),...o});
 /* Le calendrier. Quatre semaines qui tournent, du samedi au vendredi. cfg.cal = { d : un samedi, w : la semaine du plan ce jour-là, tour : le tour de quatre semaines déjà préparé }. */
 const jourDe=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),versDate=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c,12)};
@@ -341,13 +357,15 @@ function head(){const M=month(),c=cfg(),t=M[W].tot,b=+c.budget||0,d=b-t;$('totl'
 /* Ce qui est vraiment dépensé, noté dans Argent pendant cette semaine. null : pas encore de données ou de catégorie de courses. */
 const payes=w=>pont.argent.courses(jourDe(dateDe(w)),jourDe(dateDe(w,6)));
 function rWeeks(){$('weeks').innerHTML=[0,1,2,3].map(i=>`<button class="pastille ${i===W?'on':''} ${i===cur()?'auj':''}" data-w="${i}" aria-pressed="${i===W}" aria-label="Semaine ${i+1}, ${duAu(i)}${i===cur()?', en cours':''}"><span>Sem. ${i+1}</span><small>${i===cur()?'en cours':joli(dateDe(i),'short')}</small></button>`).join('')}
+/* Les temps d'une recette ; ceux qu'on ne connaît pas ne s'affichent pas. */
+const temps=(x,p='Préparation ')=>[x.p&&p+x.p+' min',x.c&&(x.p?'cuisson ':'Cuisson ')+x.c+' min'].filter(Boolean).join(', ')||'Temps non noté';
 function rMenu(){const p=plan(W),B=batches(W),ck={};B.forEach(b=>ck[b.at]=b);$('mt').textContent='Semaine '+(W+1)+', '+duAu(W);$('ms').textContent=B.length+' plats cuisinés pour 14 repas. Environ '+B.reduce((a,b)=>a+R[b.r].p,0)+' min de préparation sur la semaine, hors cuisson.';
 $('edit').textContent=ed?'Terminer':'Changer';$('edit').setAttribute('aria-pressed',ed);
 const O=Object.keys(R).sort((a,b)=>cost(a)-cost(b));
-const cell=i=>ed?`<select data-slot="${i}" id="s${i}" aria-label="${DAY[i>>1]} ${i%2?'soir':'midi'}">${O.map(r=>`<option value="${r}"${r===p[i]?' selected':''}>${esc(R[r].n)} (${eur(cost(r))})</option>`).join('')}</select>`:`<button class="meal ${ck[i]?'cook':''}" data-r="${p[i]}"><b>${esc(R[p[i]].n)}</b><span class="m">${ck[i]?'Prép. '+R[p[i]].p+' min, cuisson '+R[p[i]].c+' min'+(ck[i].n>1?'. Prévoir '+ck[i].n+' repas':''):'À réchauffer'}</span></button>`;
+const cell=i=>ed?`<select data-slot="${i}" id="s${i}" aria-label="${DAY[i>>1]} ${i%2?'soir':'midi'}">${O.map(r=>`<option value="${r}"${r===p[i]?' selected':''}>${esc(R[r].n)} (${eur(cost(r))})</option>`).join('')}</select>`:`<button class="meal ${ck[i]?'cook':''}" data-r="${p[i]}"><b>${esc(R[p[i]].n)}</b><span class="m">${ck[i]?temps(R[p[i]],'Prép. ')+(ck[i].n>1?'. Prévoir '+ck[i].n+' repas':''):'À réchauffer'}</span></button>`;
 $('grid').innerHTML=DAY.map((d,j)=>`<div class="day ${W===cur()&&j===(new Date().getDay()+1)%7?'auj':''}"><b>${d} <small>${dateDe(W,j).getDate()}</small></b>${cell(j*2)}${cell(j*2+1)}</div>`).join('')+(ed?'<p><button class="btn ghost sm" id="defm">Revenir au menu proposé</button></p>':'')}
-function recIn(r){const x=R[r],b=batches(W).find(b=>b.r===r),m=mult[r]||(b?Math.min(b.n,3):1);return`<div class="in"><div><div class="row" role="group" aria-label="Nombre de repas">${[1,2,3].map(n=>`<button class="pastille ${n===m?'on':''}" data-m="${n}" data-mr="${r}" aria-pressed="${n===m}">${n} repas</button>`).join('')}</div><ul>${Object.entries(x.i).map(([k,q])=>`<li><span>${esc(A[k][0])}</span><b>${k==='sel'||k==='poivre'?'à votre goût':qty(k,q*m)}</b></li>`).join('')}</ul></div><div><ol>${x.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="note"><b>Pour l'enfant :</b> ${esc(x.k)} Sers-le avant de saler.</p>${x.r?`<p class="m" style="margin-top:10px">${esc(x.r)}</p>`:''}</div></div>`}
-function rRec(op){const was=op?[op]:[...document.querySelectorAll('.rec[open]')].map(e=>e.dataset.k),wk=new Set(plan(W));const K=Object.keys(R).sort((a,b)=>wk.has(b)-wk.has(a)||(wk.has(a)?plan(W).indexOf(a)-plan(W).indexOf(b):0));$('recs').innerHTML=K.map(r=>`<details class="rec" data-k="${r}" id="r-${r}"${was.includes(r)?' open':''}><summary><h3>${esc(R[r].n)}</h3><b>${eur(cost(r))}</b><span class="m">Préparation ${R[r].p} min, cuisson ${R[r].c} min${wk.has(r)?', au menu cette semaine':''}</span><span class="m">par repas</span></summary>${recIn(r)}</details>`).join('')}
+function recIn(r){const x=R[r],b=batches(W).find(b=>b.r===r),m=mult[r]||(b?Math.min(b.n,3):1);return`<div class="in"><div><div class="row" role="group" aria-label="Nombre de repas">${[1,2,3].map(n=>`<button class="pastille ${n===m?'on':''}" data-m="${n}" data-mr="${r}" aria-pressed="${n===m}">${n} repas</button>`).join('')}</div><ul>${Object.entries(x.i).map(([k,q])=>`<li><span>${esc(A[k][0])}</span><b>${k==='sel'||k==='poivre'?'à votre goût':qty(k,Math.round(q*m*100)/100)}</b></li>`).join('')}${(x.x||[]).map(t=>`<li><span>${esc(t)}${x.pour!==1?` <span class="m">(pour ${nf(x.pour)} repas)</span>`:''}</span></li>`).join('')}</ul></div><div>${x.s.length?`<ol>${x.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'<p class="m">Aucune étape écrite.</p>'}${x.moi?(x.k?`<p class="note"><b>Pour l'enfant :</b> ${esc(x.k)}</p>`:'')+`<div class="row rfg"><button class="btn ghost sm" data-rm="${r}">Modifier</button><button class="btn danger sm" data-rs="${r}">Supprimer</button></div>`:`<p class="note"><b>Pour l'enfant :</b> ${esc(x.k)} Sers-le avant de saler.</p>`}${x.r?`<p class="m" style="margin-top:10px">${esc(x.r)}</p>`:''}</div></div>`}
+function rRec(op){const was=op?[op]:[...document.querySelectorAll('.rec[open]')].map(e=>e.dataset.k),wk=new Set(plan(W));const K=Object.keys(R).sort((a,b)=>wk.has(b)-wk.has(a)||(wk.has(a)?plan(W).indexOf(a)-plan(W).indexOf(b):!!R[b].moi-!!R[a].moi));const nm=K.filter(r=>R[r].moi).length;$('rct').textContent=K.length+' recettes'+(nm?', dont '+nm+' à toi':', 30 minutes de préparation au plus');$('recs').innerHTML=K.map(r=>`<details class="rec" data-k="${r}" id="r-${r}"${was.includes(r)?' open':''}><summary><h3>${esc(R[r].n)}</h3><b>${eur(cost(r))}</b><span class="m">${temps(R[r])}${wk.has(r)?', au menu cette semaine':''}</span><span class="m">par repas</span></summary>${recIn(r)}</details>`).join('')}
 const done=l=>!!(l.home||(l.id?it(l.id):l.x)['c'+W]);
 function rList(M){const{L,X}=M[W],mine=Object.keys(A).filter(i=>it(i).p!=null).length;$('ct').textContent='Courses '+duAu(W);$('cs').textContent=L.filter(l=>!done(l)).length+X.filter(x=>!done(x)).length+' articles restent à prendre. '+mine+' prix saisis sur '+Object.keys(A).length+'.'+(W?' Les paquets déjà entamés les semaines précédentes sont déduits.':'');
 const row=({id,need,q,home,voulu})=>{const t=it(id),eu=!t['c'+W]&&t['a'+W];return`<div class="it ${t['c'+W]?'ok':''} ${home?'home':''}" data-id="${id}"><input type="checkbox" id="c-${id}" ${t['c'+W]?'checked':''} aria-label="${esc(A[id][0])} dans le caddie"><div class="nmw"><div><b class="nm">${esc(A[id][0])}</b> <span class="m">${esc(A[id][4])}${id==='sel'||id==='poivre'?'':', besoin '+qty(id,need)}${eu?', <b>'+qty(id,eu)+' déjà pris, il manque '+qty(id,manque(id,voulu-eu))+'</b>':''}</span></div><button class="chip hv ${home?'on':''}" aria-pressed="${home}">J'ai déjà</button></div><div class="st"><button class="pm" data-d="-1" aria-label="Moins">−</button><b class="q">${q}</b><button class="pm" data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" id="p-${id}" class="pr ${t.p==null?'est':''}" value="${price(id).toFixed(2)}" aria-label="Prix en euros, ${esc(A[id][0])}"><span class="lt"></span></div>`},xrow=({k,x})=>`<div class="it ${x['c'+W]?'ok':''}" data-x="${esc(k)}"><input type="checkbox" ${x['c'+W]?'checked':''} aria-label="Dans le caddie"><div class="nmw"><div><b class="nm">${esc(x.n)}</b> <span class="m">${x.w==='all'?'chaque semaine':'cette semaine'}</span></div><button class="chip hv del">Supprimer</button></div><div class="st"><button class="pm" data-d="-1" aria-label="Moins">−</button><b class="q">${+x.q||1}</b><button class="pm" data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" class="pr" value="${(+x.p||0).toFixed(2)}" aria-label="Prix en euros"><span class="lt"></span></div>`,todo=L.filter(l=>!done(l)),xt=X.filter(x=>!done(x)),fin=L.filter(done),xf=X.filter(done),sec=(t,k,h)=>`<div class="panel"><h3 class="ray tete"><span>${t}</span><span data-ray="${k}"></span></h3>${h}</div>`;
@@ -386,7 +404,7 @@ $('addf').onsubmit=e=>{e.preventDefault();const n=$('xn').value.trim(),p=parseFl
 $('tkf').onsubmit=async e=>{e.preventDefault();const v=parseFloat($('tk').value.replace(/\s/g,'').replace(',','.'));if(!(v>0))return $('tk').focus();if(await pont.argent.noter(Math.round(v*100)/100)){$('tk').value='';all()}};
 addEventListener('retour',()=>{calendrier();if(!document.activeElement?.matches('input,select'))all()});
 
-window.interne={route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vider(){S={};garder();vuLe='';calendrier()},cur,dateDe,jourDe,duAu,caler,voirSem,calendrier,get S(){return S},get W(){return W},set W(v){W=v}};route();
+window.interne={temps,price,oter,menage,route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vider(){S={};miens();garder();vuLe='';calendrier()},cur,dateDe,jourDe,duAu,caler,voirSem,calendrier,get S(){return S},get W(){return W},set W(v){W=v}};route();
 }</script><script>
 /* L'évolution des prix : chaque prix payé, noté depuis un ticket, une phrase ou la liste, ramené au paquet habituel de l'article.
    Gardé dans l'article lui-même : hp = [[date, prix]…], un prix par jour. Chargé après le script de Courses. */
@@ -531,6 +549,7 @@ const Ticket = (() => {
 {
   const I = window.interne, $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), arr = v => Math.round(v * 100) / 100, eur = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" }), nombre = t => parseFloat(String(t).replace(/[\s€]/g, "").replace(",", ".")), virg = n => String(n).replace(".", ","), pl = (n, a, b) => n + " " + (n > 1 ? b : a);
   let V = null; // le ticket en cours de vérification
+  const connus = () => [...persos(), ...Object.keys(I.A).filter(k => k.startsWith("m-")).map(k => ["i-" + k, I.A[k][0]])]; // ce que l'utilisateur a ajouté, reconnu par son nom
   const auj = () => I.jourDe(new Date()), dire = t => $("tke").textContent = t, persos = () => Object.entries(I.S).filter(([k, o]) => k.startsWith("x-") && o && !o.del).map(([k, o]) => [k, o.n]);
   const semaineDe = d => [0, 1, 2, 3].find(w => d >= I.jourDe(I.dateDe(w)) && d <= I.jourDe(I.dateDe(w, 6))) ?? I.W, listeDe = w => { const m = I.month()[w]; return new Set([...m.L.map(l => "i-" + l.id), ...m.X.map(l => l.k)]) };
 
@@ -570,7 +589,7 @@ const Ticket = (() => {
   }
   function lire() {
     const r = Ticket.lire($("tkx").value, auj()); if (!r.lignes.length) { V = null; peindre(); $("tka").open = true; return dire("Je n'y trouve aucun article avec son prix. Vérifie que le texte copié contient aussi la colonne des prix.") }
-    const X = persos(), appris = I.S.cfg?.tk || {}, date = r.date || auj();
+    const X = connus(), appris = I.S.cfg?.tk || {}, date = r.date || auj();
     V = { ...r, date, w: semaineDe(date), noter: !!pont.argent.courses(date, date), L: r.lignes.map(l => { const a = Ticket.article(l.nom, X, appris); return { ...l, id: a.id && (a.id[0] === "x" ? I.S[a.id] && !I.S[a.id].del : I.A[a.id.slice(2)]) ? a.id : "", oui: true, qt: quantiteDe(l) } }) }; V.liste = listeDe(V.w);
     dire([`${pl(V.L.length, "ligne lue", "lignes lues")}, ${pl(V.L.filter(l => l.id).length, "article reconnu", "articles reconnus")}.`, r.date ? "" : "Date non trouvée : j'ai mis aujourd'hui.", r.total ? "" : "Total non trouvé."].filter(Boolean).join(" ")); $("tkl").hidden = true; $("tka").open = false; peindre(); $("tkv").scrollIntoView({ block: "nearest" });
   }
@@ -587,7 +606,7 @@ const Ticket = (() => {
     $("tkok").disabled = true; // pas deux fois
     const ok = await pont.argent.noter(noter ? V.total : 0, V.date, () => {
       /* Tes corrections servent au prochain ticket. */
-      const X = persos(), tk = { ...I.S.cfg?.tk }; for (const l of L) { const c = Ticket.cle(l.nom); if (!c) continue; delete tk[c]; if (Ticket.article(l.nom, X).id !== l.id) tk[c] = l.id || "-" } const K = Object.entries(tk).slice(-300); I.put("cfg", { ...I.S.cfg, tk: Object.fromEntries(K) });
+      const X = connus(), tk = { ...I.S.cfg?.tk }; for (const l of L) { const c = Ticket.cle(l.nom); if (!c) continue; delete tk[c]; if (Ticket.article(l.nom, X).id !== l.id) tk[c] = l.id || "-" } const K = Object.entries(tk).slice(-300); I.put("cfg", { ...I.S.cfg, tk: Object.fromEntries(K) });
       for (const [id, p] of Object.entries(parId)) { if (p.qp && Prix.retenir(id, p.t / p.qp * (id[0] === "x" ? 1 : I.A[id.slice(2)][3]), ici.date)) prix++; if (ici.liste.has(id)) try { const r = I.prendre(id, p.q, ici.w); if (r.pris) { if (!r.deja) pris++ } else reste++ } catch {} }
       I.all(); return [pris && pl(pris, "article coché", "articles cochés"), reste && pl(reste, "article pris en partie", "articles pris en partie"), prix && pl(prix, "prix retenu", "prix retenus")].filter(Boolean).join(", ");
     });
@@ -600,6 +619,138 @@ const Ticket = (() => {
   $("tkv").addEventListener("input", e => { const t = e.target, l = ligne(e); if (t.id === "tkt2") V.total = nombre(t.value) || 0; else if (l && t.matches(".tp")) l.prix = nombre(t.value) || 0; else if (l && t.matches(".tq2")) l.qt = t.value; else return; maj() });
   $("tkv").addEventListener("change", e => { const t = e.target, l = ligne(e); if (l && t.type === "checkbox") l.oui = t.checked; else if (l && t.matches("select")) l.id = t.value; else if (t.id === "tkn") V.noter = t.checked; else if (t.id === "tkw" || t.id === "tkd" && t.value) { if (t.id === "tkw") V.w = +t.value; else { V.date = t.value; V.w = semaineDe(t.value) } V.liste = listeDe(V.w); return peindre() } else return; maj() });
   $("tkv").addEventListener("click", e => { if (e.target.id === "tkok") valider(); else if (e.target.id === "tkno") fermer() });
+}
+</script><script>
+/* Tes recettes : les écrire ou les coller, relier leurs ingrédients aux articles de Courses, et les garder.
+   Une recette : S["rec-…"] = { n nom, p préparation, c cuisson, pour nombre de repas des quantités, l lignes écrites [{ t, id, q }], i quantités par repas, x lignes hors liste, s étapes, k enfant }.
+   Un ingrédient à toi : S["art-…"] = { n, ray, u, lot, lib, prix }. Courses les ajoute à ses listes R et A sous « m-… » (fonction miens). Chargé après ticket.js. */
+"use strict";
+
+/* ============ 1. Lire une recette ============ */
+const Recettes = (() => {
+  const nu = Ticket.nu, virg = n => String(n).replace(".", ","), FR = { "½": .5, "¼": .25, "¾": .75, "⅓": 1 / 3, "⅔": 2 / 3 };
+  const MOTS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, douze: 12, demi: .5, "demi-": .5, "une demi": .5, "un demi": .5, quelques: null };
+  const NB = "(?:\\d+\\s+\\d\\/\\d|\\d+\\s*[½¼¾⅓⅔]|\\d\\/\\d|\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔])";
+  const valeur = t => { t = t.trim(); let m; if (m = t.match(/^(\d+)\s+(\d)\/(\d)$/)) return +m[1] + m[2] / m[3]; if (m = t.match(/^(\d)\/(\d)$/)) return m[1] / m[2]; if (m = t.match(/^(\d*)\s*([½¼¾⅓⅔])$/)) return (+m[1] || 0) + FR[m[2]]; return +t.replace(",", ".") };
+  /* Les mesures, de la plus longue à la plus courte. */
+  const CUIL = "(?:cuill?(?:[eèé]res?|\\.)?|cuil\\.?|c\\.?)\\s*(?:à|a)\\.?\\s*", FINM = "(?![a-zà-ÿ])\\.?";
+  const UNITES = [["cs", CUIL + "s(?:oupe)?" + FINM + "|c\\.?s" + FINM], ["cc", CUIL + "(?:c(?:af[ée])?|th[ée])" + FINM + "|c\\.?c" + FINM],
+    ["kg", "kg\\b|kilos?\\b|kilogrammes?\\b"], ["g", "gr?\\b\\.?|grammes?\\b"], ["cl", "cl\\b|centilitres?\\b"], ["ml", "ml\\b|millilitres?\\b"], ["dl", "dl\\b|d(?:é|e)cilitres?\\b"], ["l", "l\\b|litres?\\b"], ["pincee", "pinc(?:é|e)es?\\b"], ["gousse", "gousses?\\b"], ["tete", "t(?:ê|e)tes?\\b"], ["tranche", "tranches?\\b"], ["boite", "bo(?:î|i)tes?\\b|conserves?\\b"], ["brique", "briques?\\b|briquettes?\\b"], ["pot", "pots?\\b"], ["sachet", "sachets?\\b"], ["paquet", "paquets?\\b"], ["botte", "bottes?\\b"]];
+  const RX = UNITES.map(([u, r]) => [u, new RegExp(`^(?:${r})`, "i")]);
+  /* « 500 g de pommes de terre », « 2 c. à soupe d'huile », « Farine : 200 g ». { nom, n, u } ; n null : rien de dit. */
+  function ligne(t) {
+    let s = t.replace(/[\u00a0\u202f]/g, " ").replace(/’/g, "'").replace(/\s+/g, " ").trim(), n = null, u = "", m;
+    if (m = s.match(new RegExp(`^(\\D+?)\\s*[:=]\\s*(${NB}.*)$`))) s = m[2] + " " + m[1]; // « Farine : 200 g »
+    if (m = s.match(new RegExp(`^(?:environ\\s+)?(${NB})\\s*(?:(?:à|a|-)\\s*(${NB})\\s*(?=\\D))?`, "i"))) { n = m[2] ? (valeur(m[1]) + valeur(m[2])) / 2 : valeur(m[1]); s = s.slice(m[0].length) }
+    else if (m = s.match(/^(une? demi(?:e)?|demi(?:e)?|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze)[\s-]+/i)) { n = MOTS[m[1].toLowerCase().replace(/demie$/, "demi")] ?? null; s = s.slice(m[0].length) }
+    if (n !== null) for (const [k, r] of RX) if (m = s.match(r)) { u = k; s = s.slice(m[0].length); break }
+    s = s.replace(/^\s*(?:(?:bonnes?|grosses?|gros|petites?|petits?|belles?|beaux|grandes?|grands?|rases?)\s+)*/i, " ").replace(/^\s*(?:(?:de la|du|des|de)\s+|(?:de l'|d')\s*)/i, "").replace(/\s+/g, " ").trim();
+    return { nom: s.replace(/\s*\([^)]*\)\s*/g, " ").trim() || s, n: n > 0 ? n : null, u };
+  }
+  /* Les noms courts d'une recette, que le ticket de caisse n'écrit jamais ainsi. */
+  const COURTS = [["sel", /^(?:gros |fleur de )?sel(?: fin)?\b/], ["lait", /^lait(?: entier| demi ecreme| de vache)?$/], ["creme", /^creme(?: (?:fraiche|liquide|entiere|fluide|epaisse|semi epaisse|legere))*$/], ["emm", /^(?:fromage|gruyere|emmental|comte)s? rapes?$|^emmental$/], ["yaourt", /^yaourts?(?: natures?)?$/], ["cafe", /^cafe$/], ["pain", /^pain(?: complet)?$/], ["cumin", /^cumin\b/], ["curry", /^curry\b|^poudre de curry$/], ["papri", /^paprika\b/], ["carotte", /^carottes? rapees?$/], ["beurre", /^beurre\b(?!.*cacah)/], ["poivre", /^poivre\b/], ["pdt", /^pommes? de terre\b/], ["ail", /^ail\b/], ["oignon", /^oignons?\b/], ["oeuf", /^(?:jaunes? d |blancs? d )?oeufs?\b/], ["tom", /^(?:pulpe de |coulis de )?tomates? (?:concassees?|pelees?|en des)\b|^pulpe de tomates?$/], ["hr", /^haricots? rouges?\b/], ["conc", /^concentre de tomates?\b/]];
+  /* L'article de Courses : le tien d'abord, puis les noms courts, puis ceux du ticket. */
+  function article(nom, A, miens) {
+    const k = nu(nom).replace(/\b(?:frais|fraiches?|coupee?s?|hachee?s?(?! (?:de )?boeuf)|emincee?s?|bio|surgelee?s?|cuite?s?|crue?s?)\b/g, (x, i, t) => /boeuf|steak|viande/.test(t) ? x : " ").replace(/\s+/g, " ").trim(), M = miens.length ? Ticket.article(nom, miens) : {}; if (M.id && miens.some(x => x[0] === M.id)) return M.id.slice(2);
+    const c = COURTS.find(([, r]) => r.test(k)); if (c) return c[0]; const t = Ticket.article(nom); return t.id && !t.doute && A[t.id.slice(2)] ? t.id.slice(2) : "";
+  }
+  const duree = t => { const m = t.match(/(\d+)\s*h(?:eures?)?\s*(\d{1,2})?|(\d+)\s*(?:min|mn)/i); return m ? m[3] ? +m[3] : m[1] * 60 + (+m[2] || 0) : null };
+  /* Un texte copié d'un site ou d'un message : le nom, les temps, les ingrédients, les étapes. */
+  function decouper(texte) {
+    const r = { n: "", p: null, c: null, pour: "", ing: [], s: [] }; let ou = "", vuTitre = false;
+    for (let l of String(texte).split(/\r?\n/)) {
+      l = l.replace(/[\u00a0\u202f]/g, " ").replace(/^[\s\-–—•*·▢☐□◦‣✓]+/, "").replace(/\s+/g, " ").trim(); if (!l) continue; const k = nu(l); let m;
+      if (m = l.match(/\b(\d+)(?:\s*(?:à|-)\s*\d+)?\s*(?:personnes?|pers\b|parts?|portions?|couverts?)/i)) { if (!r.pour) r.pour = m[0]; if (l.length < 45 && !/^\d+\s*(?:g|kg|cl|ml|l)\b/i.test(l)) { if (/^(?:les )?ingredients?/.test(k)) ou = "i"; continue } }
+      if (/^(?:temps de )?(?:preparation|prepa?|cuisson|repos|temps total|total)\b.*\d/.test(k) && l.length < 60) { const a = l.match(/pr[ée]p\S*\D*?((?:\d+\s*h\D{0,8}\d{0,2})|\d+\s*(?:min|mn))/i), b = l.match(/cuisson\D*?((?:\d+\s*h\D{0,8}\d{0,2})|\d+\s*(?:min|mn))/i); if (a) r.p = duree(a[1]); if (b) r.c = duree(b[1]); if (a || b || /^(?:repos|temps total|total)/.test(k)) continue }
+      if (/^(?:les |liste des )?ingredients?\b.{0,20}$/.test(k)) { ou = "i"; continue }
+      if (/^(?:la )?(?:preparation|etapes?|instructions?|realisation|methode|recette|deroule)(?: de (?:la|cette) recette)?$/.test(k)) { ou = "s"; continue }
+      if (/^(?:ustensiles?|materiel|difficulte|cout|facile|tres facile|bon marche|imprimer|partager|enregistrer|note|avis|commentaires?|photo|video)\b/.test(k) && l.length < 40) continue;
+      if (/^(?:etape )?\d{1,2}$/.test(k)) { ou = "s"; continue }
+      const num = /^(?:étape\s*)?\d{1,2}\s*(?:[.)\/:]|°)\s*(?=\D)/i.test(l) || /^étape\s*\d/i.test(l), q = !num && new RegExp(`^(?:${NB}|une?|deux|trois|quatre|cinq|six|demi)(?=[\\s\\d]|k?g\\b|[cm]?l\\b)`, "i").test(l), nettoyee = l.replace(/^(?:étape\s*)?\d{1,2}\s*(?:[.)\/:]|°)\s*(?=\D)/i, "").replace(/^étape\s*\d{1,2}\s*:?\s*/i, "");
+      if (!vuTitre && !ou && !q && !num) { vuTitre = true; r.n = l.slice(0, 90); continue }
+      if (ou === "i" && !num && !(l.length > 90 && /[.!]$/.test(l))) r.ing.push(l); else if (ou === "s" || num) { ou = "s"; r.s.push(nettoyee) } else if (q && l.length < 80 && !/[.!]$/.test(l)) r.ing.push(l); else if (r.ing.length && l.length > 25) { ou = "s"; r.s.push(nettoyee) } else if (r.ing.length) r.ing.push(l);
+    }
+    return r;
+  }
+  /* Une ligne « sel, poivre » en fait deux. */
+  const lignes = t => String(t).split(/\r?\n/).map(l => l.replace(/^[\s\-–—•*·▢☐□]+/, "").trim()).filter(Boolean).flatMap(l => /^(?:gros )?sel\s*(?:,|et|&|\/)\s*poivre\.?$/i.test(l) ? ["Sel", "Poivre"] : [l]);
+  const DIT = { cs: "c. à soupe", cc: "c. à café", pincee: "pincée", boite: "boîte", tete: "tête" }, ecrire = (n, u) => n == null ? "" : virg(Math.round(n * 100) / 100) + (u ? " " + (DIT[u] || u) + (n >= 2 && /^(?:pincee|boite|tete|gousse|tranche|brique|pot|sachet|paquet|botte)$/.test(u) ? "s" : "") : "");
+  return { ligne, article, decouper, lignes, ecrire, duree };
+})();
+
+/* ============ 2. Le formulaire ============ */
+{
+  const I = window.interne, $ = i => document.getElementById(i), esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), eur = n => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" }), nombre = t => parseFloat(String(t).replace(/[\s€]/g, "").replace(",", ".")), pl = (n, a, b) => n + " " + (n > 1 ? b || a + "s" : a), arr = v => Math.round(v * 100) / 100, aMoi = id => /^m-/.test(id);
+  let V = null; // la recette en cours d'écriture : { id, L: [{ t, id, q, n: nouvel article }] }
+  const miensNoms = () => Object.keys(I.A).filter(aMoi).map(k => ["i-" + k, I.A[k][0]]), NOUVEAU = "+", dit = u => ({ g: "grammes", ml: "millilitres" })[u] || (/^c\. /.test(u) ? u.replace("c.", "cuillères") : u + (/s$/.test(u) ? "" : "s"));
+
+  /* Une quantité dans l'unité d'un article. null : on ne peut pas la convertir sans deviner. */
+  function enUnite(a, conv, n, u) {
+    const b = Ticket.nu(a[2]); if (!(n > 0)) return null;
+    if (u === "cs" || u === "cc") { const ml = n * (u === "cs" ? 15 : 5); return b === "c a soupe" ? ml / 15 : b === "c a cafe" ? ml / 5 : b === "g" || b === "pincee" ? null : conv(ml, "ml") }
+    if (u === "pincee") return b === "pincee" ? n : null; if (b === "pincee" && !u) return null;
+    return conv(n, u);
+  }
+  /* Le paquet d'un nouvel article, écrit « 500 g », « 1 L » ou « 6 ». */
+  function paquet(t) { const c = Ticket.quantite(t); if (!c) return null; if (c.v) { const v = c.v; return { u: c.base, lot: v, lib: "paquet " + (c.base === "g" ? v >= 1000 ? String(v / 1000).replace(".", ",") + " kg" : v + " g" : v >= 1000 ? String(v / 1000).replace(".", ",") + " L" : String(v / 10).replace(".", ",") + " cl") } } const n = c.pieces || c.n; return n > 0 && Number.isInteger(n) ? { u: "pièce", lot: n, lib: n > 1 ? "lot de " + n : "à la pièce" } : null }
+  function compte(l) { // { q par quantité écrite, a : l'article } ou { err }
+    const x = Recettes.ligne((l.q || "").trim() + " x"), n = x.n, u = x.u; if (l.id === NOUVEAU) {
+      const p = paquet(l.n.paq); if (!l.n.nom.trim()) return { err: "Donne un nom à cet article." }; if (!p) return { err: "Écris comment il se vend : « 500 g », « 1 L » ou « 6 »." }; const a = [l.n.nom.trim(), +l.n.ray, p.u, p.lot, p.lib, nombre(l.n.prix) || 0], M = { kg: ["g", 1000], g: ["g", 1], l: ["ml", 1000], dl: ["ml", 100], cl: ["ml", 10], ml: ["ml", 1] };
+      if (n === null) return { a, err: `Quantité à écrire, en ${dit(p.u)}.` }; const q = enUnite(a, (n, u) => M[u] ? M[u][0] === p.u ? n * M[u][1] : null : p.u === "pièce" ? n : /^(?:paquet|sachet|boite|pot|brique)$/.test(u) ? n * p.lot : null, n, u); return q ? { q, a } : { a, err: `Je ne peux pas convertir : écris la quantité en ${dit(p.u)}.` } }
+    const a = I.A[l.id]; if (!a) return {}; if (n === null) return { a, err: `Quantité à écrire, en ${dit(a[2])}.` };
+    const q = enUnite(a, (n, u) => I.enUnite(l.id, n, u), n, u); return q ? { q, a } : { a, err: `Je ne peux pas convertir sans deviner : écris la quantité en ${dit(a[2])}.` };
+  }
+  function lire(t) {
+    const x = Recettes.ligne(t), id = Recettes.article(x.nom, I.A, miensNoms()); let q = Recettes.ecrire(x.n, x.u); if (!q && (id === "sel" || id === "poivre")) q = "2 pincées";
+    return { t, id, q, n: { nom: x.nom ? x.nom[0].toUpperCase() + x.nom.slice(1, 60) : "", ray: 5, paq: "", prix: "" } };
+  }
+  /* Les lignes déjà vérifiées gardent leur choix tant que leur texte ne change pas. */
+  function relire() { const R = [...V.L]; V.L = Recettes.lignes($("rfi").value).map(t => { const i = R.findIndex(l => l.t === t); return i >= 0 ? R.splice(i, 1)[0] : lire(t) }) }
+  const pour = () => { const n = nombre($("rfr").value); return n > 0 && n <= 30 ? n : 1 };
+  const prixDe = l => { const { q, a } = compte(l); return q ? q * ((l.id === NOUVEAU ? a[5] : I.price(l.id)) || 0) / a[3] : 0 };
+  function effet(l) { const { q, a, err } = compte(l); if (err) return `<b class="d">${esc(err)}</b> Sinon, cette ligne reste dans la recette, mais pas dans la liste de courses.`; if (!q) return l.id ? "" : "Dans la recette, mais pas dans la liste de courses."; const p = prixDe(l); return (l.id !== NOUVEAU && !/^(?:c\.|pinc)/.test(a[2]) && I.qty(l.id, q).replace(/\s/g, "") !== l.q.replace(/\s/g, "") ? I.qty(l.id, arr(q)) + ". " : "") + (p >= .005 ? "Environ " + eur(p) + "." : "Compté dans la liste.") }
+  function options(l) { const o = (v, t) => `<option value="${esc(v)}"${v === l.id ? " selected" : ""}>${esc(t)}</option>`, T = Object.keys(I.A).sort((a, b) => I.A[a][0].localeCompare(I.A[b][0], "fr")); return o("", "Pas dans la liste de courses") + o(NOUVEAU, "Créer un article…") + `<optgroup label="Articles">${T.map(k => o(k, I.A[k][0])).join("")}</optgroup>` }
+  const neuf = (l, i) => l.id !== NOUVEAU ? "" : `<div class="rfn"><label class="fld">Nom<input data-n="nom" maxlength="60" value="${esc(l.n.nom)}"></label><label class="fld">Rayon<select data-n="ray">${I.RAY.map((r, k) => `<option value="${k}"${k === +l.n.ray ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></label><label class="fld">Vendu par<input data-n="paq" placeholder="500 g, 1 L, 6…" autocomplete="off" value="${esc(l.n.paq)}"></label><label class="fld">Prix (€)<input data-n="prix" inputmode="decimal" autocomplete="off" value="${esc(l.n.prix)}"></label></div>`;
+  function peindreL() { $("rfl").innerHTML = V.L.map((l, i) => `<div class="rfx" data-i="${i}"><b>${esc(l.t)}</b><select data-a aria-label="Article pour ${esc(l.t)}">${options(l)}</select>${neuf(l, i)}<div class="tkq"${l.id ? "" : " hidden"}><input data-q value="${esc(l.q)}" placeholder="Quantité" autocomplete="off" aria-label="Quantité, ${esc(l.t)}"><span class="m"></span></div></div>`).join(""); maj() }
+  function maj() {
+    V.L.forEach((l, i) => { const e = document.querySelector(`.rfx[data-i="${i}"] .tkq`); if (!e) return; e.hidden = !l.id; e.lastElementChild.innerHTML = effet(l) }); const ok = V.L.filter(l => compte(l).q).length, p = V.L.reduce((a, l) => a + prixDe(l), 0) / pour();
+    $("rfb").textContent = V.L.length ? `${pl(V.L.length, "ingrédient")}, ${ok} dans la liste de courses. Environ ${eur(p)} par repas.` : "Écris un ingrédient par ligne. Chacun est relié à un article, pour la liste et le budget.";
+  }
+  const sale = () => V && (relire(), 1) && JSON.stringify([V.L, ...["rfa", "rfp", "rfc", "rfr", "rfs", "rfk"].map(i => $(i).value)]) !== V.depart, photo = () => JSON.stringify([V.L, ...["rfa", "rfp", "rfc", "rfr", "rfs", "rfk"].map(i => $(i).value)]);
+  function remplir({ n = "", p = "", c = "", pour = 1, ing = [], s = [], k = "" }) { $("rfa").value = n; $("rfp").value = p ?? ""; $("rfc").value = c ?? ""; $("rfr").value = String(pour).replace(".", ","); $("rfi").value = ing.join("\n"); $("rfs").value = s.join("\n"); $("rfk").value = k }
+  /* id : une recette à toi, à modifier. x : de quoi remplir une nouvelle recette. */
+  function ouvrir(id = null, x = {}) {
+    const o = id && I.S["rec-" + id.slice(2)]; if (id && !o) return; V = { id: o ? id : null, L: [] }; remplir(o ? { ...o, ing: o.l.map(l => l.t) } : x); if (o) V.L = o.l.map(l => ({ ...lire(l.t), id: l.id && I.A[l.id] ? l.id : "", q: l.q || "" })); relire();
+    $("rft").textContent = o ? "Modifier la recette" : "Nouvelle recette"; $("rfe").textContent = x.pourDit ? `Le texte dit « ${x.pourDit} ». Écris combien de vos repas cela fait.` : ""; $("rf").hidden = false; $("rfo").hidden = true; peindreL(); V.depart = photo(); $("rf").scrollIntoView();
+  }
+  const fermer = () => { V = null; $("rf").hidden = true; $("rfo").hidden = false };
+  function recevoir(t) { const r = Recettes.decouper(t); if (!r.ing.length && !r.s.length) return $("rfe").textContent = "Je n'y reconnais pas de recette. Écris les ingrédients un par ligne."; ouvrir(null, { n: r.n, p: r.p, c: r.c, ing: Recettes.lignes(r.ing.join("\n")), s: r.s, pourDit: r.pour }); $("rfe").textContent = `${pl(r.ing.length, "ingrédient")} et ${pl(r.s.length, "étape")} lus. ` + (r.pour ? `Le texte dit « ${r.pour} » : écris combien de vos repas cela fait.` : "Vérifie tout avant d'enregistrer."); V.depart = "" }
+  function enregistrer() {
+    const n = $("rfa").value.trim(); if (!n) { $("rfe").textContent = "Donne un nom à la recette."; return $("rfa").focus() } relire(); if (!V.L.length) { $("rfe").textContent = "Écris au moins un ingrédient."; return $("rfi").focus() }
+    const meme = Object.keys(I.R).find(k => k !== V.id && Ticket.nu(I.R[k].n) === Ticket.nu(n)); if (meme) { peindreL(); $("rfe").textContent = "Une recette porte déjà ce nom. Choisis-en un autre."; return $("rfa").focus() }
+    const N = pour(), i = {}, x = [], l = [], uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    for (const z of V.L) { const { q, a } = compte(z); let id = z.id; if (q && id === NOUVEAU) { const pareil = Object.keys(I.A).find(k => Ticket.nu(I.A[k][0]) === Ticket.nu(a[0]) && I.A[k][2] === a[2]); if (pareil) id = pareil; else { const k = uid(); I.put("art-" + k, { n: a[0], ray: a[1], u: a[2], lot: a[3], lib: a[4], prix: a[5] }); id = "m-" + k } } if (q) i[id] = Math.round(((i[id] || 0) + q / N) * 1000) / 1000; else { x.push(z.t); if (id === NOUVEAU) id = "" } l.push({ t: z.t, id, q: z.q }) }
+    const t = v => { const n = Math.round(nombre(v)); return n > 0 && n < 1500 ? n : 0 }, cle = V.id ? V.id.slice(2) : uid(), nouveau = !V.id;
+    I.put("rec-" + cle, { n: n.slice(0, 90), p: t($("rfp").value), c: t($("rfc").value), pour: N, l, i, x, s: $("rfs").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean), k: $("rfk").value.trim() }); I.menage(); fermer(); I.all("m-" + cle);
+    $("rfm").textContent = nouveau ? `« ${n} » est enregistrée. Pour la mettre au menu : Menus, puis « Changer ».` : `« ${n} » est à jour. La liste et le budget suivent.`; $("rfm").hidden = false; scrollTo(0, 0);
+  }
+  $("rfo").onclick = () => { $("rfm").hidden = true; ouvrir() };
+  $("rfz").onclick = async () => { let t = ""; try { t = await navigator.clipboard.readText() } catch {} if (t.trim()) return recevoir(t); $("rfe").textContent = "Colle les ingrédients dans leur case, un par ligne, puis les étapes dans la leur."; $("rfi").focus() };
+  /* Une recette entière collée dans la case des ingrédients est répartie toute seule. */
+  $("rfi").onpaste = e => { const t = e.clipboardData?.getData("text") || ""; if (!$("rfi").value.trim() && /\n/.test(t) && Recettes.decouper(t).s.length) { e.preventDefault(); recevoir(t) } };
+  /* Relu un peu après la frappe, jamais au moment de quitter la case : la page bougerait sous le doigt, et l'appui sur « Enregistrer » serait perdu. */
+  let att; $("rfi").oninput = () => { clearTimeout(att); att = setTimeout(() => { if (V) { relire(); peindreL() } }, 350) }; $("rfr").oninput = maj;
+  const ici = e => { const d = e.target.closest(".rfx"); return d && V?.L[+d.dataset.i] };
+  $("rfl").addEventListener("input", e => { const l = ici(e), t = e.target; if (!l) return; if ("q" in t.dataset) l.q = t.value; else if (t.dataset.n && t.tagName === "INPUT") l.n[t.dataset.n] = t.value; else return; maj() });
+  $("rfl").addEventListener("change", e => { const l = ici(e), t = e.target; if (!l) return; if ("a" in t.dataset) { l.id = t.value; const i = t.closest(".rfx").dataset.i; peindreL(); document.querySelector(`.rfx[data-i="${i}"] ${l.id === NOUVEAU ? "[data-n=paq]" : l.id ? "[data-q]" : "[data-a]"}`)?.focus() } else if (t.dataset.n === "ray") { l.n.ray = +t.value; maj() } });
+  $("rfok").onclick = enregistrer; $("rfno").onclick = () => { if (!sale() || confirm("Fermer sans enregistrer cette recette ?")) fermer() };
+  addEventListener("keydown", e => { if (e.key === "Escape" && V && !sale()) fermer() });
+  $("recs").addEventListener("click", e => {
+    const b = e.target.closest("[data-rm],[data-rs]"); if (!b) return; $("rfm").hidden = true; if (b.dataset.rm) return ouvrir(b.dataset.rm); const id = b.dataset.rs, r = I.R[id], w = [0, 1, 2, 3].filter(w => I.plan(w).includes(id));
+    if (!confirm(`Supprimer « ${r.n} » ?${w.length ? ` Elle est au menu ${w.length > 1 ? "des semaines" : "de la semaine"} ${w.map(x => x + 1).join(", ")} : le repas proposé au départ la remplacera.` : ""}`)) return;
+    I.oter("rec-" + id.slice(2)); I.menage(); if (V?.id === id) fermer(); I.all();
+  });
+  Object.assign(I, { nouvelleRecette: x => { if (V && sale()) return $("rf").scrollIntoView(); $("rfm").hidden = true; ouvrir(null, x) }, recevoirRecette: recevoir });
 }
 </script><script>
 /* Ce que Jarvis sait faire dans Courses et menus. */
@@ -642,6 +793,9 @@ const Ticket = (() => {
     ticket() { document.getElementById("ticket").scrollIntoView() },
     prix() { document.getElementById("prix").scrollIntoView() },
     recette(id) { document.getElementById("r-" + id)?.setAttribute("open", ""); setTimeout(() => document.getElementById("r-" + id)?.scrollIntoView()) },
+    /* Une recette à écrire : préparée par une phrase ou par Claude, elle s'ouvre dans le formulaire. Rien n'est gardé avant « Enregistrer ». */
+    preparerRecette(x) { I.prete = x },
+    ajoutRecette() { const x = I.prete || {}; delete I.prete; I.nouvelleRecette(x) },
     semaine(n) { I.voirSem(n); I.all() },
     /* La même synthèse que l'appli affiche, avec de quoi agir. */
     etat() {
@@ -655,7 +809,7 @@ const Ticket = (() => {
     /* Les prix relevés, du premier au dernier. */
     prixReleves: () => Prix.suivis().map(({ id, nom, pour, H, ecart, pct }) => ({ id, nom, pour, prix: H.at(-1)[1], le: H.at(-1)[0], premier: H[0][1], depuis: H[0][0], releves: H.length, ecart, pourcent: pct })),
     /* Pour la recherche : les recettes avec leurs ingrédients, et la liste de la semaine affichée. */
-    aChercher() { return { plats: Object.entries(I.R).map(([id, r]) => ({ id, nom: r.n, avec: Object.keys(r.i).map(i => I.A[i]?.[0]).filter(Boolean), temps: `Préparation ${r.p} min, cuisson ${r.c} min` })), articles: this.articles() } },
+    aChercher() { return { plats: Object.entries(I.R).map(([id, r]) => ({ id, nom: r.n, avec: [...Object.keys(r.i).map(i => I.A[i]?.[0]).filter(Boolean), ...(r.x || [])], temps: I.temps(r) })), articles: this.articles() } },
     voirArticle(id) { setTimeout(() => { const e = document.querySelector(id.startsWith("x-") ? `.it[data-x="${CSS.escape(id)}"]` : `.it[data-id="${CSS.escape(id.slice(2))}"]`); if (!e) return; const s = e.closest("details"); if (s) s.open = true; e.scrollIntoView({ block: "center" }); e.classList.add("vise"); setTimeout(() => e.classList.remove("vise"), 2500) }, 60) },
     catalogue: () => Object.entries(I.A).map(([id, a]) => ({ id: "i-" + id, nom: a[0] })),
     plats: () => Object.entries(I.R).map(([id, r]) => ({ id, nom: r.n })),

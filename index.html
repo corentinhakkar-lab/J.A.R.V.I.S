@@ -215,9 +215,9 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0 0 8px}.cho
 #barre button{flex:none;min-width:44px;min-height:44px;border:0;border-radius:11px;background:none;display:grid;place-items:center;font-weight:600;font-size:15px;padding:0 8px}#barre button:hover{background:var(--ligne)}
 #web[aria-pressed=true]{background:var(--fin);color:var(--fond)}#mic[aria-pressed=true]{background:var(--ko);color:var(--fond)}#envoi{background:var(--or)!important;color:var(--encre)}#barre svg{stroke-width:2}
 
-.bilan{list-style:none;padding:0;margin:0}.bilan li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;line-height:1.35}.bilan li+li{border-top:1px solid var(--ligne)}.bilan span{color:var(--mut)}.bilan b{text-align:right;font-weight:600}#b-corps{display:grid;gap:16px}
+.bilan{list-style:none;padding:0;margin:0}.bilan li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;line-height:1.35}.bilan li+li{border-top:1px solid var(--ligne)}.bilan span{color:var(--mut)}.bilan b{text-align:right;font-weight:600}#b-corps{display:grid;gap:16px}.bilan small{display:block;font-weight:400;color:var(--mut)}.bilan .sous span{padding-left:14px}.bilan i{font-style:normal;font-size:11px}.bilan .mieux{color:var(--ok)}.bilan .moins{color:var(--ko)}.mois-n{display:flex;align-items:center;justify-content:space-between;gap:10px}.mois-n h3{text-align:center}.mois-n .b{min-width:44px;font-size:20px;line-height:1}
 /* Recherche et liens */
-.coin{display:grid;flex:none}.duo2{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:1500px;margin:4px auto 0}.duo2 .b{font-size:15px;padding-inline:8px}#li .bilan b{white-space:nowrap}
+.coin{display:grid;flex:none}.duo2{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:1500px;margin:4px auto 0}.duo2 .b{font-size:15px;padding-inline:8px}.duo2 .b:last-child:nth-child(odd){grid-column:1/-1}#li .bilan b{white-space:nowrap}
 #re{height:calc(100dvh - 32px)}#re>div{gap:14px}#re-q{width:100%}:is(#re,#li) summary::after{content:"›";margin-left:auto;color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}:is(#re,#li) details[open]>summary::after{transform:rotate(90deg)}#li summary{justify-content:space-between}#re-r{display:grid;gap:18px}#re-r h3{color:var(--or2);font-size:16px}#re-r ul{list-style:none;padding:0;margin:0}#re-r li+li{border-top:1px solid var(--ligne)}
 #re-r li button{width:100%;min-height:48px;padding:9px 0;border:0;background:none;text-align:left;display:grid;gap:2px;line-height:1.35;overflow-wrap:anywhere}#re-r li b{font-weight:600}#re-r small{font-size:14px;color:var(--mut)}#re-r li button:hover b{color:var(--or2)}
 #li-corps,.lis{display:grid;gap:22px}.li{display:grid;gap:8px}.li h3{color:var(--or2)}.lb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px}.lb i{grid-column:1/-1;grid-row:2;display:block;height:10px}.lb u{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--mut)}.lb.fort u{background:var(--or2)}.lb b{font-weight:600;white-space:nowrap}
@@ -236,7 +236,7 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
   #scene{grid-area:1/2}#v-accueil{padding:20px 24px 28px}
   #v-jarvis{grid-area:1/3;width:clamp(340px,27vw,420px);border-left:1px solid var(--ligne)}
   #maintenant{grid-template-columns:minmax(0,1fr) auto;align-items:center}#maintenant>:is(h2,p){grid-column:1/-1}article{margin-bottom:14px}.haut{gap:22px}#coeur{width:150px}#heure{font-size:26px}h1{font-size:36px}#anneaux{margin-block:12px 18px;gap:12px}#anneaux b{font-size:26px}#anneaux button{padding:6px 10px}
-  #avis{bottom:24px}.coin{grid-auto-flow:column}.duo2{grid-template-columns:auto auto;justify-content:start}.duo2 .b{padding-inline:16px}
+  #avis{bottom:24px}.coin{grid-auto-flow:column}.duo2 .b:last-child:nth-child(odd){grid-column:auto}.duo2{grid-template-columns:auto auto auto;justify-content:start}.duo2 .b{padding-inline:16px}
 }
 @media(max-width:360px){#rail button{font-size:12px}}
 </style>
@@ -297,7 +297,7 @@ dialog>div{display:grid;gap:22px}#dx{width:min(460px,calc(100vw - 24px))}#dx>div
         <form id="f-art" class="ajout"><input type="text" id="art" aria-label="Article à acheter" placeholder="Ajouter un article" autocomplete="off"><button class="b">Ajouter</button></form></div></details></article>
       <article id="c-chess"><details data-pli="chess"><summary><h2>Échecs</h2><span data-r></span></summary><div><div class="tete"><p class="info" data-p></p><button type="button" class="lien" data-ouvre="chess:progres">Progrès</button></div><div class="rang"><button type="button" class="b p" data-ouvre="chess:tactique">Résoudre</button><button type="button" class="b" data-ouvre="chess:jouer">Jouer</button><button type="button" class="b" data-ouvre="chess:parcours">Apprendre</button></div></div></details></article>
     </div>
-    <div class="duo2"><button type="button" class="b" data-bilan>Bilan de la semaine</button><button type="button" class="b" data-liens>Liens entre données</button></div>
+    <div class="duo2"><button type="button" class="b" data-bilan>Bilan de la semaine</button><button type="button" class="b" data-bilan="mois">Bilan du mois</button><button type="button" class="b" data-liens>Liens entre données</button></div>
     <p id="etat-d" class="petit mut"></p>
   </section>
 
@@ -406,7 +406,7 @@ const DOMS = Object.keys(APPS), NOM_DE = Object.fromEntries(DOMS.map(k => [APPS[
 const BON = {
   hub: o => Array.isArray(o.ev) || !!o.sg || !!o.habits, quetes: o => !!o.week && !!o.history,
   train: o => Array.isArray(o.sessions) && Array.isArray(o.archive), fin: o => Array.isArray(o.tx) && Array.isArray(o.cats),
-  chess: o => "pr" in o && "jours" in o && "parties" in o, courses: o => Object.keys(o).every(k => /^(cfg|plan\d|i-|x-)/.test(k))
+  chess: o => "pr" in o && "jours" in o && "parties" in o, courses: o => Object.keys(o).every(k => /^(cfg|plan\d|i-|x-|rec-|art-)/.test(k))
 };
 
 /* ============ 1. Les petites données de Jarvis : navigateur, puis base privée ============ */
@@ -447,7 +447,7 @@ let changeT; const changement = () => { clearTimeout(changeT); changeT = setTime
 function ecrireAppli(app, k, v, geste) {
   const ici = lire(k); if (ici === v) return; const n = NOM_DE[k];
   if (n && geste && ici && T[n]?.copie !== jour()) { copieAvant(n, ici, T[n]?.modif, "avant les changements du " + court(jour()), true); T[n] = { ...T[n], copie: jour() } }
-  poser(k, v); if (n && geste) toucher(n); changement();
+  poser(k, v); if (n && geste) { toucher(n); if (n === "hub" || n === "quetes") autoBientot() } changement();
 }
 function effacerAppli(app, k, geste) { if (lire(k) === null) return; poser(k, null); if (NOM_DE[k] && geste) changement() }
 const minuteurs = {}, enCours = {}, dernier = {};
@@ -590,7 +590,7 @@ const EC = { hub: { o: "Aujourd'hui", n: "Notes", w: "Semaine", q: "Quêtes", s:
   chess: { jour: "Aujourd'hui", parcours: "Parcours", tactique: "Tactique", ouvertures: "Ouvertures", finales: "Finales", jouer: "Partie", analyse: "Analyse", progres: "Progrès" },
   courses: { menus: "Menus", recettes: "Recettes", courses: "Liste de courses", "budget-mois": "Budget", reperes: "Repères" } };
 /* Des fenêtres précises, ouvertes par leur nom : l'écran où elles vivent, puis l'action qui les ouvre. */
-const FENETRES = { fin: { releve: ["journal", "Importer un relevé bancaire"] }, hub: { calendrier: ["w", "Calendrier et santé du téléphone"] }, courses: { ticket: ["courses", "Ticket de caisse"], prix: ["budget-mois", "Évolution des prix"] } };
+const FENETRES = { fin: { releve: ["journal", "Importer un relevé bancaire"] }, hub: { calendrier: ["w", "Calendrier et santé du téléphone"] }, courses: { ticket: ["courses", "Ticket de caisse"], prix: ["budget-mois", "Évolution des prix"], ajoutRecette: ["recettes", "Nouvelle recette"] } };
 let vue = "accueil"; // accueil, reglages, ou une appli
 const large = matchMedia("(min-width:1000px)");
 const cadreDe = k => APPS[k]?.dans || k, visible = k => vue === cadreDe(k) && !document.hidden, ecranVoulu = k => { const e = voulu[k]; if (k === "hub") delete voulu.hub; return e };
@@ -649,7 +649,7 @@ function peindreReprise() {
     ${k === "chess" ? "" : `<label class="b p fich">Choisir le fichier<input type="file" data-fich accept=".json,.txt,application/json,text/plain"></label>`}
     <label>${k === "chess" ? "Colle ta progression" : "Ou colle son contenu"}<textarea rows="3" data-colle></textarea></label><div class="rang"><button type="button" class="b${k === "chess" ? " p" : ""}" data-reprend>Reprendre ce texte</button><button type="button" class="b nu" data-neuf="${k}">Commencer sans reprise</button></div></div>`;
 }
-function demarrerApplis() { peindreReprise(); charger("hub"); if (APPS[vue]) charger(vue); setTimeout(() => charger("courses"), 900) }
+function demarrerApplis() { peindreReprise(); charger("hub"); if (APPS[vue]) charger(vue); setTimeout(() => charger("courses"), 900); setTimeout(autoBientot, col ? 6000 : 0) } // les quêtes automatiques : après l'arrivée des changements d'un autre appareil
 async function bilanReprise(L, vieux) {
   if (!L.length) return dire(vieux ? "C'est l'ancienne copie allégée de Jarvis : il y manque des données. Prends plutôt la sauvegarde faite dans l'appli." : "Je n'ai pas reconnu de sauvegarde de tes applis.");
   const R = await reprendre(L); if (!R.length) return; peindre(); peindreReprise(); demarrerApplis(); avis("Repris : " + R.map(k => APPS[k].t).join(", ") + ".");
@@ -673,7 +673,7 @@ hub(){const s=D("hub");if(!s)return null;const o=s.o,T=jour(),r=jour(s.ref),ev=o
 quetes(){const s=D("quetes");if(!s)return null;const o=s.o,ti=wd(s.ref),ok=o.week.weekId===semISO(s.ref),ds=(o.week.dailies||[]).filter(d=>!d.paused),A=ds.filter(d=>!d.dow||d.dow[ti]!==false),f=d=>ok&&d.days?.[ti]===true;
   let xp=0;(o.history||[]).forEach(h=>xp+=h.xp||0);[...(o.boss||[]),...(o.monthly||[])].forEach(b=>{if(b.status==="accompli")xp+=b.xp||0});xp+=(o.vault?.xp||0)+Object.keys(o.gates||{}).length*75+(o.loot?.xp||0);
   const k=o.streak,m=jour(s.ref).slice(0,7);
-  return{source:src(s),date:jour(s.ref),semaine_cloturee_a_faire:!ok,faites:A.filter(f).length,total:A.length,quotidiennes:A.map(d=>({id:d.id,nom:d.label,xp:d.xp,moment:d.moment&&d.moment!=="any"?d.moment:undefined,faite:f(d),jours_faits_semaine:(d.days||[]).filter(v=>v===true).length})),
+  return{source:src(s),date:jour(s.ref),semaine_cloturee_a_faire:!ok,faites:A.filter(f).length,total:A.length,quotidiennes:A.map(d=>({id:d.id,nom:d.label,xp:d.xp,moment:d.moment&&d.moment!=="any"?d.moment:undefined,faite:f(d),auto:d.auto||undefined,jours_faits_semaine:(d.days||[]).filter(v=>v===true).length})),
     hebdomadaires:(o.week.weeklies||[]).filter(w=>!w.paused).map(w=>({id:w.id,nom:w.label,fait:w.current||0,objectif:w.objective||0})),mensuelles_en_cours:(o.monthly||[]).filter(q=>q.status!=="accompli"&&(!q.month||q.month===m)).map(q=>({id:q.id,nom:q.label,compteur:q.target?(q.cur||0)+" sur "+q.target+(q.unit?" "+q.unit:""):undefined})),boss_en_cours:(o.boss||[]).filter(q=>q.status!=="accompli").map(q=>({id:q.id,nom:q.label,compteur:q.target?(q.cur||0)+" sur "+q.target+(q.unit?" "+q.unit:""):undefined})),
     serie_jours:k&&k.last>=plus(jour(s.ref),-1)?k.count:0,...niveau(xp,XPQ)}},
 train(){const s=D("train");if(!s)return null;const o=s.o,r=jour(s.ref),wk=semISO(s.ref),a=(o.archive||[]).slice().sort((x,y)=>x.date<y.date?-1:1),prog=["maison","salle","hautbas"].includes(o.prog)?o.prog:"hautbas",ses=(o.sessions||[]).filter(x=>x.prog===prog),W=a.filter(h=>h.weekId===wk),der=a.at(-1);
@@ -925,7 +925,7 @@ function aFaireMaintenant(ici = new Date()) {
     if (h >= 5 && h < 11 && x.poids && x.poids.le !== T && ecart(x.poids.le, T) <= 21) p("poids", 690, "Pesée du matin", `Dernière : ${N1.format(x.poids.derniere_pesee_kg)} kg, ${court(x.poids.le)}`, "Noter", "noter=Je pèse ");
     if (!x.en_cours && s && reste > 0 && x.derniere?.date !== T && h >= 8 && h < 21.5) p("seance", reste >= 7 - j ? 630 : 450, s.nom, reste >= 7 - j ? `Il reste ${pl(reste, "séance")} et ${pl(7 - j, "jour")} cette semaine` : `${pl(s.exercices.length, "exercice")}, ${x.seances_semaine} séance${x.seances_semaine > 1 ? "s" : ""} sur ${x.objectif_semaine} cette semaine`, "Commencer", "seance=" + s.id);
   }
-  if (X.quetes && !X.quetes.semaine_cloturee_a_faire) { const Q = X.quetes.quotidiennes.filter(q => !q.faite), m = quandMoment(h), rangM = { matin: 0, midi: 1, aprem: 2, soir: 3 }; Q.forEach((q, i) => p("q" + q.id, (q.moment === m ? 650 : q.moment && rangM[q.moment] > rangM[m] ? 220 : h >= 18 ? 550 : 400) - i, q.nom, `Quête, ${q.xp} XP`, "Fait", "fait=q:" + q.id)) }
+  if (X.quetes && !X.quetes.semaine_cloturee_a_faire) { const Q = X.quetes.quotidiennes.filter(q => !q.faite), m = quandMoment(h), rangM = { matin: 0, midi: 1, aprem: 2, soir: 3 }; Q.forEach((q, i) => p("q" + q.id, (q.moment === m ? 650 : q.moment && rangM[q.moment] > rangM[m] ? 220 : h >= 18 ? 550 : 400) - i, q.nom, `Quête, ${q.xp} XP${q.auto ? ", " + autoOu(q.auto) : ""}`, "Fait", "fait=q:" + q.id)) }
   for (const t of liste("tache").filter(t => !t.f)) if (t.ech && t.ech <= T) p(t.id, 640, t.t, t.ech < T ? "En retard, " + long(t.ech) : "Pour aujourd'hui", "Fait", "fait=t:" + t.id); else p(t.id, 200, t.t, t.ech ? "Pour " + long(t.ech) : "À faire", "Fait", "fait=t:" + t.id);
   if (X.courses) {
     const x = X.courses, r = x.repas_aujourdhui; if (r && h >= 11 && h < 13.5) p("midi", 580, r.midi, "À midi", "Voir la recette", "recette=" + r.midi); if (r && h >= 17 && h < 20) p("soir", 585, r.soir, "Ce soir", "Voir la recette", "recette=" + r.soir);
@@ -933,6 +933,7 @@ function aFaireMaintenant(ici = new Date()) {
   }
   if (X.chess?.problemes_resolus && h >= 12 && X.chess.problemes_du_jour < 10) p("echecs", 250, "Problèmes d'échecs", `${X.chess.problemes_du_jour} sur 10 aujourd'hui`, "Résoudre", "ouvre=chess:tactique");
   if (j === 6 && h >= 17 && reg().bilan !== semISO(ici)) p("bilan", 610, "Bilan de la semaine", "Quêtes, séances, sommeil, dépenses, et une seule chose à corriger.", "Faire le bilan", "bilan=1");
+  const der = moisAvant(T.slice(0, 7), 1); if (ici.getDate() <= 3 && h >= 8 && reg().bilanMois !== der && der >= premierMois()) p("bilan-mois", 560, `Bilan de ${nomMois(der)}`, "Quêtes, sport, sommeil, argent, échecs : le mois entier, comparé au précédent.", "Voir le bilan", "bilan=mois");
   return L.sort((a, b) => b.force - a.force);
 }
 const maintenantDit = () => { const L = aFaireMaintenant(); if (!L.length) return "Rien ne presse : tout ce qui était prévu est fait."; const [x, ...S] = L; return `${majus(x.t)} (${x.d[0].toLowerCase() + x.d.slice(1).replace(/\.$/, "")}).` + (S.length ? " Ensuite : " + S.slice(0, 3).map(s => s.t).join(", ") + "." : "") };
@@ -962,7 +963,7 @@ const heuresTxt = h => { const m = Math.round(h * 60); return Math.floor(m / 60)
 const bilanDit = b => `Semaine du ${court(b.du)} au ${court(b.au)} :\n` + b.lignes.map(l => `- ${l.nom} : ${l.v}`).join("\n") + (b.fort ? `\n\nPoint fort : ${b.fort}` : "") + (b.corriger ? `\nÀ corriger : ${b.corriger.faible}` : b.lignes.length ? "\nRien d'urgent à corriger : garde ce rythme." : "");
 function ouvrirBilan() {
   const b = bilanSemaine(), c = b.corriger, deja = calc("hub")?.priorites.length >= 3;
-  $("#b-corps").innerHTML = `<p class="mut">Du ${esc(court(b.du))} au ${esc(court(b.au))}.</p>` + (b.lignes.length ? `<ul class="bilan">${b.lignes.map(l => `<li><span>${esc(l.nom)}</span><b>${esc(l.v)}</b></li>`).join("")}</ul>` : "<p>Aucune donnée pour cette semaine.</p>") +
+  $("#h-b").textContent = "Bilan de la semaine"; $("#b-corps").innerHTML = choixBilan(false) + `<p class="mut">Du ${esc(court(b.du))} au ${esc(court(b.au))}.</p>` + (b.lignes.length ? `<ul class="bilan">${b.lignes.map(l => `<li><span>${esc(l.nom)}</span><b>${esc(l.v)}</b></li>`).join("")}</ul>` : "<p>Aucune donnée pour cette semaine.</p>") +
     (b.lignes.length ? '<button type="button" class="lien" data-liens>Liens entre mes données</button>' : "") + (b.fort ? `<section class="point"><h3>Point fort</h3><p>${esc(b.fort)}</p></section>` : "") +
     (c ? `<section class="point"><h3>À corriger</h3><p>${esc(c.faible)}</p><div class="rang">${calc("hub")?.source === "en direct" && !deja ? '<button type="button" class="b p" id="b-pri">En faire ma priorité</button>' : ""}<button type="button" class="b" data-ouvre="${esc(c.ouvre)}">Ouvrir ${esc(APPS[c.ouvre.split(":")[0]].n)}</button></div></section>` : b.lignes.length ? '<section class="point"><h3>À corriger</h3><p>Rien d\'urgent. Garde ce rythme.</p></section>' : "");
   const pr = $("#b-pri"); if (pr) pr.onclick = () => { $("#db").close(); geste(() => agir("hub", "ajouterPriorite", c.pri), r => `Priorité ajoutée : ${r}.`) };
@@ -998,9 +999,9 @@ const defaire = (k, v) => { if (k === "prefs") return remettrePrefs(JSON.parse(v
 let filA = Promise.resolve();
 /* Les actions passent l'une après l'autre. lot : plusieurs actions annulées ensemble (une réponse de Jarvis). */
 const faire = (fn, lot) => filA = filA.catch(() => {}).then(async () => {
-  const a = photo(), r = await fn(); await new Promise(f => setTimeout(f, 30)); const b = photo(), ch = lot?.ch || {};
+  const a = photo(), r = await fn(), auto = await autoQuetes(); if (lot?.L) lot.L.push(...auto.map(autoLigne)); await new Promise(f => setTimeout(f, 30)); const b = photo(), ch = lot?.ch || {};
   for (const k in a) if (a[k] !== b[k] && a[k] !== null) ch[k] = [ch[k]?.[0] ?? a[k], b[k]];
-  const id = !lot && Object.keys(ch).length ? uid() : null; if (id) garderRetour(id, ch); return { r, id };
+  const id = !lot && Object.keys(ch).length ? uid() : null; if (id) garderRetour(id, ch); return { r, id, auto };
 });
 function annuler(id) {
   const ch = retours[id]; if (!ch) { avis("Cette action ne peut plus être annulée d'ici."); return false }
@@ -1009,7 +1010,7 @@ function annuler(id) {
 }
 /* Une action lancée depuis l'accueil, avec son message et son bouton Annuler. */
 async function geste(fn, msg) {
-  try { const { r, id } = await faire(fn); if (msg) avis(typeof msg === "function" ? msg(r) : msg, id && ["Annuler", () => annuler(id) && avis("Annulé.")]); return r } catch (e) { avis(e?.message || "Ça n'a pas marché. Réessaie."); return null } finally { peindreAccueil(true) }
+  try { const { r, id, auto } = await faire(fn); if (msg) avis((typeof msg === "function" ? msg(r) : msg) + (auto.length ? " " + autoDit(auto) : ""), id && ["Annuler", () => annuler(id) && avis("Annulé.")]); return r } catch (e) { avis(e?.message || "Ça n'a pas marché. Réessaie."); return null } finally { peindreAccueil(true) }
 }
 
 /* --- Dessin --- */
@@ -1037,7 +1038,7 @@ function peindreAccueil(force) {
   const v = vif("quetes"), ok = v && !q.semaine_cloturee_a_faire;
   $("#c-quetes").hidden = $("#c-hub").hidden = !X.hub && !q; $("#c-train").hidden = !X.train; $("#c-fin").hidden = !X.fin; $("#c-chess").hidden = !X.chess;
   if (q) { resume("quetes", ok ? q.faites + " sur " + q.total : ""); Z("quetes", "[data-p]").innerHTML = ok ? `Niveau ${q.niveau}, rang ${q.rang}. ${NF.format(q.xp)} XP${q.serie_jours ? `, ${pl(q.serie_jours, "jour")} de suite` : ""}.` : esc(PH.quetes(q));
-    poserH(Z("quetes", "[data-l]"), ok ? q.quotidiennes.map(d => coche("q-" + esc(d.id), `q="${esc(d.id)}"`, d.faite, d.nom, d.xp + " XP")).join("") : "", force);
+    poserH(Z("quetes", "[data-l]"), ok ? q.quotidiennes.map(d => coche("q-" + esc(d.id), `q="${esc(d.id)}"`, d.faite, d.nom, d.xp + " XP" + (d.auto && !d.faite ? ", " + autoOu(d.auto) : ""))).join("") : "", force);
     $("#d-sem").hidden = !ok || !q.hebdomadaires.length; if (ok) $("#d-sem summary").textContent = `Cette semaine : ${q.hebdomadaires.filter(w => w.fait >= w.objectif).length} sur ${q.hebdomadaires.length}`; poserH(Z("quetes", "[data-s]"), ok ? q.hebdomadaires.map(w => `<li><div><span>${esc(w.nom)}</span><small style="display:block">${w.fait} sur ${w.objectif} cette semaine</small></div><span class="qte"><button type="button" id="w-m-${esc(w.id)}" data-w="${esc(w.id)}" data-n="-1" aria-label="Retirer un, ${esc(w.nom)}">−</button><button type="button" id="w-p-${esc(w.id)}" data-w="${esc(w.id)}" data-n="1" aria-label="Ajouter un, ${esc(w.nom)}">+</button></span></li>`).join("") : "", force) }
   /* Programme */
   if (X.hub) { const x = X.hub, d = vif("hub"), E = x.aujourdhui, s = x.sept_jours[0], mn = pad(h) + ":" + pad(new Date().getMinutes()), R = E.filter(e => !e.fait), pr = R.find(e => e.heure >= mn) || R[0]; resume("hub", pr ? pr.titre + (pr.heure ? ", " + pr.heure : "") : x.priorites.length ? pl(x.priorites.length, "priorité") + " à finir" : E.length ? "Tout est fait" : "Rien aujourd'hui"); const p = Z("hub", "[data-p]"); p.textContent = (E.length ? pl(E.length, "événement") + " aujourd'hui." : "Rien de prévu aujourd'hui. ") + (!E.length && s ? `Ensuite : ${s.evenements.map(e => e.titre).join(", ")}, ${long(s.date)}.` : "") + (d ? "" : " Dernier état connu : " + long(x.date) + "."); p.hidden = !p.textContent;
@@ -1067,10 +1068,10 @@ function peindreMaintenant(X, force) {
   const [x, ...S] = aFaire;
   poserH(z, x ? `<h2>Maintenant</h2><div class="quoi"><strong>${esc(majus(x.t))}</strong><span>${esc(x.d)}</span></div><div class="rang"><button type="button" class="b p" id="m-oui" data-jouer="${esc(x.cle)}">${esc(x.b)}</button><button type="button" class="b" id="m-tard" data-tard="${esc(x.cle)}">Plus tard</button></div>${S.length ? `<p class="mut">Ensuite : ${S.slice(0, 3).map(s => esc(s.t)).join(", ")}.</p>` : ""}` : `<h2>Maintenant</h2><div class="quoi"><strong>Rien ne presse</strong><span>${Object.values(tard).some(t => t > Date.now()) ? "Le reste est remis à plus tard." : "Tout ce qui était prévu est fait."}</span></div>`, force);
 }
-/* Ce que fait le bouton : « ouvre=appli:écran », « fait=genre:id », « noter=début de phrase », « seance=id », « recette=nom », « bilan=1 ». */
+/* Ce que fait le bouton : « ouvre=appli:écran », « fait=genre:id », « noter=début de phrase », « seance=id », « recette=nom », « bilan=1 » ou « bilan=mois ». */
 async function jouer(x) {
   const i = x.a.indexOf("="), quoi = x.a.slice(0, i), v = x.a.slice(i + 1), j = v.indexOf(":"), k = v.slice(0, j), id = v.slice(j + 1), bon = `Fait : ${x.t}.`;
-  if (quoi === "ouvre") ouvrir(k, id); else if (quoi === "bilan") ouvrirBilan();
+  if (quoi === "ouvre") ouvrir(k, id); else if (quoi === "bilan") k === "mois" ? ouvrirBilanMois() : ouvrirBilan();
   else if (quoi === "noter") { const c = $("#noter"); c.value = v; c.focus(); c.setSelectionRange(v.length, v.length) }
   else if (quoi === "seance") lancerSeance(v).catch(e => avis(e.message));
   else if (quoi === "recette") { const p = (await agir("courses", "plats")).find(p => p.nom === v); ouvrir("courses", "recettes"); if (p) agir("courses", "recette", p.id) }
@@ -1107,7 +1108,7 @@ $("#v-accueil").addEventListener("click", e => {
   else if (d.jouer) { const x = aFaire.find(x => x.cle === d.jouer); if (x) jouer(x) }
   else if (d.tard) { remettrePlusTard(d.tard); peindreAccueil(true) }
   else if (d.sauver) { if (d.sauver === "1") sauvegarder(); else { regler({ sauveTard: Date.now() + 864e5 }); peindreAccueil(true) } }
-  else if ("bilan" in d) ouvrirBilan();
+  else if ("bilan" in d) d.bilan === "mois" ? ouvrirBilanMois() : ouvrirBilan();
   else if (d.seance) lancerSeance(d.seance).catch(x => avis(x.message));
   else if ("cloture" in d) { ouvrir("quetes", "week"); agir("quetes", "cloturer").catch(x => avis(x.message)) }
 });
@@ -1129,6 +1130,121 @@ $("#c-autre").onclick = () => geste(() => agir("hub", "autreCitation"));
 $("#vider").onclick = () => { liste("tache").filter(t => t.f).forEach(t => oter(t.id)); peindreAccueil() };
 const tache = (t, ech) => { const id = "t-" + uid(); mettre(id, { k: "tache", t: String(t).slice(0, 300), ech: /^\d{4}-\d\d-\d\d$/.test(ech) ? ech : null, f: false, c: Date.now() }); peindreAccueil(); return id };
 const memo = t => { const id = "m-" + uid(); mettre(id, { k: "memoire", t: String(t).slice(0, 500), c: Date.now() }); peindre(); return id };
+</script><script>
+"use strict";
+/* ============ Les quêtes qui se cochent toutes seules ============ */
+/* Une quête du jour peut suivre les pas ou le sommeil notés dans Journée : auto = { k: "pas" | "sommeil", v: le seuil }. La nuit compte pour le jour du réveil.
+   La quête retient ce que Jarvis a fait dans autoJ = { s: la semaine, j: sept jours } : 0 rien ; 1 cochée par Jarvis ; 2 déjà cochée à la main.
+   Jarvis coche un jour une seule fois : une case décochée à la main le reste. Il ne décoche que ce qu'il a coché, si le chiffre est corrigé sous le seuil. */
+const MESURES = {
+  pas: { n: "mes pas", lire: (o, d) => +o.pas?.[d] || 0, dire: v => NF.format(v) + " pas" },
+  sommeil: { n: "mon sommeil", lire: (o, d) => +o.sleep?.[d] || 0, dire: v => heuresTxt(v) + " de sommeil" }
+};
+/* Ce qui reste à cocher ou à décocher cette semaine. Une semaine à clôturer ne bouge plus. */
+function autoAFaire(ici = new Date()) {
+  const q = attente ? null : D("quetes"), h = q?.direct && D("hub"), w = q?.o.week, L = []; if (!h?.direct || w?.weekId !== semISO(ici)) return L;
+  const t = wd(ici), lundi = plus(jour(ici), -t);
+  for (const d of w.dailies || []) {
+    const m = MESURES[d.auto?.k], s = +d.auto?.v; if (!m || !(s > 0) || d.paused) continue; const J = d.autoJ?.s === w.weekId ? d.autoJ.j : [];
+    for (let i = 0; i <= t; i++) {
+      if (d.dow && d.dow[i] === false) continue; const v = m.lire(h.o, plus(lundi, i)), fait = d.days?.[i] === true, x = { id: d.id, i, nom: d.label, quoi: m.dire(v), date: plus(lundi, i) };
+      if (v >= s && !J[i]) L.push({ ...x, j: fait ? 2 : 1, oui: fait ? null : true }); else if (v < s && fait && J[i] === 1) L.push({ ...x, j: 0, oui: false });
+    }
+  }
+  return L;
+}
+/* Fait ce qui reste, et rend ce qui a vraiment changé. */
+async function autoQuetes() { const L = autoAFaire(); if (!L.length) return []; try { await agir("quetes", "auto", L) } catch { return [] } return L.filter(x => x.oui !== null) }
+const autoJour = d => d === jour() ? "" : d === plus(jour(), -1) ? " hier" : " " + P(d).toLocaleDateString("fr-FR", { weekday: "long" });
+const autoLigne = x => x.oui ? `${x.nom} : fait${autoJour(x.date)}, ${x.quoi}` : `${x.nom} : décochée${autoJour(x.date)}, ${x.quoi}`;
+function autoDit(L) {
+  if (L.length === 1) { const x = L[0]; return x.oui ? `« ${x.nom} » cochée toute seule${autoJour(x.date)} : ${x.quoi}.` : `« ${x.nom} » décochée${autoJour(x.date)} : ${x.quoi}.` }
+  const C = L.filter(x => x.oui), N = [...new Set((C.length ? C : L).map(x => `« ${x.nom} »`))].join(", ");
+  return (C.length > 1 ? `${C.length} cases cochées toutes seules` : C.length ? "1 case cochée toute seule" : `${L.length} cases décochées`) + ` : ${N}.`;
+}
+/* Après un changement fait dans une appli : un peu plus tard, pour laisser finir un réglage au bouton + ou −. */
+let autoT;
+function autoBientot() {
+  clearTimeout(autoT); autoT = setTimeout(() => {
+    if (!autoAFaire().length) return;
+    filA = filA.catch(() => {}).then(async () => { const L = await autoQuetes(); if (!L.length) return; peindreAccueil(true); avis(autoDit(L), L.some(x => x.oui) ? ["Annuler", () => { filA = filA.catch(() => {}).then(() => agir("quetes", "autoDefaire", L.filter(x => x.oui))).then(() => { peindreAccueil(true); avis("Annulé. Ces jours-là ne se recocheront pas tout seuls.") }, e => avis(e.message)) }] : null) });
+  }, 1500);
+}
+/* Où en est une quête qui se coche toute seule, aujourd'hui : « 5 200 pas sur 8 000 ». */
+function autoOu(a) { const m = MESURES[a?.k], o = m && lireVivant("hub"); if (!o) return ""; const v = m.lire(o, jour()); return v ? `${a.k === "pas" ? NF.format(v) : heuresTxt(v)} sur ${m.dire(a.v)}` : `dès ${m.dire(a.v)}` }
+</script><script>
+"use strict";
+/* ============ Le bilan du mois, toutes applis ============ */
+/* Les mêmes données que les applis, du premier au dernier jour du mois. Le mois en cours s'arrête à aujourd'hui et se compare aux mêmes jours du mois d'avant.
+   Ce qui n'est pas noté est dit « pas noté » : jamais zéro par défaut. */
+const nomMois = (m, an = m.slice(0, 4) !== jour().slice(0, 4)) => P(m + "-01").toLocaleDateString("fr-FR", { month: "long", ...(an && { year: "numeric" }) });
+const finMois = m => plus(moisAvant(m, -1) + "-01", -1), moisParDefaut = (ici = new Date()) => moisAvant(jour(ici).slice(0, 7), ici.getDate() <= 3 ? 1 : 0); // les trois premiers jours : le mois qui vient de finir
+/* Les chiffres bruts entre deux dates. Une rubrique absente : rien de noté. */
+function chiffres(du, au) {
+  const vif = k => { const x = D(k); return x?.direct ? x.o : null }, J = Array.from({ length: ecart(du, au) + 1 }, (_, i) => plus(du, i)), X = {}, somme = L => L.reduce((a, b) => a + b, 0), dans = d => d >= du && d <= au;
+  { const o = vif("quetes"); if (o) { let a = 0, b = 0, vieux = false; const w = o.week, T = jour();
+      /* Semaine close : cases cochées par jour et cases prévues (np). Avant np, on ne connaît que le nombre de quêtes : chacune compte tous les jours. */
+      for (const h of o.history || []) if (Array.isArray(h.days) && h.nd > 0) h.days.forEach((n, i) => { const d = jourDeSem(h.weekId, i); if (!dans(d)) return; const p = h.np ? h.np[i] : h.nd; if (!h.np) vieux = true; a += Math.min(n, p); b += p });
+      if (w) for (const q of (w.dailies || []).filter(q => !q.paused)) for (let i = 0; i < 7; i++) { const d = jourDeSem(w.weekId, i); if (!dans(d) || d > T || q.dow && q.dow[i] === false) continue; b++; if (q.days?.[i] === true) a++ }
+      if (b) X.quetes = { a, b, v: a / b, vieux: vieux && (w?.dailies || []).some(q => q.dow?.includes(false)) } } }
+  { const o = vif("train"); if (o) { const A = o.archive.filter(a => dans(a.date)), un = o.archive.reduce((m, a) => a.date < m ? a.date : m, "9"); if (un <= au) X.seances = { v: A.length, min: somme(A.map(a => +a.durationMin || 0)) };
+      const L = (o.bodyLog || []).filter(e => e?.date && isFinite(e.kg)).slice().sort((a, b) => a.date < b.date ? -1 : 1), avant = tendanceAu(L, plus(du, -1)); if (L.some(e => dans(e.date))) X.poids = { v: tendanceAu(L, au), avant } } }
+  { const o = vif("hub"); if (o) { const S = J.map(d => +o.sleep?.[d]).filter(x => x > 0), K = J.map(d => +o.pas?.[d]).filter(x => x > 0); if (S.length) X.sommeil = { v: somme(S) / S.length, n: S.length }; if (K.length) X.pas = { v: somme(K) / K.length, n: K.length };
+      const st = o.sg?.start, E = st && o.sg.booted !== undefined ? J.filter(d => d >= st && ecart(st, d) < 100 && d <= jour()) : []; if (E.length) { const a = somme(E.map(d => (o.sg.d?.[d]?.c || []).filter(Boolean).length)); X.shugyo = { a, b: E.length * 6, v: a / (E.length * 6) } } } }
+  { const o = vif("fin"); if (o) { const G = new Map(o.cats.map(c => [c.id, c])), g = t => G.get(t.cat)?.group || "pro", L = o.tx.filter(t => dans(t.date)), s = f => arr(somme(L.filter(f).map(t => +t.amount || 0)));
+      if (L.length) { X.revenus = { v: s(t => g(t) === "revenu") }; X.depenses = { v: s(t => !/^(?:revenu|epargne)$/.test(g(t))) }; X.epargne = { v: s(t => g(t) === "epargne") }; const c = catCourses(); if (c) X.courses = { v: s(t => t.cat === c.id), nom: c.name };
+        const C = {}; for (const t of L) if (!/^(?:revenu|epargne)$/.test(g(t))) { const n = G.get(t.cat)?.name || "Sans catégorie"; C[n] = (C[n] || 0) + (+t.amount || 0) } X.depenses.top = Object.entries(C).sort((a, b) => b[1] - a[1]).slice(0, 3) } } }
+  { const o = vif("chess"); if (o) { const un = Object.keys(o.jours || {}).sort()[0], H = o.hist || [], z = H.filter(h => h[0] <= au).at(-1), a = H.filter(h => h[0] < du).at(-1) || H.find(h => dans(h[0])); if (un && un <= au) X.echecs = { v: somme(J.map(d => +o.jours[d] || 0)), niveau: z && dans(z[0]) ? z[1] : null, ecart: z && a && dans(z[0]) ? z[1] - a[1] : null } } }
+  return X;
+}
+/* Le jour i (0 : lundi) d'une semaine « 2026-S11 ». */
+const jourDeSem = (s, i) => { const [a, n] = String(s).split("-S").map(Number), d = new Date(a, 0, 4); d.setDate(d.getDate() - wd(d) + (n - 1) * 7 + i); return jour(d) };
+/* sens : 1 si plus haut est mieux, -1 si plus bas est mieux, 0 si on ne juge pas. ecrit : la valeur seule, pour la comparaison. */
+const RUBRIQUES = {
+  quetes: { n: "Quêtes du jour", sens: 1, dit: x => `${NF.format(x.v * 100)} %, ${NF.format(x.a)} sur ${NF.format(x.b)}`, ecrit: x => NF.format(x.v * 100) + " %", ouvre: "quetes:history" },
+  seances: { n: "Séances", sens: 1, dit: x => x.v + (x.min ? `, ${heuresTxt(x.min / 60)}` : ""), ecrit: x => String(x.v), ouvre: "train:activity" },
+  poids: { n: "Poids, en tendance", sens: 0, dit: x => N1.format(x.v) + " kg" + (x.avant == null ? "" : Math.abs(x.v - x.avant) < .05 ? ", stable" : `, ${x.v > x.avant ? "+" : "−"}${N1.format(Math.abs(x.v - x.avant))} kg`), ouvre: "train:progression" },
+  sommeil: { n: "Sommeil", sens: 1, dit: x => `${heuresTxt(x.v)} par nuit, ${pl(x.n, "nuit notée", "nuits notées")}`, ecrit: x => heuresTxt(x.v), ouvre: "hub:o" },
+  pas: { n: "Pas", sens: 1, dit: x => `${NF.format(x.v)} par jour, ${pl(x.n, "jour noté", "jours notés")}`, ecrit: x => NF.format(x.v), ouvre: "hub:o" },
+  shugyo: { n: "Shugyo", sens: 1, dit: x => `${NF.format(x.a)} engagements sur ${NF.format(x.b)}`, ecrit: x => NF.format(x.v * 100) + " %", ouvre: "hub:s" },
+  revenus: { n: "Revenus", sens: 0, dit: x => eur(x.v), ecrit: x => eur(x.v), ouvre: "fin:mensuel" },
+  depenses: { n: "Dépenses", sens: -1, dit: x => eur(x.v), ecrit: x => eur(x.v), ouvre: "fin:mensuel" },
+  courses: { n: "dont courses", sens: 0, dit: x => eur(x.v), ecrit: x => eur(x.v), ouvre: "courses:budget-mois" },
+  epargne: { n: "Mis de côté", sens: 1, dit: x => eur(x.v), ecrit: x => eur(x.v), ouvre: "fin:mensuel" },
+  echecs: { n: "Échecs", sens: 1, dit: x => pl(x.v, "exercice") + (x.niveau ? `, niveau ${x.niveau}${x.ecart ? ` (${x.ecart > 0 ? "+" : "−"}${Math.abs(x.ecart)})` : ""}` : ""), ecrit: x => String(x.v), ouvre: "chess:progres" }
+};
+const APPLI_DE = { quetes: "quetes", seances: "train", poids: "train", sommeil: "hub", pas: "hub", echecs: "chess", revenus: "fin" };
+function bilanMois(m = moisParDefaut()) {
+  const T = jour(), enCours = m === T.slice(0, 7), du = m + "-01", au = enCours ? T : finMois(m), prec = moisAvant(m, 1), nj = +au.slice(8), auP = enCours ? [prec + "-" + pad(nj), finMois(prec)].sort()[0] : finMois(prec), X = chiffres(du, au), Y = chiffres(prec + "-01", auP), L = [];
+  for (const [cle, r] of Object.entries(RUBRIQUES)) {
+    const x = X[cle], y = Y[cle]; if (!x) { if (APPLI_DE[cle] && D(APPLI_DE[cle])?.direct && !(cle === "pas" && !Object.keys(D("hub").o.pas || {}).length) && !(cle === "poids" && !D("train").o.bodyLog?.length)) L.push({ cle, nom: cle === "revenus" ? "Argent" : r.n, v: "pas noté", ouvre: r.ouvre }); continue }
+    /* On ne compare que ce qui se compare : assez de jours, et assez de nuits ou de jours notés des deux côtés. */
+    const assez = nj >= 5 && y && (x.n === undefined || x.n >= 3 && y.n >= 3), d = assez && r.ecrit ? x.v - y.v : null, net = d !== null && Math.abs(d) >= Math.max(Math.abs(x.v), Math.abs(y.v)) * .05 && (cle !== "sommeil" || Math.abs(d) >= 1 / 6);
+    L.push({ cle, nom: r.n, v: r.dit(x), ouvre: r.ouvre, avant: assez && r.ecrit ? r.ecrit(y) : "", fleche: net ? Math.sign(d) : 0, juge: net ? r.sens * Math.sign(d) : 0 });
+  }
+  return { mois: m, enCours, du, au, compare: L.some(l => l.avant) ? { mois: prec, au: auP } : null, lignes: L, rien: !Object.keys(X).length, top: X.depenses?.top || [], vieux: !!X.quetes?.vieux, mieux: L.filter(l => l.juge > 0).map(l => l.nom), moins: L.filter(l => l.juge < 0).map(l => l.nom) };
+}
+const contreDit = b => b.compare && `Comparé ${b.enCours ? `aux mêmes jours de ${nomMois(b.compare.mois)}, du 1er au ${+b.compare.au.slice(8)}` : `à ${nomMois(b.compare.mois)}`}.`;
+const titreMois = b => majus(nomMois(b.mois)) + (b.enCours ? `, jusqu'au ${+b.au.slice(8) === 1 ? "1er" : +b.au.slice(8)}` : "");
+const bilanMoisDit = b => b.rien ? `Rien de noté ${b.enCours ? "ce mois-ci" : "en " + nomMois(b.mois)}.` : `${titreMois(b)} :\n` + b.lignes.map(l => `- ${majus(l.nom)} : ${l.v}${l.avant ? ` (avant : ${l.avant})` : ""}`).join("\n") + (b.compare ? `\n\n${contreDit(b)}` : "") + (b.mieux.length ? `\nEn mieux : ${b.mieux.join(", ").toLowerCase()}.` : "") + (b.moins.length ? `\nEn moins bien : ${b.moins.join(", ").toLowerCase()}.` : "");
+/* Le premier mois où quelque chose est noté : on ne remonte pas plus loin. */
+function premierMois() {
+  const h = D("hub")?.o, L = [...(D("fin")?.o.tx || []).map(t => t.date), ...(D("train")?.o.archive || []).map(a => a.date), ...Object.keys(h?.sleep || {}), ...Object.keys(h?.pas || {}), ...Object.keys(D("chess")?.o.jours || {}), ...(D("quetes")?.o.history || []).map(w => jourDeSem(w.weekId, 0))].filter(d => /^\d{4}-\d\d-\d\d$/.test(d));
+  return L.reduce((a, b) => b < a ? b : a, jour()).slice(0, 7);
+}
+/* En haut de la fenêtre : la semaine ou le mois. */
+const choixBilan = mois => `<div class="rang choix-b" role="group" aria-label="Période">${[["semaine", "Semaine"], ["mois", "Mois"]].map(([k, t]) => `<button type="button" class="pastille${(k === "mois") === mois ? " on" : ""}" data-periode="${k}" aria-pressed="${(k === "mois") === mois}">${t}</button>`).join("")}</div>`;
+function ouvrirBilanMois(m = moisParDefaut()) {
+  const b = bilanMois(m), un = premierMois(), fl = l => l.fleche ? `<i class="${l.juge > 0 ? "mieux" : l.juge < 0 ? "moins" : ""}" aria-hidden="true">${l.fleche > 0 ? "▲" : "▼"}</i> ` : "";
+  $("#h-b").textContent = "Bilan du mois";
+  $("#b-corps").innerHTML = choixBilan(true) + `<div class="mois-n"><button type="button" class="b" data-mois="${moisAvant(m, 1)}" aria-label="Mois d'avant"${m <= un ? " disabled" : ""}>‹</button><h3>${esc(titreMois(b))}</h3><button type="button" class="b" data-mois="${moisAvant(m, -1)}" aria-label="Mois d'après"${b.enCours ? " disabled" : ""}>›</button></div>` +
+    (b.rien ? "<p>Rien de noté sur ce mois.</p>" : `<ul class="bilan">${b.lignes.map(l => `<li class="${l.cle === "courses" ? "sous" : ""}"><span>${esc(l.nom)}</span><b>${esc(l.v)}${l.avant ? `<small>${fl(l)}contre ${esc(l.avant)}</small>` : ""}</b></li>`).join("")}</ul>`) + (b.compare ? `<p class="petit mut">${esc(contreDit(b))}</p>` : b.enCours && !b.rien && +b.au.slice(8) < 5 ? '<p class="petit mut">Trop tôt dans le mois pour comparer.</p>' : "") + (b.vieux ? '<p class="petit mut">Les semaines closes avant cette version comptent chaque quête sept jours sur sept, même celles prévues certains jours seulement.</p>' : "") +
+    (b.mieux.length ? `<section class="point"><h3>En mieux</h3><p>${esc(majus(b.mieux.join(", ").toLowerCase()))}.</p></section>` : "") + (b.moins.length ? `<section class="point"><h3>En moins bien</h3><p>${esc(majus(b.moins.join(", ").toLowerCase()))}.</p></section>` : "") +
+    (b.top.length ? `<section class="point"><h3>Où est parti l'argent</h3><p>${b.top.map(([n, v]) => `${esc(n)} ${eur(v)}`).join(", ")}.</p></section>` : "") + (b.rien ? "" : '<div class="rang"><button type="button" class="b" id="b-copie">Copier ce bilan</button></div>');
+  const c = $("#b-copie"); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(bilanMoisDit(b)); c.textContent = "Copié" } catch { c.textContent = "Copie impossible ici" } };
+  if (!b.enCours && reg().bilanMois !== m && m === moisAvant(jour().slice(0, 7), 1)) regler({ bilanMois: m }); if (!$("#db").open) $("#db").showModal(); $("#db").scrollTop = 0; peindreAccueil();
+}
+$("#b-corps").addEventListener("click", e => { const b = e.target.closest("[data-periode],[data-mois]"); if (!b || b.disabled) return; if (b.dataset.mois) ouvrirBilanMois(b.dataset.mois); else b.dataset.periode === "mois" ? ouvrirBilanMois() : ouvrirBilan(); $(b.dataset.mois ? `#b-corps [data-mois="${b.dataset.mois}"]` : `#b-corps [data-periode="${b.dataset.periode}"]`)?.focus() });
 </script><script>
 "use strict";
 /* ============ Un seul menu Réglages pour Jarvis et ses applis ============ */
@@ -1560,7 +1676,7 @@ ${H.slice(0, 6).map(x => `- ${dit(x)}, contre ${bouge(x)}`).join("\n")}` : `Rien
   point() { const B = brief(); return B.length ? B.map(b => "- " + b.t).join("\n") : "Je n'ai encore aucune donnée : reprends tes applis depuis l'accueil." }
 };
 /* Écran désigné par son nom : « mes échecs », « le journal », « les réglages ». */
-const AUTRES = [[/\bliens?\b/, "liens"], [/\brecherche\b/, "recherche"], [/\bticket\b(?! resto| restaurant)/, "courses:ticket"], [/\bprix\b/, "courses:prix"], [/\breleve\b/, "fin:releve"], [/\bcalendrier\b.*(?:iphone|telephone)|\bsante\b/, "hub:calendrier"], [/reglage|parametre/, "reglages"], [/liste (?:de |des )?courses|\bcourses\b/, "courses:courses"], [/menu|repas/, "courses:menus"], [/recette/, "courses:recettes"], [/quete/, "quetes:week"], [/shugyo/, "hub:s"], [/note/, "hub:n"], [/agenda|programme|journee|planning/, "hub:o"], [/seance|sport|entrainement|muscu/, "train:sessions"], [/journal/, "fin:journal"], [/patrimoine/, "fin:patrimoine"], [/prevision/, "fin:previsions"], [/abonnement|charges? fixe/, "fin:abonnements"], [/argent|budget|finance|compte/, "fin:dashboard"], [/tactique|probleme|puzzle/, "chess:tactique"], [/ouverture/, "chess:ouvertures"], [/finale/, "chess:finales"], [/echec/, "chess:jour"], [/semaine/, "hub:w"]];
+const AUTRES = [[/\bliens?\b/, "liens"], [/\brecherche\b/, "recherche"], [/\bticket\b(?! resto| restaurant)/, "courses:ticket"], [/\bprix\b/, "courses:prix"], [/\breleve\b/, "fin:releve"], [/\bcalendrier\b.*(?:iphone|telephone)|\bsante\b/, "hub:calendrier"], [/reglage|parametre/, "reglages"], [/liste (?:de |des )?courses|\bcourses\b/, "courses:courses"], [/menu|repas/, "courses:menus"], [/(?:ajout\w*|nouvelle|creer?|coller?) .*recette/, "courses:ajoutRecette"], [/recette/, "courses:recettes"], [/quete/, "quetes:week"], [/shugyo/, "hub:s"], [/note/, "hub:n"], [/agenda|programme|journee|planning/, "hub:o"], [/seance|sport|entrainement|muscu/, "train:sessions"], [/journal/, "fin:journal"], [/patrimoine/, "fin:patrimoine"], [/prevision/, "fin:previsions"], [/abonnement|charges? fixe/, "fin:abonnements"], [/argent|budget|finance|compte/, "fin:dashboard"], [/tactique|probleme|puzzle/, "chess:tactique"], [/ouverture/, "chess:ouvertures"], [/finale/, "chess:finales"], [/echec/, "chess:jour"], [/semaine/, "hub:w"]];
 
 /* La quête de la semaine que compte une séance de sport : « renforcement » ou « muscu » d'abord. */
 const queteSport = () => { const x = calc("quetes"); if (x?.source !== "en direct" || x.semaine_cloturee_a_faire) return null; const L = x.hebdomadaires.map(q => ({ q, n: sansAcc(q.nom) })); return (L.find(x => /renforcement|muscu/.test(x.n)) || L.find(x => /\bsport|entrainement|\bseance/.test(x.n)))?.q || null };
@@ -1649,6 +1765,11 @@ async function comprendre(q0, lot) {
 
   /* --- Décider --- */
   if (/\b(?:que|quoi|qu'est-ce que)\b.*\b(?:faire|fais|fait)\b.*\b(?:maintenant|premier|d'abord|la)\b|\b(?:maintenant|d'abord|en premier)\b.*\b(?:faire|fais)\b|^(?:et )?maintenant$|\bpar quoi (?:je )?commence|\bprochaine (?:action|chose|etape)\b|^(?:quoi|que) faire$|^je fais quoi$/.test(nu1)) return maintenantDit();
+  /* « bilan du mois », « mon bilan de novembre », « mon mois s'est bien passé ? » */
+  if (!/^(?:ajoute|note|rappelle)/.test(s) && (new RegExp(`\\bbilan\\b.*\\b(?:mois|mensuel|${MOISN.join("|")})\\b`).test(nu1) || /\bmon mois s'est passe\b|\bs'est passe (?:mon|le) mois\b|\bou j'en suis\b.*\bmois\b/.test(nu1)) && !/\b(?:argent|budget|finances?|depenses?)\b/.test(nu1)) {
+    const pm = periode(s).du.slice(0, 7), b = bilanMois(/\bmois (?:dernier|passe|precedent)\b/.test(s) || MOISN.some(x => new RegExp(`\\b${x}\\b`).test(s)) ? pm : /\bce mois\b/.test(s) ? jour().slice(0, 7) : undefined);
+    if (/^(?:ouvre|affiche|montre|voir|va)\b/.test(nu1)) { ouvrirBilanMois(b.mois); lot.muet = true; return "J'ouvre le bilan du mois." } return bilanMoisDit(b);
+  }
   if (/\bbilan\b.*\bsemaine\b|\bsemaine\b.*\bbilan\b|\bou j'en suis\b.*\bsemaine\b|^(?:mon |le |fais (?:le|mon) )?bilan$|\bma semaine s'est passee\b/.test(nu1) && !/^(?:ajoute|note|rappelle)/.test(s)) { const b = bilanSemaine(); return b.lignes.length ? bilanDit(b) : null }
   if (/^(?:ou (?:est-ce que )?j'en suis|(?:fais(?:-moi)? |donne(?:-moi)? )?(?:le |un |mon )?(?:point|brief(?:ing)?|resume)(?: du jour| de (?:la |ma )?journee)?)$/.test(nu1)) return DIT.point();
   if ((question || /^(?:le |mon |mes )?(?:menu|repas|diner|dejeuner)\b/.test(s)) && /\b(?:mange|manger|menu|repas|dine|diner|dejeune|dejeuner|cuisine|cuisiner|a table)\b/.test(s) && !/\b(?:combien|cout\w*|recette)\b/.test(s)) return DIT.repas(s);
@@ -1674,6 +1795,10 @@ async function comprendre(q0, lot) {
   if (/^(?:je (?:veux|voudrais|peux) |j'ai )?(?:coll\w*|scann?e\w*|importe\w*|ajoute\w*|note\w*|lire|lis|un|mon)\b.*\btickets?\b(?! resto| restaurant| de (?:metro|bus|train|tram))(?: de (?:caisse|courses))?$/.test(nu1)) { lot.ouvre = ["courses", "ticket"]; lot.muet = true; return "J'ouvre le ticket de caisse. Copie son texte depuis la photo, puis touche « Coller le ticket »." }
   if (/^(?:je (?:veux|voudrais|peux) )?(?:importe\w*|charge\w*|reprend\w*|integre\w*|ajoute\w*|lire|lis)\b.*\breleves?\b(?! d'eau| de note)/.test(nu1)) { exige("fin"); lot.ouvre = ["fin", "releve"]; lot.muet = true; return "J'ouvre l'import du relevé." }
   if (/^(?:je (?:veux|voudrais|peux) )?(?:importe\w*|reprend\w*|envoie\w*|envoyer|copie\w*|synchronise\w*|relie\w*|connecte\w*|mets?|mettre)\b.*\b(?:calendrier|agenda|planning|programme|evenements?|rendez-vous|rdv)\b.*\b(?:iphone|telephone)\b|^(?:je (?:veux|voudrais) )?(?:importe\w*|reprend\w*|mets? a jour|colle\w*|synchronise\w*)\b.*\b(?:sante|sommeil|pas)\b/.test(nu1)) { exige("hub"); lot.ouvre = ["hub", "calendrier"]; lot.muet = true; return "J'ouvre le lien avec le calendrier et la santé du téléphone." }
+
+  if (m = nu1.match(/^(?:je (?:veux|voudrais|peux) )?(?:ajoute\w*|cree\w*|creer|note\w*|ecri\w*|enregistre\w*|colle\w*|importe\w*|nouvelle)\s+(?:(?:une |ma |la |une nouvelle )?(?:nouvelle )?)?recette(?: perso(?:nnelle)?)?(?:\s+(?:de |du |des |d'|pour )?(?:la |le |les |l')?(.{3,}))?$/)) {
+    const n = m[1] ? majus(fin1(q.replace(/[ ?.!]+$/, ""), m, 1)) : ""; exige("courses"); await agir("courses", "preparerRecette", { n }); lot.ouvre = ["courses", "ajoutRecette"]; lot.muet = true; return "J'ouvre une nouvelle recette. Écris les ingrédients un par ligne, ou touche « Coller une recette ».";
+  }
 
   /* --- Ouvrir un écran --- */
   if ((m = nu1.match(/^(?:ouvre(?:-moi)?|va (?:a|dans|sur|voir)|montre(?:-moi)?|affiche(?:-moi)?|emmene-moi (?:a|dans|sur))\s+(?:l'appli |l'onglet |l'ecran )?(.+)$/))) { const x = AUTRES.find(([r]) => r.test(m[1])); if (x) { const [k, e] = x[1].split(":"); lot.muet = true; if (k === "liens") { ouvrirLiens(); return "J'ouvre les liens entre tes données." } if (k === "recherche") { ouvrirRecherche(); return "J'ouvre la recherche." } if (k !== "reglages") exige(k === "quetes" ? "quetes" : k); lot.ouvre = [k, e]; lot.muet = true; return `J'ouvre ${k === "reglages" ? "les réglages" : APPS[k].n + (FENETRES[k]?.[e] ? ", " + FENETRES[k][e][1] : EC[k][e] && EC[k][e] !== APPS[k].n ? ", " + EC[k][e] : "")}.` } }
@@ -1951,11 +2076,14 @@ function outils(cartes,lot,dire){
   act("engagement_shugyo","Coche ou décoche un des six engagements du Shugyo du jour.",S1({nom:str("nom de l'engagement"),fait:{type:"boolean"}},["nom"]),async a=>{const N=await agir("hub","engagements"),i=N.findIndex(n=>sansAcc(n).includes(sansAcc(a.nom))||sansAcc(a.nom).includes(sansAcc(n)));if(i<0)throw new Error("Engagements possibles : "+N.join(", ")+".");return(await agir("hub","engagement",i,a.fait!==false))+(a.fait===false?" : décoché":" : tenu")}),
   act("liste_courses","Note un article comme acheté (par son id), ou en ajoute un à la liste de la semaine affichée. Si l'utilisateur dit une quantité, passe quantite et unite : l'article n'est coché que si le besoin de la semaine est couvert, sinon la réponse dit ce qui manque.",S1({pris:str("id de l'article acheté"),quantite:{type:"number",description:"quantité dite, ex. 3"},unite:{type:"string",enum:["kg","g","l","cl","ml","piece","douzaine","boite","brique","pot","tranche","paquet"],description:"paquet : tout emballage tel que sachet, filet, bouteille"},ajouter:str("nom de l'article à ajouter"),nombre:{type:"number"}}),async a=>{if(a.pris&&+a.quantite>0){const r=await agir("courses","acheter",String(a.pris),+a.quantite,a.unite||"");return r.deja?r.nom+" : déjà coché":r.pris?`${r.nom} : pris (${r.achete} pour un besoin de ${r.besoin})`:r.verifie?`${r.nom} : pas coché, ${r.achete} sur ${r.besoin}, il manque ${r.manque}`:`${r.nom} : pas coché, quantité impossible à comparer au besoin (${r.besoin})`}if(a.pris)return(await agir("courses","cocher",String(a.pris),true))+" : pris";return(await agir("courses","ajouter",plein(a.ajouter,"l'article").slice(0,80),+a.nombre||1))+" : ajouté à la liste"}),
   act("changer_repas","Change un repas de la semaine affichée dans Courses et menus. Plats possibles : voir l'erreur renvoyée si le nom est inconnu.",S1({jour:{type:"string",enum:["samedi","dimanche","lundi","mardi","mercredi","jeudi","vendredi"]},moment:{type:"string",enum:["midi","soir"]},plat:str("nom du plat")},["jour","moment","plat"]),async a=>{const PL=await agir("courses","plats"),n=sansAcc(a.plat),p=PL.find(p=>sansAcc(p.nom)===n)||PL.find(p=>sansAcc(p.nom).includes(n));if(!p)throw new Error("Plats possibles : "+PL.map(p=>p.nom).join(" ; "));const j=["samedi","dimanche","lundi","mardi","mercredi","jeudi","vendredi"].indexOf(a.jour);if(j<0)throw new Error("Jour inconnu.");await agir("courses","repas",j,a.moment==="soir",p.id);return`${a.jour} ${a.moment} : ${p.nom}`}),
+  o("proposer_recette","Prépare une recette dans Courses et menus : le formulaire s'ouvre rempli, l'utilisateur vérifie puis enregistre. Un repas = 2 adultes et 1 petit enfant.",S1({nom:str("nom du plat"),ingredients:{type:"array",items:{type:"string"},description:"une ligne par ingrédient, ex. « 500 g de courgettes »"},etapes:{type:"array",items:{type:"string"}},preparation_min:{type:"number"},cuisson_min:{type:"number"},repas:{type:"number",description:"nombre de repas de la famille que donnent ces quantités, 1 par défaut"}},["nom","ingredients"]),async a=>{const T=x=>(Array.isArray(x)?x:[]).map(t=>String(t).replace(/\s+/g," ").trim().slice(0,400)).filter(Boolean).slice(0,40),ing=T(a.ingredients);if(!ing.length)throw new Error("Il manque les ingrédients.");
+    await agir("courses","preparerRecette",{n:plein(a.nom,"le nom").slice(0,90),ing,s:T(a.etapes),p:+a.preparation_min||"",c:+a.cuisson_min||"",pour:+a.repas>0?+a.repas:1});lot.ouvre=["courses","ajoutRecette"];return"Le formulaire s'affiche à la fin de ta réponse. RIEN n'est enregistré tant que l'utilisateur n'a pas touché « Enregistrer »."}),
   o("ouvrir","Affiche une appli à l'utilisateur, sur un écran précis. "+DOMS.map(k=>k+" : "+[...Object.entries(EC[k]),...Object.entries(FENETRES[k]||{}).map(([e,x])=>[e,x[1]])].map(([e,t])=>sansAcc(t).startsWith(e)?e:e+" ("+t+")").join(", ")).join(". ")+". reglages : "+Object.keys(SECTIONS).join(", ")+".",S1({appli:{type:"string",enum:[...DOMS,"reglages"]},ecran:str("code de l'écran, facultatif")},["appli"]),a=>{if(a.appli==="reglages"){lot.ouvre=["reglages",SECTIONS[a.ecran]?a.ecran:undefined];return"Les réglages s'affichent à la fin de ta réponse."}const k=DOMS.includes(a.appli)?a.appli:null;if(!k)throw new Error("Appli inconnue.");lot.ouvre=[k,EC[k][a.ecran]||FENETRES[k]?.[a.ecran]?a.ecran:undefined];return"L'appli s'affiche à la fin de ta réponse."}),
   o("regler","Lit ou change un réglage de Jarvis ou de ses applis. Sans valeur : renvoie toutes les valeurs actuelles et les choix possibles, sans rien changer. Couleur : #RRGGBB. Dates : AAAA-MM-JJ. Oui ou non : true ou false. "+Object.entries(REGL).map(([c,r])=>c+" ("+r.n+(r.u?", "+r.u:"")+")").join(", ")+".",S1({reglage:{type:"string",enum:Object.keys(REGL)},valeur:str("nouvelle valeur ; absente pour lire")}),async a=>{
     const v=await valeursReglages(),c=a.reglage;if(a.valeur===undefined||a.valeur==="")return tasser(v);if(!REGL[c])throw new Error("Réglage inconnu.");
     const{r}=await faire(()=>changerReglage(c,REGL[c].t==="oui"?!/^(false|non|0|off)$/i.test(String(a.valeur)):String(a.valeur)),lot);lot.L.push(REGL[c].n+" : "+r);peindreReglages();return"Fait. "+REGL[c].n+" : "+r},"Je regarde tes réglages"),
   o("operations_finances","Cherche dans les opérations du budget. Renvoie le total et jusqu'à 40 opérations. groupe : revenu, essentiel, loisir, pro, epargne.",S1({du:str("AAAA-MM-JJ"),au:str("AAAA-MM-JJ"),texte:str("mot du libellé ou de la catégorie"),categorie:str("nom de catégorie"),groupe:str("groupe")}),a=>tasser(operations(a)),"Je fouille tes opérations"),
+  o("bilan_mois","Bilan d'un mois sur toutes les applis : quêtes, séances, poids, sommeil, pas, Shugyo, revenus, dépenses, épargne, échecs, comparés au mois d'avant (aux mêmes jours si le mois est en cours). « avant » : la valeur du mois comparé.",S1({mois:str("AAAA-MM, facultatif")}),async a=>{const m=String(a.mois||"");if(m&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||m>jour().slice(0,7))throw new Error("Mois attendu : AAAA-MM, passé ou en cours.");const b=bilanMois(m||undefined);return tasser({mois:b.mois,du:b.du,au:b.au,compare:b.compare,lignes:b.lignes.map(({nom,v,avant,juge})=>({nom,valeur:v,avant:avant||undefined,verdict:juge?juge>0?"mieux":"moins bien":undefined})),premieres_depenses:b.top.map(([categorie,total])=>({categorie,total:arr(total)}))})},"Je relis le mois"),
   o("abonnements","Ce qui revient dans le journal d'Argent (abonnements, charges fixes), repéré aux dates et aux montants : rythme, coût par an, prochaine date, hausses de prix sur un an.",S1({}),async()=>tasser(await agir("fin","abonnements")),"Je cherche ce qui revient"),
   o("prix_articles","Les prix des articles de courses relevés sur les tickets, les phrases et la liste : dernier prix, premier prix, évolution en %. Prix pour un paquet habituel.",S1({}),async()=>tasser(await agir("courses","prixReleves")),"Je regarde les prix relevés"),
   o("effet_achat","Ce qu'un achat change au budget : reste du mois, somme par jour avant et après, objectif d'épargne, mois nécessaires s'il ne passe pas. À appeler pour « je peux m'offrir… ? ». Ne note rien.",S1({montant:{type:"number",description:"prix en euros"}},["montant"]),a=>{const r=effetAchat(+a.montant);if(!r)throw new Error(SANS_REVENU);return tasser({...r,verdict:VERDICTS[r.verdict]})},"Je refais le calcul du mois"),
@@ -1976,7 +2104,7 @@ function outils(cartes,lot,dire){
   /* La vue peut limiter le nombre d'outils : les plus utiles d'abord. */
   const rang=n=>{const i=RANG.indexOf(n);return i<0?99:i};L.sort((a,b)=>rang(a.name)-rang(b.name));
   return lim?.tools?.maxCount?L.slice(0,lim.tools.maxCount):L}
-const RANG=["detail_appli","cocher_quete","ajouter_operation","ajouter_evenement","cocher_evenement","ajouter_tache","terminer_tache","ouvrir","regler","lire_agenda","chercher_mails","lire_mail","proposer_evenement","proposer_brouillon","liste_courses","noter_mesure","priorite","operations_finances","effet_achat","abonnements","prix_articles","chercher_partout","liens_donnees","retenir","changer_repas","ajouter_note","engagement_shugyo"];
+const RANG=["detail_appli","cocher_quete","ajouter_operation","ajouter_evenement","cocher_evenement","ajouter_tache","terminer_tache","ouvrir","regler","lire_agenda","chercher_mails","lire_mail","proposer_evenement","proposer_brouillon","liste_courses","noter_mesure","priorite","operations_finances","effet_achat","bilan_mois","abonnements","prix_articles","chercher_partout","liens_donnees","retenir","changer_repas","proposer_recette","ajouter_note","engagement_shugyo"];
 
 function consigne(){const d=new Date(),X=Object.fromEntries(DOMS.map(k=>[k,calc(k)])),h=X.hub,q=X.quetes,ap={};DOMS.forEach(k=>{if(X[k])ap[k]={source:X[k].source,resume:PH[k](X[k])}});const vif=k=>X[k]?.source==="en direct";
   return`Tu es Jarvis, l'assistant intégré au tableau de bord personnel de l'utilisateur.${h?.prenom?" La personne que tu aides s'appelle "+h.prenom+".":""} Ses applis tournent dans la même page que toi : Dashboard (hub), Quêtes, Entraînement (train), Finances (fin), Échecs (chess), Courses et menus (courses). Tu lis leurs données et tu y agis avec tes outils. Tu réponds en français, tu le tutoies, calme et précis, avec une pointe d'esprit quand le moment s'y prête.
@@ -2058,7 +2186,7 @@ const enBas=force=>{const f=$("#fil");if(force||f.scrollHeight-f.scrollTop-f.cli
 function peindreFil(force){const vide=!msgs().length;$("#neuf").hidden=vide;if(occupe&&msgs().at(-1)?.r!=="u")return;
   $("#fil").innerHTML=vide?`<div class="debut"><h1>Dis-moi ce que tu as fait, ou ce que tu veux.</h1><ul>${EXEMPLES.map(x=>`<li>« ${x} »</li>`).join("")}</ul>${window.claude?"":'<p class="petit mut">Claude n\'est pas disponible à cette adresse : je m\'en tiens à des demandes simples.</p>'}</div>`:msgs().map(bulle).join("");if(elc)$("#fil").append(elc);if(!vide)enBas(force)}
 /* Hors de Claude, seulement ce que sansIA sait faire. */
-const EXEMPLES=window.claude?["J'ai médité et marché 30 minutes","J'ai acheté 3 kg de pommes de terre pour 7 €","Dentiste mardi à 14 h","Ajoute du café à la liste de courses","Où j'en suis cette semaine ?"]:["J'ai médité","J'ai acheté 3 kg de pommes de terre pour 7 €","Je pèse 78,4 kg","Dentiste mardi 14h","Cherche une recette avec des poireaux","Combien il me reste ce mois-ci ?","Qu'est-ce qu'on mange ce soir ?","Annule"];
+const EXEMPLES=window.claude?["J'ai médité et marché 30 minutes","J'ai acheté 3 kg de pommes de terre pour 7 €","Dentiste mardi à 14 h","Ajoute du café à la liste de courses","Où j'en suis cette semaine ?"]:["J'ai médité","J'ai acheté 3 kg de pommes de terre pour 7 €","Je pèse 78,4 kg","Dentiste mardi 14h","Cherche une recette avec des poireaux","Combien il me reste ce mois-ci ?","Bilan du mois","Qu'est-ce qu'on mange ce soir ?","Annule"];
 const IDEES=window.claude?[["Briefing du jour","Fais mon briefing du jour : programme, agenda Google, mails importants non lus, quêtes et séance qui restent, puis l'action à faire en premier."],["Planifier ma journée","Propose un plan pour le reste de ma journée, à partir de mes agendas, de ma liste à faire et de mes quêtes."],["Trier mes mails","Quels mails des deux derniers jours attendent une réponse de ma part ?"],["Bilan de la semaine","Fais mon bilan de la semaine : quêtes, entraînement, dépenses, échecs. Un point fort, un point à corriger."],["Mon budget","Fais le point sur mon budget du mois et dis-moi où je peux réduire."]]:[["Maintenant","Qu'est-ce que je dois faire maintenant ?"],["Le point du jour","Fais le point"],["Reste à dépenser","Combien il me reste ce mois-ci ?"],["Demain","Quel est mon programme demain ?"],["Bilan de la semaine","Fais le bilan de ma semaine"],["Mes quêtes","Où en sont mes quêtes ?"]];
 $("#idees").innerHTML=IDEES.map((x,i)=>`<button type="button" data-i="${i}">${x[0]}</button>`).join("");
 const haut=()=>{const q=$("#q");q.style.height="auto";q.style.height=Math.min(160,q.scrollHeight)+"px"};
