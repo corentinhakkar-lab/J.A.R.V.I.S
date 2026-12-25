@@ -66,15 +66,25 @@
 
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
+      signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
       enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
-      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")) } },
+      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
+      /* Cinq onglets au plus : les écrans voisins partagent un onglet, avec une seconde rangée. G : [nom, { écran: nom }, si] ; ouvre(écran) l'affiche. Rend montrer(écran), à appeler à chaque changement (sans écran : l'onglet « si » a changé). */
+      onglets(G, ouvre) {
+        const nav = document.getElementById("nav"), sous = document.createElement("div"), vus = G.map(g => Object.keys(g[1])[0]); let ici = null; sous.className = "sous-onglets"; sous.id = "sous"; nav.after(sous);
+        const bouton = (e, t, la) => `<button type="button" data-s="${e}"${la ? ' aria-current="page"' : ""}>${t}</button>`, poser = (el, h) => { if (el._h !== h) el.innerHTML = el._h = h };
+        for (const el of [nav, sous]) el.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) ouvre(b.dataset.s) });
+        return e => { ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
+          poser(nav, G.map((g, j) => g[2] && !g[2]() && j !== i ? "" : bouton(vus[j], g[0], j === i)).join("")); const E = i < 0 ? [] : Object.entries(G[i][1]); sous.hidden = E.length < 2; poser(sous, E.length < 2 ? "" : E.map(([k, t]) => bouton(k, t, k === ici)).join("")) };
+      },
       /* Ce que Jarvis peut faire ici (agit : compte comme un geste de l'utilisateur) et ce qu'il peut seulement lire ou montrer. */
       offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
     /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
-    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => {
+    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => { // celles de l'appli et la seconde rangée
       const cadrer = () => { const a = n.querySelector(".on,.active,[aria-current]"), x = a && a.offsetLeft - n.offsetLeft; if (a && (x < n.scrollLeft + 24 || x + a.offsetWidth > n.scrollLeft + n.clientWidth - 24)) n.scrollLeft = x - (n.clientWidth - a.offsetWidth) / 2 };
       new MutationObserver(cadrer).observe(n, { subtree: true, childList: true, attributeFilter: ["class", "aria-current"] }); addEventListener("resize", cadrer); cadrer();
     }));
@@ -147,6 +157,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Badges : teintés de leur propre couleur. Pastilles : des badges que l'on touche. */
 .pill,.tag,.rankchip,.title-chip,.streakchip,.claimchip,.rcur,.titleactive,.wchip,.split-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:999px;font:600 13px/1.45 var(--corps);color:var(--mut);background:color-mix(in srgb,currentColor 15%,transparent);white-space:nowrap}
 .pill{margin:2px 4px 2px 0}.claimchip,.title-chip,.rankchip,.tag{color:var(--or2)}.claimchip{min-height:40px;padding-inline:14px;cursor:pointer}
+/* Une explication repliée */
+.aide>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mut);font-size:15px;font-weight:500;cursor:pointer;list-style:none}.aide>summary::-webkit-details-marker{display:none}.aide>summary::before{content:"?";display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--mut);border-radius:50%;font-size:14px;line-height:1}@media(hover:hover){.aide>summary:hover{color:var(--texte)}}.aide[open]>summary{color:var(--or2)}
 .pastille,.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--ligne);border-radius:22px;background:none;color:var(--texte);font:500 15px/1.3 var(--corps);text-align:left;text-decoration:none;cursor:pointer}
 @media(hover:hover){:is(.pastille,.chip):hover{border-color:var(--or)}}:is(.pastille,.chip):is(.on,.sel){border-color:var(--or);color:var(--or2);background:color-mix(in srgb,var(--or) 12%,transparent)}
 
@@ -156,9 +168,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Onglets : en haut de chaque appli, à toutes les tailles d'écran */
 .onglets{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding-inline:max(4px,calc((100% - 1204px)/2))}:is(.onglets,.sous-onglets)::-webkit-scrollbar{display:none}
 .onglets>*{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;background:none;color:var(--mut);font:600 15px/1.2 var(--corps);text-decoration:none;white-space:nowrap}
-@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}
+@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}.sous-onglets[hidden]{display:none}
+@media(max-width:699px){.onglets>*{flex:1 0 auto;justify-content:center;padding:0 8px}}
 .sous-onglets{display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding:7px max(10px,calc((100% - 1192px)/2)) 8px}
-.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets .on{background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets .on:hover{color:var(--or2)}}
+.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets :is(.on,[aria-current]){background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets :is(.on,[aria-current]):hover{color:var(--or2)}}
 /* Page d'une appli */
 :where([data-app]) :where(main){max-width:1208px;margin:0 auto;padding:14px 14px 32px}
 .screen{display:none}.screen.active{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -185,9 +198,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 main,main section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}h2,h3{font-size:20px}.m{color:var(--mut);font-size:14px;line-height:1.45}main p{max-width:72ch}
 :is(h2,h3)+.m{margin-top:4px}.tete>div{flex:1}.tete:has(.m){align-items:start}.panel>.m+*{margin-top:12px}
 .tot{display:grid;gap:8px;margin-top:12px}.tot .kpi b{font-size:30px}.tot .bar{--oc:var(--ok)}.tot .bar.near{--oc:var(--alerte)}.tot .bar.ko{--oc:var(--ko)}.tot.ko :is(#tot,#reste){color:var(--ko)}.bud{max-width:none!important;display:flex;justify-content:space-between;align-items:center;gap:12px}
-#weeks{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px}#weeks .pastille{justify-content:center;padding-inline:4px}
+#weeks{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px}#weeks .pastille{display:grid;justify-items:center;align-content:center;gap:1px;padding:7px 4px;border-radius:14px}#weeks small{font-size:14px;font-weight:400;color:var(--mut);white-space:nowrap}#weeks .on small{color:inherit}
 /* Menus */
-.day,.cols{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr);gap:8px}.day{padding:10px 0;border-top:1px solid var(--ligne)}.day>b{font:600 17px/1.2 var(--titre);padding-top:10px}.cols{padding-bottom:8px;font-size:14px;font-weight:600;color:var(--mut)}
+.day,.cols{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr);gap:8px}.day{padding:10px 0;border-top:1px solid var(--ligne)}.day>b{font:600 17px/1.2 var(--titre);padding-top:10px}.day>b small{font-size:inherit;color:var(--mut)}.day.auj>b,.day.auj>b small{color:var(--or2)}.cols{padding-bottom:8px;font-size:14px;font-weight:600;color:var(--mut)}
 .meal{display:flex;flex-direction:column;justify-content:space-between;gap:4px;width:100%;padding:11px 12px;border:1px solid transparent;border-radius:10px;background:var(--fond);text-align:left}.meal b{font-weight:600;line-height:1.3}.meal.cook{border-color:var(--or)}@media(hover:hover){.meal:hover{border-color:var(--or2)}}.day select{width:100%}
 /* Recettes */
 .rec{scroll-margin-top:56px}.rec+.rec{border-top:1px solid var(--ligne)}.rec summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;gap:3px 12px;align-items:center;padding:12px 0;list-style:none;cursor:pointer}.rec summary::-webkit-details-marker{display:none}.rec summary::after{content:"›";grid-area:1/3/3/4;color:var(--mut);font-size:24px;line-height:1;transition:transform .15s}.rec[open] summary::after{transform:rotate(90deg)}
@@ -196,38 +209,40 @@ main,main section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}h2,h
 /* Liste */
 .it{display:grid;grid-template-columns:26px minmax(0,1fr) 128px 92px 72px;gap:6px 12px;align-items:center;padding:10px 0}.it+.it{border-top:1px solid var(--ligne)}.it .nm{font-weight:600}.it .lt{text-align:right;font:600 17px/1.2 var(--titre)}.it input.pr{width:100%}.it input.est{color:var(--mut);font-style:italic}.it.ok .nm{text-decoration:line-through;color:var(--mut);font-weight:500}.it.home .nm{color:var(--mut)}.nmw{display:flex;justify-content:space-between;align-items:center;gap:10px}.it .chip{font-size:14px;padding-inline:12px}
 .st{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;text-align:center}.st b{font-weight:600}.panel>.ray{margin-bottom:4px}.ray span+span{color:var(--or2);white-space:nowrap}#list{display:grid;gap:14px}
-.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.add.tk{grid-template-columns:minmax(0,1fr) auto}.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
 /* Budget */
-.mw{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:40px}.mw b,.ligne b{flex:none;font:600 17px/1.2 var(--titre);white-space:nowrap}.mw .ko{--oc:var(--ko)}.ligne{justify-content:space-between}
+body:not([data-tab="budget-mois"]) :is(.bud,#paye){display:none}
+.mw{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;line-height:1.3}.mw b,.ligne b{flex:none;font:600 17px/1.2 var(--titre);white-space:nowrap}.mw .ko{--oc:var(--ko)}.ligne{justify-content:space-between}
 #v-reperes ul{padding-left:1.2em;display:grid;gap:8px}#v-reperes li{max-width:72ch}#v-reperes li::marker{color:var(--or)}
 @media(max-width:620px){.day,.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.day>b{grid-column:1/-1;padding:0}.cols span:first-child{display:none}.rec .in{grid-template-columns:minmax(0,1fr)}
-.it{grid-template-columns:26px 124px minmax(0,1fr) 64px}.it>input[type=checkbox]{align-self:start}.it .nmw{grid-column:2/-1}.it .st{grid-column:2}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add>:is(:first-child,:last-child){grid-column:1/-1}}
+.it{grid-template-columns:26px 124px minmax(0,1fr) 64px}.it>input[type=checkbox]{align-self:start}.it .nmw{grid-column:2/-1}.it .st{grid-column:2}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add:not(.tk)>:is(:first-child,:last-child){grid-column:1/-1}.add.tk{grid-template-columns:minmax(0,1fr) auto}}
 </style></head><body>
-<nav class="onglets" aria-label="Rubriques"><a href="#menus">Menus</a><a href="#recettes">Recettes</a><a href="#courses">Courses</a><a href="#budget-mois">Budget</a><a href="#reperes">Repères</a></nav>
+<nav id="nav" class="onglets" aria-label="Rubriques"></nav>
 <main>
-<div class="panel"><div class="row" id="weeks" role="group" aria-label="Semaine"></div>
-<div class="tot"><p class="kpi"><b id="tot">–</b><span class="dim" id="totl"></span></p><div class="bar" id="bar"><i style="width:0"></i></div><p id="reste"></p><p class="bud"><span class="m" id="budl"></span><button class="btn ghost sm" data-reglages="courses">Réglages</button></p></div></div>
+<div class="panel" id="haut"><div class="row" id="weeks" role="group" aria-label="Semaine"></div>
+<div class="tot"><p class="kpi"><b id="tot">–</b><span class="dim" id="totl"></span></p><div class="bar" id="bar"><i style="width:0"></i></div><p id="reste"></p><p class="m" id="paye" hidden></p><p class="bud"><span class="m" id="budl"></span><button class="btn ghost sm" data-reglages="courses">Réglages</button></p></div></div>
 <section id="v-menus"><div class="panel"><div class="tete"><div><h2 id="mt"></h2><p class="m" id="ms"></p></div><button class="btn ghost sm" id="edit" aria-pressed="false">Changer</button></div>
 <div class="cols"><span></span><span>Midi</span><span>Soir</span></div><div id="grid"></div>
-<p class="m">Encadré en or, on cuisine. Sinon, on réchauffe le plat de la veille : c'est aussi la gamelle du midi. La semaine commence le samedi, jour des courses. Touche un repas pour ouvrir sa recette.</p></div></section>
-<section id="v-recettes" hidden><div class="panel"><div class="tete"><div><h2>18 recettes, 30 minutes de préparation au plus</h2><p class="m">Un repas = 2 adultes + 1 enfant de 2 ans et demi. Les temps sont mes estimations.</p></div></div><div id="recs"></div></div></section>
+<details class="aide"><summary>Comment lire ce tableau</summary><p class="m">Encadré en or, on cuisine. Sinon, on réchauffe le plat de la veille : c'est aussi la gamelle du midi. La semaine commence le samedi, jour des courses. Touche un repas pour ouvrir sa recette.</p></details></div></section>
+<section id="v-recettes" hidden><div class="panel"><div class="tete"><div><h2>18 recettes, 30 minutes de préparation au plus</h2><p class="m">Un repas = 2 adultes et 1 petit enfant. Les temps sont estimés.</p></div></div><div id="recs"></div></div></section>
 <section id="v-courses" hidden><div class="panel"><h2 id="ct"></h2><p class="m" id="cs"></p><div class="row"><button class="btn ghost sm" id="copy">Copier la liste</button><button class="btn ghost sm" id="uncheck">Tout décocher</button></div>
-<p class="m" style="margin-top:12px">Prix en gris italique : mon estimation, à remplacer par le tien. Ton prix est gardé pour les 4 semaines. Un article coché ou déjà à la maison passe en fin de liste ; décoche-le pour le remettre à sa place.</p></div>
+<details class="aide"><summary>Prix et cases à cocher</summary><p class="m">Prix en gris italique : une estimation, à remplacer par le tien. Ton prix est gardé pour les 4 semaines. Un article coché ou déjà à la maison passe en fin de liste ; décoche-le pour le remettre à sa place.</p></details></div>
 <div id="list"></div>
-<div class="panel"><h3>Ajouter un article</h3><p class="m">Couches, lessive, plaisir… il compte dans le budget.</p>
+<div class="panel" id="ticket"><h3>Ticket de caisse</h3><p class="m" id="tkt"></p><form class="add tk" id="tkf"><label class="fld">Total payé (€)<input id="tk" inputmode="decimal" autocomplete="off" required></label><button class="btn">Noter dans Argent</button></form></div>
+<div class="panel"><h3>Ajouter un article</h3><p class="m">Lessive, hygiène, plaisir… il compte dans le budget.</p>
 <form class="add" id="addf"><label class="fld">Article<input id="xn" maxlength="60" required></label><label class="fld">Prix (€)<input id="xp" type="number" inputmode="decimal" min="0" step="0.01" required></label><label class="fld">Quand<select id="xw"><option value="one">Cette semaine</option><option value="all">Chaque semaine</option></select></label><button class="btn">Ajouter</button></form></div></section>
 <section id="v-budget-mois" hidden><div class="panel"><h2 id="bt"></h2><p class="m" id="bs"></p><div id="bars"></div></div>
 <div class="row"><div class="panel"><h3>Ce qui pèse le plus cette semaine</h3><p class="m">Premières lignes à comparer en rayon.</p><div id="top5"></div></div><div class="panel"><h3>Coût d'un repas, du moins cher au plus cher</h3><p class="m">Au prorata des quantités utilisées. Pour baisser le total, remplace un repas du bas par un du haut dans Menus.</p><div id="cost"></div></div></div>
 </section>
-<section id="v-reperes" hidden><div class="panel"><h3>L'enfant de 2 ans et demi</h3><ul>
+<section id="v-reperes" hidden><div class="panel"><h3>Avant 3 ans</h3><ul>
 <li>Viande, poisson ou œuf : environ 30 g par jour entre 2 et 3 ans, soit un demi-œuf dur. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</li>
-<li>Pas de sel ajouté avant 3 ans : sors sa part, puis sale la vôtre. Lait entier, environ 500 ml par jour ; le lait de croissance est préféré pour son fer. (<a href="https://www.mangerbouger.fr/content/show/1500/file/Brochure-SPF-Mangerbougerfr.pdf">brochure Manger Bouger</a>)</li>
+<li>Pas de sel ajouté avant 3 ans : sors la part de l'enfant, puis sale la vôtre. Lait entier, environ 500 ml par jour ; le lait de croissance est préféré pour son fer. (<a href="https://www.mangerbouger.fr/content/show/1500/file/Brochure-SPF-Mangerbougerfr.pdf">brochure Manger Bouger</a>)</li>
 <li>Viande, poisson et œufs cuits à cœur. Pas de lait cru ni de fromage au lait cru avant 5 ans, sauf emmental ou comté. (<a href="https://santepubliquefrance.fr/content/download/498983/3737723?version=1">Santé publique France</a>)</li>
 <li>Pas de petits aliments durs et ronds avant 5 ans. Coupe en deux les ronds mous. J'ajoute par prudence : écrase pois chiches, haricots et petits pois, coupe la pomme très finement.</li></ul></div>
-<div class="panel"><h3>La maman qui allaite</h3><ul>
-<li>Fabriquer le lait demande en moyenne 600 kcal de plus par jour. Elle mange à sa faim ; ce plan n'est pas un régime. Pas d'alcool, 2 à 3 petites tasses de café au plus. (<a href="https://www.sante.fr/que-boire-et-manger-quand-allaite">Santé.fr</a>)</li>
-<li>Poisson 2 fois par semaine, dont un gras (sardine, maquereau), plus un autre comme le colin. (<a href="https://www.anses.fr/fr/article/methylmercure-risque-sante-cas-consommation-importante-poissons">Anses</a>) J'ai évité le thon, à limiter pour elle et pour l'enfant. (<a href="https://www.sante.fr/decryptage/nos-reponses/les-femmes-enceintes-doivent-elles-eviter-de-manger-du-poisson">Santé.fr</a>)</li></ul></div>
-<div class="panel"><h3>Le bébé de 1 mois et demi</h3><p>Du lait uniquement avant 4 mois : rien à acheter pour lui dans cette liste. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</p></div>
+<div class="panel"><h3>Pendant l'allaitement</h3><ul>
+<li>Fabriquer le lait demande en moyenne 600 kcal de plus par jour. On mange à sa faim ; ce plan n'est pas un régime. Pas d'alcool, 2 à 3 petites tasses de café au plus. (<a href="https://www.sante.fr/que-boire-et-manger-quand-allaite">Santé.fr</a>)</li>
+<li>Poisson 2 fois par semaine, dont un gras (sardine, maquereau), plus un autre comme le colin. (<a href="https://www.anses.fr/fr/article/methylmercure-risque-sante-cas-consommation-importante-poissons">Anses</a>) J'ai évité le thon, à limiter pendant l'allaitement et chez l'enfant. (<a href="https://www.sante.fr/decryptage/nos-reponses/les-femmes-enceintes-doivent-elles-eviter-de-manger-du-poisson">Santé.fr</a>)</li></ul></div>
+<div class="panel"><h3>Avant 4 mois</h3><p>Du lait uniquement : cette liste ne prévoit rien d'autre. (<a href="https://santepubliquefrance.fr/content/download/637970/4330916?version=1">Santé publique France</a>)</p></div>
 <div class="panel"><h3>Les restes et la gamelle</h3><ul>
 <li>Au frigo dans les 2 heures, à 4 °C au plus. (<a href="https://www.anses.fr/fr/system/files/ANSES-Ft-HygieneDomestique.pdf?download=1">Anses</a>) Ici, tout est mangé le lendemain. Réchauffe jusqu'à ce que ce soit fumant.</li>
 <li>Le samedi, mets les cuisses de poulet au congélateur. La veille de les cuisiner, passe-les au frigo.</li></ul></div>
@@ -273,10 +288,23 @@ const PA=['omel','soupe','roti','rizp','rizp','chili','chili','sardi','sardi','d
 let S={};const KEY='courses-famille-1';
 try{S=JSON.parse(magasin.getItem(KEY))||{}}catch(e){}
 let W=0,tab='menus',ed=false,mult={};
-try{W=+magasin.getItem(KEY+'-w')||0}catch(e){}
 const it=id=>S['i-'+id]||{},cfg=()=>({budget:200,pdj:true,...S.cfg}),plan=w=>(S['plan'+w]||{}).m||(w%2?PB:PA);
 const garder=()=>magasin.setItem(KEY,JSON.stringify(S)),put=(id,o)=>{S[id]=o;garder()};
 const setI=(id,o)=>put('i-'+id,{...it(id),...o});
+/* Le calendrier. Quatre semaines qui tournent, du samedi au vendredi. cfg.cal = { d : un samedi, w : la semaine du plan ce jour-là, tour : le tour de quatre semaines déjà préparé }. */
+const jourDe=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),versDate=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c,12)};
+const samedi=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+1)%7);return d};
+const rang=()=>cfg().cal.w+Math.round((samedi()-versDate(cfg().cal.d))/6048e5),cur=()=>(rang()%4+4)%4;
+const dateDe=(w,j=0)=>{const d=samedi();d.setDate(d.getDate()+(w-cur())*7+j);return d},joli=(d,m='long')=>d.toLocaleDateString('fr-FR',{day:'numeric',month:m}),duAu=w=>{const a=dateDe(w),b=dateDe(w,6);return'du '+(a.getMonth()===b.getMonth()?a.getDate():joli(a))+' au '+joli(b)};
+/* La semaine regardée ne vaut que pour la journée : le lendemain, on revient à la semaine en cours. */
+const voirSem=w=>{W=w;magasin.setItem(KEY+'-w',w+'|'+jourDe(new Date()))},caler=w=>{S.cfg={...S.cfg,cal:{d:jourDe(samedi()),w,tour:0}};garder();voirSem(w)};
+let vuLe='';
+function calendrier(){const T=jourDe(new Date());if(vuLe===T&&cfg().cal)return false;vuLe=T;const[w,le]=String(magasin.getItem(KEY+'-w')||0).split('|');
+ if(!cfg().cal){caler(+w||0);return true}
+ const tour=Math.floor(rang()/4);if(tour>(cfg().cal.tour||0)){ /* un nouveau tour commence : les coches du précédent s'effacent, tes prix, tes quantités et le fond de placard restent */
+  pont.copie('avant le nouveau tour des quatre semaines');for(const k in S){const o=S[k];if(/^x-/.test(k)&&(o.del||typeof o.w==='number')){delete S[k];continue}if(/^[ix]-/.test(k)){const n={...o};for(const c of ['c','a','h'])for(let i=0;i<4;i++)delete n[c+i];S[k]=n}}
+  S.cfg={...S.cfg,cal:{...S.cfg.cal,tour}};garder()}
+ W=le===T?+w||0:cur();return true}
 const price=id=>it(id).p??A[id][5],opt=id=>A[id][6]||{};
 function need(w){const n={};for(const r of plan(w))if(R[r])for(const[k,q]of Object.entries(R[r].i))n[k]=(n[k]||0)+q;
  if(cfg().pdj)for(const[k,q]of Object.entries(PDJ))n[k]=(n[k]||0)+q;return n}
@@ -288,30 +316,34 @@ const qty=(id,q)=>{const u=A[id][2];if(u==='g')return q>=1000?nf(q/1000)+' kg':n
 /* Ce qui manque, arrondi au-dessus : à 10 g près, ou à l'unité. */
 const manque=(id,v)=>/^(g|ml)$/.test(A[id][2])?Math.ceil(v/10-1e-6)*10:Math.ceil(v-1e-6);
 const cost=r=>Object.entries(R[r].i).reduce((a,[k,q])=>a+price(k)*q/A[k][3],0);
-function head(){const M=month(),c=cfg(),t=M[W].tot,b=+c.budget||0,d=b-t;$('totl').textContent='pour la semaine '+(W+1);$('tot').textContent=eur(t);$('bar').classList.toggle('ko',d<0);$('bar').classList.toggle('near',d>=0&&d<b*.1);$('bar').parentElement.classList.toggle('ko',d<0);$('bar').firstChild.style.width=(b?Math.min(100,t/b*100):100)+'%';$('reste').textContent=d>=0?'Il reste '+eur(d)+' sur '+eur(b):'Dépassement de '+eur(-d)+' sur '+eur(b);$('budl').textContent='Budget de '+eur(b)+' par semaine, soit '+eur(b*4)+' pour 4 semaines';return M}
-function rWeeks(){$('weeks').innerHTML=[0,1,2,3].map(i=>`<button class="pastille ${i===W?'on':''}" data-w="${i}" aria-pressed="${i===W}" aria-label="Semaine ${i+1}">Sem. ${i+1}</button>`).join('')}
-function rMenu(){const p=plan(W),B=batches(W),ck={};B.forEach(b=>ck[b.at]=b);$('mt').textContent='Semaine '+(W+1)+' : '+B.length+' plats cuisinés pour 14 repas';$('ms').textContent='Environ '+B.reduce((a,b)=>a+R[b.r].p,0)+' min de préparation sur la semaine, hors cuisson.';
+function head(){const M=month(),c=cfg(),t=M[W].tot,b=+c.budget||0,d=b-t;$('totl').textContent='pour la semaine '+duAu(W);$('tot').textContent=eur(t);$('bar').classList.toggle('ko',d<0);$('bar').classList.toggle('near',d>=0&&d<b*.1);$('bar').parentElement.classList.toggle('ko',d<0);$('bar').firstChild.style.width=(b?Math.min(100,t/b*100):100)+'%';$('reste').textContent=d>=0?'Il reste '+eur(d)+' sur '+eur(b):'Dépassement de '+eur(-d)+' sur '+eur(b);$('budl').textContent='Budget de '+eur(b)+' par semaine, soit '+eur(b*4)+' pour 4 semaines';const r=payes(W);$('paye').hidden=!r;if(r)$('paye').textContent='Payé, d\'après Argent : '+eur(r.total)+' dans '+r.categorie+'.';return M}
+/* Ce qui est vraiment dépensé, noté dans Argent pendant cette semaine. null : pas encore de données ou de catégorie de courses. */
+const payes=w=>pont.argent.courses(jourDe(dateDe(w)),jourDe(dateDe(w,6)));
+function rWeeks(){$('weeks').innerHTML=[0,1,2,3].map(i=>`<button class="pastille ${i===W?'on':''} ${i===cur()?'auj':''}" data-w="${i}" aria-pressed="${i===W}" aria-label="Semaine ${i+1}, ${duAu(i)}${i===cur()?', en cours':''}"><span>Sem. ${i+1}</span><small>${i===cur()?'en cours':joli(dateDe(i),'short')}</small></button>`).join('')}
+function rMenu(){const p=plan(W),B=batches(W),ck={};B.forEach(b=>ck[b.at]=b);$('mt').textContent='Semaine '+(W+1)+', '+duAu(W);$('ms').textContent=B.length+' plats cuisinés pour 14 repas. Environ '+B.reduce((a,b)=>a+R[b.r].p,0)+' min de préparation sur la semaine, hors cuisson.';
 $('edit').textContent=ed?'Terminer':'Changer';$('edit').setAttribute('aria-pressed',ed);
 const O=Object.keys(R).sort((a,b)=>cost(a)-cost(b));
 const cell=i=>ed?`<select data-slot="${i}" id="s${i}" aria-label="${DAY[i>>1]} ${i%2?'soir':'midi'}">${O.map(r=>`<option value="${r}"${r===p[i]?' selected':''}>${esc(R[r].n)} (${eur(cost(r))})</option>`).join('')}</select>`:`<button class="meal ${ck[i]?'cook':''}" data-r="${p[i]}"><b>${esc(R[p[i]].n)}</b><span class="m">${ck[i]?'Prép. '+R[p[i]].p+' min, cuisson '+R[p[i]].c+' min'+(ck[i].n>1?'. Prévoir '+ck[i].n+' repas':''):'À réchauffer'}</span></button>`;
-$('grid').innerHTML=DAY.map((d,j)=>`<div class="day"><b>${d}</b>${cell(j*2)}${cell(j*2+1)}</div>`).join('')+(ed?'<p><button class="btn ghost sm" id="defm">Revenir au menu proposé</button></p>':'')}
+$('grid').innerHTML=DAY.map((d,j)=>`<div class="day ${W===cur()&&j===(new Date().getDay()+1)%7?'auj':''}"><b>${d} <small>${dateDe(W,j).getDate()}</small></b>${cell(j*2)}${cell(j*2+1)}</div>`).join('')+(ed?'<p><button class="btn ghost sm" id="defm">Revenir au menu proposé</button></p>':'')}
 function recIn(r){const x=R[r],b=batches(W).find(b=>b.r===r),m=mult[r]||(b?Math.min(b.n,3):1);return`<div class="in"><div><div class="row" role="group" aria-label="Nombre de repas">${[1,2,3].map(n=>`<button class="pastille ${n===m?'on':''}" data-m="${n}" data-mr="${r}" aria-pressed="${n===m}">${n} repas</button>`).join('')}</div><ul>${Object.entries(x.i).map(([k,q])=>`<li><span>${esc(A[k][0])}</span><b>${k==='sel'||k==='poivre'?'à votre goût':qty(k,q*m)}</b></li>`).join('')}</ul></div><div><ol>${x.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="note"><b>Pour l'enfant :</b> ${esc(x.k)} Sers-le avant de saler.</p>${x.r?`<p class="m" style="margin-top:10px">${esc(x.r)}</p>`:''}</div></div>`}
 function rRec(op){const was=op?[op]:[...document.querySelectorAll('.rec[open]')].map(e=>e.dataset.k),wk=new Set(plan(W));const K=Object.keys(R).sort((a,b)=>wk.has(b)-wk.has(a)||(wk.has(a)?plan(W).indexOf(a)-plan(W).indexOf(b):0));$('recs').innerHTML=K.map(r=>`<details class="rec" data-k="${r}" id="r-${r}"${was.includes(r)?' open':''}><summary><h3>${esc(R[r].n)}</h3><b>${eur(cost(r))}</b><span class="m">Préparation ${R[r].p} min, cuisson ${R[r].c} min${wk.has(r)?', au menu cette semaine':''}</span><span class="m">par repas</span></summary>${recIn(r)}</details>`).join('')}
 const done=l=>!!(l.home||(l.id?it(l.id):l.x)['c'+W]);
-function rList(M){const{L,X}=M[W],mine=Object.keys(A).filter(i=>it(i).p!=null).length;$('ct').textContent='Courses de la semaine '+(W+1);$('cs').textContent=L.filter(l=>!done(l)).length+X.filter(x=>!done(x)).length+' articles restent à prendre. '+mine+' prix saisis sur '+Object.keys(A).length+'.'+(W?' Les paquets déjà entamés les semaines précédentes sont déduits.':'');
+function rList(M){const{L,X}=M[W],mine=Object.keys(A).filter(i=>it(i).p!=null).length;$('ct').textContent='Courses '+duAu(W);$('cs').textContent=L.filter(l=>!done(l)).length+X.filter(x=>!done(x)).length+' articles restent à prendre. '+mine+' prix saisis sur '+Object.keys(A).length+'.'+(W?' Les paquets déjà entamés les semaines précédentes sont déduits.':'');
 const row=({id,need,q,home,voulu})=>{const t=it(id),eu=!t['c'+W]&&t['a'+W];return`<div class="it ${t['c'+W]?'ok':''} ${home?'home':''}" data-id="${id}"><input type="checkbox" id="c-${id}" ${t['c'+W]?'checked':''} aria-label="${esc(A[id][0])} dans le caddie"><div class="nmw"><div><b class="nm">${esc(A[id][0])}</b> <span class="m">${esc(A[id][4])}${id==='sel'||id==='poivre'?'':', besoin '+qty(id,need)}${eu?', <b>'+qty(id,eu)+' déjà pris, il manque '+qty(id,manque(id,voulu-eu))+'</b>':''}</span></div><button class="chip hv ${home?'on':''}" aria-pressed="${home}">J'ai déjà</button></div><div class="st"><button class="pm" data-d="-1" aria-label="Moins">−</button><b class="q">${q}</b><button class="pm" data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" id="p-${id}" class="pr ${t.p==null?'est':''}" value="${price(id).toFixed(2)}" aria-label="Prix en euros, ${esc(A[id][0])}"><span class="lt"></span></div>`},xrow=({k,x})=>`<div class="it ${x['c'+W]?'ok':''}" data-x="${esc(k)}"><input type="checkbox" ${x['c'+W]?'checked':''} aria-label="Dans le caddie"><div class="nmw"><div><b class="nm">${esc(x.n)}</b> <span class="m">${x.w==='all'?'chaque semaine':'cette semaine'}</span></div><button class="chip hv del">Supprimer</button></div><div class="st"><button class="pm" data-d="-1" aria-label="Moins">−</button><b class="q">${+x.q||1}</b><button class="pm" data-d="1" aria-label="Plus">+</button></div><input type="number" inputmode="decimal" min="0" step="0.01" class="pr" value="${(+x.p||0).toFixed(2)}" aria-label="Prix en euros"><span class="lt"></span></div>`,todo=L.filter(l=>!done(l)),xt=X.filter(x=>!done(x)),fin=L.filter(done),xf=X.filter(done),sec=(t,k,h)=>`<div class="panel"><h3 class="ray tete"><span>${t}</span><span data-ray="${k}"></span></h3>${h}</div>`;
 let h=RAY.map((r,ri)=>{const l=todo.filter(x=>A[x.id][1]===ri);return l.length?sec(r,ri,l.map(row).join('')):''}).join('');if(xt.length)h+=sec('Mes ajouts','x',xt.map(xrow).join(''));if(!h)h='<p class="note">Tout est pris pour cette semaine.</p>';if(fin.length+xf.length)h+=sec('Déjà pris ou à la maison ('+(fin.length+xf.length)+')','d',fin.map(row).join('')+xf.map(xrow).join(''));
-$('list').innerHTML=h;tots(M)}
+$('list').innerHTML=h;tots(M);const pris=[...L,...X].filter(l=>!l.home&&done(l)).reduce((a,l)=>a+l.tot,0),r=payes(cur());$('ticket').hidden=!r;if(r)$('tkt').textContent='Il s\'ajoute à ton journal, dans '+r.categorie+'.'+(pris?' Les articles cochés font environ '+eur(pris)+' d\'après tes prix.':'')}
 function tots(M){const s={};for(const l of M[W].L){const e=document.querySelector(`.it[data-id="${l.id}"] .lt`);if(e)e.textContent=l.home?'–':eur(l.tot);const r=done(l)?'d':A[l.id][1];s[r]=(s[r]||0)+l.tot}for(const x of M[W].X){const e=document.querySelector(`.it[data-x="${CSS.escape(x.k)}"] .lt`);if(e)e.textContent=eur(x.tot);const r=done(x)?'d':'x';s[r]=(s[r]||0)+x.tot}document.querySelectorAll('[data-ray]').forEach(e=>e.textContent=eur(s[e.dataset.ray]||0))}
 function rBud(M){const b=+cfg().budget||0,t=M.reduce((a,m)=>a+m.tot,0),mx=Math.max(b,...M.map(m=>m.tot),1);$('bt').textContent='4 semaines : '+eur(t)+' sur '+eur(b*4);$('bs').textContent=(b*4-t>=0?'Marge de '+eur(b*4-t):'Dépassement de '+eur(t-b*4))+'. La semaine 1 comprend le fond de placard, acheté une seule fois.';
-$('bars').innerHTML=M.map((m,i)=>`<div class="mw"><span>Semaine ${i+1}</span><div class="bar ${m.tot>b?'ko':''}"><i style="width:${m.tot/mx*100}%"></i></div><b>${eur(m.tot)}</b></div>`).join('');
+$('bars').innerHTML=M.map((m,i)=>`<div class="mw"><span>Sem. ${i+1}<small class="m" style="display:block">${joli(dateDe(i),'short')}</small></span><div class="bar ${m.tot>b?'ko':''}"><i style="width:${m.tot/mx*100}%"></i></div><b>${eur(m.tot)}</b></div>`).join('');
+const RP=[0,1,2,3].map(payes);if(RP[0])$('bs').textContent+=' Déjà payé sur ces quatre semaines, d\'après Argent : '+eur(RP.reduce((a,r)=>a+r.total,0))+'.';
 $('top5').innerHTML=[...M[W].L.map(l=>[A[l.id][0],l.tot]),...M[W].X.map(x=>[x.x.n,x.tot])].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([n,v])=>`<div class="ligne"><span>${esc(n)}</span><b>${eur(v)}</b></div>`).join('');
 $('cost').innerHTML=Object.keys(R).sort((a,b)=>cost(a)-cost(b)).map(r=>`<div class="ligne"><span>${esc(R[r].n)}</span><b>${eur(cost(r))}</b></div>`).join('')}
 function all(op){rWeeks();const M=head();if(tab==='menus')rMenu();if(tab==='recettes')rRec(op);if(tab==='courses')rList(M);if(tab==='budget-mois')rBud(M)}
 const T=['menus','recettes','courses','budget-mois','reperes'];
-function route(){const h=location.hash.slice(1);tab=T.includes(h)?h:'menus';T.forEach(t=>$('v-'+t).hidden=t!==tab);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));all()}
+function route(){calendrier();const h=location.hash.slice(1);tab=T.includes(h)?h:'menus';T.forEach(t=>$('v-'+t).hidden=t!==tab);$('haut').hidden=/recettes|reperes/.test(tab);document.body.dataset.tab=tab;montrer(tab);all()}
+const montrer=pont.onglets([['Menus',{menus:''}],['Recettes',{recettes:''}],['Liste',{courses:''}],['Budget',{'budget-mois':''}],['Repères',{reperes:''}]],e=>{if(location.hash==='#'+e)route();else location.hash=e});
 addEventListener('hashchange',route);
-$('weeks').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;W=+b.dataset.w;mult={};try{magasin.setItem(KEY+'-w',W)}catch(e){}all();document.querySelector(`[data-w="${W}"]`).focus()};
+$('weeks').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;mult={};voirSem(+b.dataset.w);all();document.querySelector(`[data-w="${W}"]`).focus()};
 
 $('edit').onclick=()=>{ed=!ed;rMenu()};
 $('grid').onclick=e=>{const b=e.target.closest('[data-r]');if(b){const r=b.dataset.r;location.hash='recettes';route();rRec(r);$('r-'+r).scrollIntoView();return}if(e.target.id==='defm'){put('plan'+W,{m:W%2?PB:PA});all()}};
@@ -330,7 +362,10 @@ $('uncheck').onclick=()=>{for(const k in S)if(/^[ix]-/.test(k)&&(S[k]['c'+W]||S[
 $('copy').onclick=async()=>{const M=month()[W],t=RAY.map((r,i)=>{const l=M.L.filter(x=>A[x.id][1]===i&&x.q);return l.length?r+'\n'+l.map(x=>'- '+x.q+' × '+A[x.id][0]+' ('+A[x.id][4]+')').join('\n'):''}).concat(M.X.length?'Mes ajouts\n'+M.X.map(x=>'- '+(x.x.q||1)+' × '+x.x.n).join('\n'):'').filter(Boolean).join('\n\n');let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){ok=false}$('copy').textContent=ok?'Liste copiée':'Copie refusée';setTimeout(()=>$('copy').textContent='Copier la liste',2000)};
 $('addf').onsubmit=e=>{e.preventDefault();const n=$('xn').value.trim(),p=parseFloat($('xp').value);if(!n||!(p>=0))return;put('x-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),{n,p,q:1,w:$('xw').value==='all'?'all':W});e.target.reset();all()};
 
-window.interne={route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vider(){S={};garder()},get S(){return S},get W(){return W},set W(v){W=v}};route();
+$('tkf').onsubmit=async e=>{e.preventDefault();const v=parseFloat($('tk').value.replace(/\s/g,'').replace(',','.'));if(!(v>0))return $('tk').focus();if(await pont.argent.noter(Math.round(v*100)/100)){$('tk').value='';all()}};
+addEventListener('retour',()=>{calendrier();if(!document.activeElement?.matches('input,select'))all()});
+
+window.interne={route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vider(){S={};garder();vuLe='';calendrier()},cur,dateDe,jourDe,duAu,caler,voirSem,calendrier,get S(){return S},get W(){return W},set W(v){W=v}};route();
 }</script><script>
 /* Ce que Jarvis sait faire dans Courses et menus. */
 {
@@ -359,23 +394,26 @@ window.interne={route,A,R,RAY,DAY,qty,manque,put,setI,it,plan,cfg,month,all,vide
     cocherLot(ids, oui, w = I.W) { for (const id of ids) { const o = { ...I.S[id], ["c" + w]: oui, ["a" + w]: undefined }; if (!oui) for (const k of ["hs", "h" + w]) if (o[k]) o[k] = false; I.put(id, o) } I.all(); return ids.length },
     ajouter(nom, nombre = 1, prix = 0) { I.put("x-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { n: nom, p: prix, q: Math.max(1, Math.round(nombre) || 1), w: I.W }); I.all(); return nom },
     repas(jour, soir, plat, w = I.W) { if (!I.R[plat]) throw new Error("Plat introuvable."); const m = [...I.plan(w)]; m[jour * 2 + (soir ? 1 : 0)] = plat; I.put("plan" + w, { m }); I.all(); return I.R[plat].n },
-    regler(nom, v) { if (nom === "courses_budget" && !(+v >= 0)) throw new Error("Écris un montant en euros."); v = nom === "courses_budget" ? +v : !!v; I.put("cfg", { ...I.S.cfg, [nom === "courses_budget" ? "budget" : "pdj"]: v }); I.all(); return v },
+    regler(nom, v) { if (nom === "courses_semaine") { if (!/^[1-4]$/.test(v)) throw new Error("Choisis une semaine de 1 à 4."); I.caler(+v - 1); I.all(); return String(v) }
+      if (nom === "courses_budget" && !(+v >= 0)) throw new Error("Écris un montant en euros."); v = nom === "courses_budget" ? +v : !!v; I.put("cfg", { ...I.S.cfg, [nom === "courses_budget" ? "budget" : "pdj"]: v }); I.all(); return v },
     effacerPrix() { const L = mesPrix(); for (const id of L) { const o = { ...I.it(id) }; delete o.p; I.put("i-" + id, o) } I.all(); return L.length },
     effacer() { I.vider(); I.route() }
   }, {
     aller(e) { if (location.hash.slice(1) === e) I.route(); else location.hash = e },
-    semaine(n) { I.W = n; magasin.setItem("courses-famille-1-w", n); I.all() },
+    recette(id) { document.getElementById("r-" + id)?.setAttribute("open", ""); setTimeout(() => document.getElementById("r-" + id)?.scrollIntoView()) },
+    semaine(n) { I.voirSem(n); I.all() },
     /* La même synthèse que l'appli affiche, avec de quoi agir. */
     etat() {
-      return { semaine: I.W + 1, budget: +I.cfg().budget || 0, semaines: I.month().map((m, w) => { const p = I.plan(w), n = i => I.R[p[i]]?.n || "", T = [...m.L, ...m.X];
-        return { total: Math.round(m.tot * 100) / 100, pris: T.filter(l => fait(l, w)).length, menus: I.DAY.map((d, j) => ({ jour: d, midi: n(j * 2), soir: n(j * 2 + 1) })),
+      if (I.calendrier()) I.all();
+      return { semaine: I.W + 1, en_cours: I.cur() + 1, budget: +I.cfg().budget || 0, semaines: I.month().map((m, w) => { const p = I.plan(w), n = i => I.R[p[i]]?.n || "", T = [...m.L, ...m.X];
+        return { du: I.jourDe(I.dateDe(w)), au: I.jourDe(I.dateDe(w, 6)), total: Math.round(m.tot * 100) / 100, pris: T.filter(l => fait(l, w)).length, menus: I.DAY.map((d, j) => ({ jour: d, midi: n(j * 2), soir: n(j * 2 + 1) })),
           a_prendre: T.filter(l => !fait(l, w)).map(l => l.id ? { id: "i-" + l.id, nom: I.A[l.id][0], nombre: l.q, detail: I.A[l.id][4], rayon: I.RAY[I.A[l.id][1]] } : { id: l.k, nom: l.x.n, nombre: +l.x.q || 1, detail: "", rayon: "Mes ajouts" }) } }) };
     },
     /* Toute la liste de la semaine affichée, ce qui est pris compris. */
     articles: () => { const m = I.month()[I.W]; return [...m.L, ...m.X].map(l => ({ id: l.id ? "i-" + l.id : l.k, nom: l.id ? I.A[l.id][0] : l.x.n, pris: fait(l, I.W) })) },
     catalogue: () => Object.entries(I.A).map(([id, a]) => ({ id: "i-" + id, nom: a[0] })),
     plats: () => Object.entries(I.R).map(([id, r]) => ({ id, nom: r.n })),
-    reglages: () => ({ valeurs: { courses_budget: +I.cfg().budget || 0, courses_petits_dejeuners: !!I.cfg().pdj }, prix: mesPrix().length })
+    reglages: () => ({ valeurs: { courses_budget: +I.cfg().budget || 0, courses_petits_dejeuners: !!I.cfg().pdj, courses_semaine: String(I.cur() + 1) }, prix: mesPrix().length })
   });
 }
 </script></body></html>

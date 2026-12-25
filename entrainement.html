@@ -67,15 +67,25 @@
 
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
+      signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
       enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
-      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")) } },
+      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
+      /* Cinq onglets au plus : les écrans voisins partagent un onglet, avec une seconde rangée. G : [nom, { écran: nom }, si] ; ouvre(écran) l'affiche. Rend montrer(écran), à appeler à chaque changement (sans écran : l'onglet « si » a changé). */
+      onglets(G, ouvre) {
+        const nav = document.getElementById("nav"), sous = document.createElement("div"), vus = G.map(g => Object.keys(g[1])[0]); let ici = null; sous.className = "sous-onglets"; sous.id = "sous"; nav.after(sous);
+        const bouton = (e, t, la) => `<button type="button" data-s="${e}"${la ? ' aria-current="page"' : ""}>${t}</button>`, poser = (el, h) => { if (el._h !== h) el.innerHTML = el._h = h };
+        for (const el of [nav, sous]) el.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) ouvre(b.dataset.s) });
+        return e => { ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
+          poser(nav, G.map((g, j) => g[2] && !g[2]() && j !== i ? "" : bouton(vus[j], g[0], j === i)).join("")); const E = i < 0 ? [] : Object.entries(G[i][1]); sous.hidden = E.length < 2; poser(sous, E.length < 2 ? "" : E.map(([k, t]) => bouton(k, t, k === ici)).join("")) };
+      },
       /* Ce que Jarvis peut faire ici (agit : compte comme un geste de l'utilisateur) et ce qu'il peut seulement lire ou montrer. */
       offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
     /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
-    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => {
+    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => { // celles de l'appli et la seconde rangée
       const cadrer = () => { const a = n.querySelector(".on,.active,[aria-current]"), x = a && a.offsetLeft - n.offsetLeft; if (a && (x < n.scrollLeft + 24 || x + a.offsetWidth > n.scrollLeft + n.clientWidth - 24)) n.scrollLeft = x - (n.clientWidth - a.offsetWidth) / 2 };
       new MutationObserver(cadrer).observe(n, { subtree: true, childList: true, attributeFilter: ["class", "aria-current"] }); addEventListener("resize", cadrer); cadrer();
     }));
@@ -88,13 +98,6 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SYSTÈME — Entraînement</title>
-<!-- v3.7.1 : fenêtres « Modifier exercice » et « Modifier séance » compactes (note coach affichée en entier), sans défilement sur iPhone -->
-<!-- v3.7 : programmes au choix (Système → Programme actif) : Maison 3 × 60' corps entier (haltères réglables + élastiques, sans saut ni squat complet), Salle reprise 3 × 60' (sans haltérophilie), ancien Haut/Bas ×2 mis de côté ; textes, cibles par bloc, échauffements, objectif hebdo et XP/semaine suivent le programme actif (migration progVersion 7) -->
-<!-- v3.5 : suivi du poids — bandeau « Pesée du jour » (±0,1, rattrapage par date), tendance lissée 10 % (Hacker's Diet), vitesse sur 21 j, verdict relié à la règle nutrition, objectif réglable en %/sem (masse / recompo / sèche), tour de taille hebdo, poids de référence des exos au PdC = tendance -->
-<!-- v3.4 : dates en heure locale (raid après minuit daté de la veille), ordre des migrations v5/v6, « -Infinity kg » sur l'haltéro, barre live = séries réellement validées, verrou d'écran unique, points de restauration allégés + repli si stockage plein, sauvegarde illisible mise de côté, textes XP/rangs alignés sur le code -->
-<!-- v3.3 : XP stricte (reps requises, bonus complet = ≥ 50 % des séries par exo), points de restauration auto, import contrôlé, alerte d'échec de sauvegarde, attributs RPG réels, fix poids de corps, SEED = sauvegarde 08/12 — v3.2.1 : en-tête opaque sur une seule ligne (menu défilant horizontalement sur mobile), seul le bandeau TEMPS/VOLUME/SÉRIES/XP reste collant pendant un raid — le résumé de séance défile normalement -->
-<!-- v3.2 : onglet Activité (calendrier mensuel + stats + PR 30 j + série de semaines), dossiers de séances repliables (champ « folder »), entraînement libre, barre live collante (temps/volume/séries/XP + progression), minuteur de repos circulaire (+30 s / Passer / série suivante), colonne PREV cliquable par série — aucune donnée existante modifiée -->
-<!-- v3.0 : programme 100 % salle — Haut/Bas ×2, 4 séances de 60' (migration progVersion 3, archives conservées) — v2.4 : alarme <audio> + historique pesées — v2.2 : thème allégé — v2.1 : poids de corps, suggestion progression, icône iPhone/PWA -->
 <meta name="theme-color" content="#111827">
 <!-- Icône & mode application (raccourci iPhone / PWA) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -163,6 +166,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Badges : teintés de leur propre couleur. Pastilles : des badges que l'on touche. */
 .pill,.tag,.rankchip,.title-chip,.streakchip,.claimchip,.rcur,.titleactive,.wchip,.split-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:999px;font:600 13px/1.45 var(--corps);color:var(--mut);background:color-mix(in srgb,currentColor 15%,transparent);white-space:nowrap}
 .pill{margin:2px 4px 2px 0}.claimchip,.title-chip,.rankchip,.tag{color:var(--or2)}.claimchip{min-height:40px;padding-inline:14px;cursor:pointer}
+/* Une explication repliée */
+.aide>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mut);font-size:15px;font-weight:500;cursor:pointer;list-style:none}.aide>summary::-webkit-details-marker{display:none}.aide>summary::before{content:"?";display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--mut);border-radius:50%;font-size:14px;line-height:1}@media(hover:hover){.aide>summary:hover{color:var(--texte)}}.aide[open]>summary{color:var(--or2)}
 .pastille,.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--ligne);border-radius:22px;background:none;color:var(--texte);font:500 15px/1.3 var(--corps);text-align:left;text-decoration:none;cursor:pointer}
 @media(hover:hover){:is(.pastille,.chip):hover{border-color:var(--or)}}:is(.pastille,.chip):is(.on,.sel){border-color:var(--or);color:var(--or2);background:color-mix(in srgb,var(--or) 12%,transparent)}
 
@@ -172,9 +177,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Onglets : en haut de chaque appli, à toutes les tailles d'écran */
 .onglets{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding-inline:max(4px,calc((100% - 1204px)/2))}:is(.onglets,.sous-onglets)::-webkit-scrollbar{display:none}
 .onglets>*{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;background:none;color:var(--mut);font:600 15px/1.2 var(--corps);text-decoration:none;white-space:nowrap}
-@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}
+@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}.sous-onglets[hidden]{display:none}
+@media(max-width:699px){.onglets>*{flex:1 0 auto;justify-content:center;padding:0 8px}}
 .sous-onglets{display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding:7px max(10px,calc((100% - 1192px)/2)) 8px}
-.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets .on{background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets .on:hover{color:var(--or2)}}
+.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets :is(.on,[aria-current]){background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets :is(.on,[aria-current]):hover{color:var(--or2)}}
 /* Page d'une appli */
 :where([data-app]) :where(main){max-width:1208px;margin:0 auto;padding:14px 14px 32px}
 .screen{display:none}.screen.active{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -244,15 +250,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
 .recompenses{max-height:55vh;overflow:auto;padding-right:6px}
 </style></head>
 <body>
-<nav id="nav" class="onglets">
-    <button data-s="dashboard" class="active">Statut</button>
-    <button data-s="activity">Activité</button>
-    <button data-s="sessions">Séances</button>
-    <button data-s="train" id="nav-train">Donjon</button>
-    <button data-s="progression">Progression</button>
-    <button data-s="history">Archives</button>
-    <button data-s="guide">Guide</button>
-  </nav>
+<nav id="nav" class="onglets" aria-label="Rubriques"></nav>
 <main>
 
 <!-- ================= STATUT ================= -->
@@ -298,7 +296,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
       <div id="d-week"></div>
     </div>
     <div class="panel">
-      <h3>Dernier raid</h3>
+      <h3>Dernière séance</h3>
       <div id="d-last"></div>
     </div>
   </div>
@@ -322,7 +320,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
 
 <!-- ================= SÉANCES ================= -->
 <section class="screen" id="screen-sessions">
-  <div class="panel"><div class="tete"><h3>Grimoire des séances</h3><button class="btn sm" onclick="openSessionModal(null)">Ajouter</button></div><p class="dim" id="sess-sub"></p></div>
+  <div class="panel"><div class="tete"><h3>Mes séances</h3><button class="btn sm" onclick="openSessionModal(null)">Ajouter</button></div><p class="dim" id="sess-sub"></p></div>
   <div class="note" id="var-note"></div>
   <div class="sessgrid" id="s-list"></div>
 </section>
@@ -330,8 +328,8 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
 <!-- ================= DONJON (séance active) ================= -->
 <section class="screen" id="screen-train">
   <div id="t-empty" class="panel empty">
-    <h3 style="color:var(--texte)">Aucun donjon en cours</h3>
-    <p style="margin:6px 0 16px">Choisis une séance dans le grimoire et lance le raid.</p>
+    <h3 style="color:var(--texte)">Aucune séance en cours</h3>
+    <p style="margin:6px 0 16px">Choisis une séance dans l'onglet Séances, puis lance-la.</p>
     <button class="btn" onclick="showScreen('sessions')">Voir les séances</button>
   </div>
   <div id="t-body" style="display:none">
@@ -356,13 +354,13 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
       <div class="liveprog"><i id="t-bar" style="width:0%"></i></div>
     </div>
     <div id="t-exos"></div>
-    <button class="btn ghost" onclick="openExoModal(null,null,true)">Ajouter un exercice à ce raid</button>
+    <button class="btn ghost" onclick="openExoModal(null,null,true)">Ajouter un exercice</button>
   </div>
 </section>
 
 <!-- ================= PROGRESSION ================= -->
 <section class="screen" id="screen-progression">
-  <div class="panel"><h3>Hunter Ranks</h3><div class="ranks" id="ranks-legend"></div></div>
+  <div class="panel"><h3>Rangs</h3><div class="ranks" id="ranks-legend"></div></div>
   <div class="panel">
     <div class="tete"><h3>20 niveaux, 6 rangs</h3><button class="btn ghost sm" id="p-edit">Modifier</button></div>
     <p class="dim" id="xp-cal"></p>
@@ -382,16 +380,16 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
   <div class="panel"><h3>Groupes musculaires</h3>
     <div class="linechart" id="h-chart"></div>
     <div class="lc-legend" id="h-legend"></div>
-    <div id="h-empty" class="dim" style="text-align:center;padding:30px">Aucune séance archivée. Termine un raid depuis « Donjon ».</div>
+    <div id="h-empty" class="dim" style="text-align:center;padding:30px">Aucune séance archivée. Lance une séance, puis termine-la.</div>
   </div>
   <div class="panel"><h3>Records par exercice</h3>
-    <div class="dim" style="margin-bottom:10px">1RM estimé (formule d'Epley : charge × (1 + reps/30)) calculé sur la meilleure série de chaque raid — la base de ta double progression. Le point doré = record actuel.</div>
+    <div class="dim" style="margin-bottom:10px">1RM estimé (formule d'Epley : charge × (1 + reps/30)) calculé sur la meilleure série de chaque séance, la base de ta double progression. Le point doré = record actuel.</div>
     <label class="fld" style="max-width:360px">Exercice
       <select id="pr-select"></select></label>
     <div class="linechart" id="pr-chart" style="margin-top:12px"></div>
     <div id="pr-best" style="margin-top:8px"></div>
   </div>
-  <div class="panel"><h3>Raids archivés <span class="dim" id="h-count"></span></h3>
+  <div class="panel"><h3>Séances archivées <span class="dim" id="h-count"></span></h3>
     <div id="h-table"></div>
   </div>
 </section>
@@ -404,22 +402,22 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
   </div>
   <div class="panel"><h3>Règles d'XP</h3>
     <p class="muted">
-    <b>+10 XP</b> par série validée (✓) pendant un raid — <b>+5 XP</b> sur les exercices techniques (arraché, épaulé) : séries courtes, non fatigantes, elles ne doivent pas gonfler ta progression de rang.<br>
-    <b>+50 XP</b> de bonus « séance complète » si, pour <i>chaque</i> exercice du raid, au moins la moitié des séries prévues est validée avec ses reps (ex. 2 sur 3, 2 sur 4, 3 sur 5).<br>
+    <b>+10 XP</b> par série validée (✓) pendant une séance, <b>+5 XP</b> sur les exercices techniques (arraché, épaulé) : séries courtes, non fatigantes, elles ne doivent pas gonfler ta progression de rang.<br>
+    <b>+50 XP</b> de bonus « séance complète » si, pour <i>chaque</i> exercice de la séance, au moins la moitié des séries prévues est validée avec ses reps (ex. 2 sur 3, 2 sur 4, 3 sur 5).<br>
     <b>Série validée :</b> ✓ coché <i>et</i> nombre de reps saisi. Une série cochée sans reps ne compte ni en XP, ni en volume, ni dans le compteur de séries.<br>
     <b>Zones corporelles :</b> chaque série validée ajoute les points de zone définis sur l'exercice (modifiables via ✎). Les zones montent en rang : E (0) · D (50) · C (120) · B (250) · A (420) · S (650).<br>
-    <b>Niveau & rang du joueur :</b> calculés sur l'XP totale des raids archivés. Abandonner un raid ne rapporte rien.<br>
-    <b>Échauffement :</b> checklist au début de chaque raid (0 XP) — cardio léger, mobilité, puis séries d'approche progressives sur le premier exercice lourd. Les séries d'approche ne se saisissent pas comme séries de travail.</p>
+    <b>Niveau & rang du joueur :</b> calculés sur l'XP totale des séances archivées. Abandonner une séance ne rapporte rien.<br>
+    <b>Échauffement :</b> checklist au début de chaque séance (0 XP) — cardio léger, mobilité, puis séries d'approche progressives sur le premier exercice lourd. Les séries d'approche ne se saisissent pas comme séries de travail.</p>
   </div>
   <div class="panel" data-prog="maison"><h3>Principes du programme</h3>
     <p class="muted">
     <b>Format :</b> 3 séances de 60' à la maison (≈ 8' d'échauffement + ≈ 50' de travail), <b>corps entier</b> : chaque muscle est travaillé 2 à 3 fois par semaine.<br>
     <b>Matériel :</b> haltères réglables (2 × 12 kg ou 1 × 16 kg) et élastiques. Ni barre ni banc : une chaise et le canapé servent d'appui. Les élastiques s'ancrent en hauteur (porte) ou en bas (pied de meuble lourd).<br>
-    <b>Contraintes :</b> pas de squat complet (mobilité de cheville), zéro saut. Les jambes passent par des exercices où le tibia reste vertical ou où c'est la hanche qui travaille : squat espagnol, SDT roumain, pont fessier, leg extension et leg curl élastiques, plus la fente bulgare limitée à l'amplitude que ta cheville permet. La presse et les mollets faits chez le kiné s'ajoutent à ce volume.<br>
+    <b>Contraintes :</b> pas de squat complet (mobilité de cheville), zéro saut. Les jambes passent par des exercices où le tibia reste vertical ou où c'est la hanche qui travaille : squat espagnol, SDT roumain, pont fessier, leg extension et leg curl élastiques, plus la fente bulgare limitée à l'amplitude que ta cheville permet.<br>
     <b>Charges légères :</b> avec 12-16 kg, beaucoup de séries se feront entre 12 et 25 reps. Pour la prise de muscle, ça marche si la série se termine près de l'échec (RIR 0-2) : charges légères et lourdes donnent une hypertrophie comparable (Schoenfeld et al. 2017, méta-analyse, JSCR 31(12)). La force maximale, elle, progresse davantage avec des charges lourdes : elle reviendra en salle. À 20 % du max, c'est moins efficace qu'entre 40 et 80 % (Lasevicius et al. 2018, EJSS 18(6)) : d'où les variantes plus dures plutôt que des reps à l'infini.<br>
     <b>Progression, dans cet ordre :</b> ① des reps dans la fourchette ② haut de fourchette sur toutes les séries au RIR cible → haltère +1 cran ③ charge max atteinte → durcis : descente en 3", pause, unilatéral, élastique en plus, variante plus dure. L'appli te le rappelle (en vert ou en orange).<br>
     <b>Gain de temps :</b> supersets sur l'isolation — à volume égal, ils réduisent nettement la durée de séance (Iversen et al. 2021, revue, Sports Med 51(10)).<br>
-    <b>Volume hebdo (séries directes) :</b> épaules 12 · dos 11 (+ face pull et oiseau) · pectoraux 10 · quadriceps 9 et ischios/fessiers 9 (+ kiné) · biceps 6 · triceps 6 · abdos 6 · mollets 3 (+ kiné). Tous au-dessus du minimum d'environ 4 séries par muscle et par semaine retenu par Iversen et al. 2021.</p>
+    <b>Volume hebdo (séries directes) :</b> épaules 12 · dos 11 (+ face pull et oiseau) · pectoraux 10 · quadriceps 9 et ischios/fessiers 9 · biceps 6 · triceps 6 · abdos 6 · mollets 3. Tous au-dessus du minimum d'environ 4 séries par muscle et par semaine retenu par Iversen et al. 2021.</p>
   </div>
   <div class="panel" data-prog="salle"><h3>Principes du programme</h3>
     <p class="muted">
@@ -444,16 +442,16 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
     <b>Règles d'enchaînement :</b><br>
     • <b>Semaine type :</b> Lun A · Mer B · Ven C. Décale librement ; si possible, un jour sans séance entre deux séances.<br>
     • <b>Deux jours d'affilée ?</b> Possible : A et B ne chargent pas les mêmes jambes (quadriceps puis chaîne postérieure).<br>
-    • <b>Jour de kiné :</b> sa presse et ses mollets comptent dans ton volume jambes. S'il a chargé les jambes le jour même ou la veille, fais tes séries jambes à RIR 2-3 et saute les mollets.<br>
-    • <b>Douleur articulaire</b> (pas la brûlure musculaire) → tu arrêtes l'exercice et tu en parles au kiné.<br>
+    • <b>Jambes déjà travaillées ailleurs</b> le jour même ou la veille ? Fais tes séries jambes à RIR 2-3 et saute les mollets.<br>
+    • <b>Douleur articulaire</b> (pas la brûlure musculaire) → tu arrêtes l'exercice et tu demandes un avis médical.<br>
     • Seulement 2 séances une semaine : garde A et B.
   </div>
   <div class="note" data-prog="salle">
     <b>Règles d'enchaînement :</b><br>
     • <b>Semaine type :</b> Lun A · Mer B · Ven C. Décale librement ; si possible, un jour sans séance entre deux séances.<br>
-    • <b>Jour de kiné :</b> sa presse et ses mollets comptent dans ton volume jambes. S'il a chargé les jambes le jour même ou la veille, fais tes séries jambes à RIR 2-3.<br>
-    • <b>Douleur articulaire</b> (pas la brûlure musculaire) → tu arrêtes l'exercice et tu en parles au kiné.<br>
-    • <b>Haltérophilie et squat complet :</b> seulement quand la cheville et le kiné le permettent. Le programme « Haut/Bas ×2 (ancien) » reste disponible au-dessus.<br>
+    • <b>Jambes déjà travaillées ailleurs</b> le jour même ou la veille ? Fais tes séries jambes à RIR 2-3.<br>
+    • <b>Douleur articulaire</b> (pas la brûlure musculaire) → tu arrêtes l'exercice et tu demandes un avis médical.<br>
+    • <b>Haltérophilie et squat complet :</b> seulement si ta mobilité le permet. Le programme « Haut/Bas ×2 (ancien) » reste disponible au-dessus.<br>
     • Seulement 2 séances une semaine : garde A et B.
   </div>
   <div class="note" data-prog="hautbas">
@@ -464,11 +462,11 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
     • Si tu ne peux faire que 3 séances une semaine : garde Haut A, Bas A et Haut B (les deux lourds + le tirage).
   </div>
   <div class="panel"><h3>Programme 12 semaines · suivi</h3>
-    <p class="muted" style="margin-bottom:10px">La périodisation se superpose à ton libre choix de séances : elle pilote l'<b>intensité</b> (RIR, charges, deload), pas l'ordre des séances. <b>Elle est active :</b> à chaque lancement de raid, la cible du bloc en cours s'affiche sous chaque exercice, et les semaines 6 et 12 appliquent le deload automatiquement (−1 série/exo, consigne charge −10 % et RIR +2). Les cibles restent indicatives — c'est toi qui saisis charges et reps réelles.</p>
+    <p class="muted" style="margin-bottom:10px">La périodisation se superpose à ton libre choix de séances : elle pilote l'<b>intensité</b> (RIR, charges, deload), pas l'ordre des séances. <b>Elle est active :</b> au lancement de chaque séance, la cible du bloc en cours s'affiche sous chaque exercice, et les semaines 6 et 12 appliquent le deload automatiquement (−1 série/exo, consigne charge −10 % et RIR +2). Les cibles restent indicatives — c'est toi qui saisis charges et reps réelles.</p>
     <div class="dim" style="margin-top:8px"><b>Changer de programme après 12 semaines ?</b> Trois façons, selon ce que tu veux :<br>
       • <b>Même structure, nouveau cycle d'intensité</b> : « Nouveau cycle » dans Réglages (remet la semaine à 1 aujourd'hui). Tes séances, ton XP, tes records et ton historique sont conservés.<br>
       • <b>Autre programme</b> : à choisir dans Réglages (Maison, Salle reprise, ancien Haut/Bas).<br>
-      • <b>Nouvelles séances/exercices</b> : édite librement le Grimoire (onglet Séances) — ✎ pour modifier, dupliquer ou supprimer, « + Nouvelle séance » pour repartir de zéro. Rien n'est figé.<br>
+      • <b>Nouvelles séances/exercices</b> : modifie librement tes séances (onglet Séances) — ✎ pour modifier, dupliquer ou supprimer, « + Nouvelle séance » pour repartir de zéro. Rien n'est figé.<br>
       • <b>Repartir totalement à neuf</b> : « Tout effacer » dans Réglages, Données (efface l'historique ; la version d'avant reste récupérable).</div>
   </div>
 
@@ -483,10 +481,10 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
         <tr><td>Lundi</td><td><b>A — Poussée &amp; quadriceps</b></td><td>Fente bulgare → pompes</td><td>Quadriceps, pectoraux, épaules, dos, triceps</td></tr>
         <tr><td>Mercredi</td><td><b>B — Tirage &amp; chaîne postérieure</b></td><td>SDT roumain unilatéral → tirage élastique</td><td>Ischios/fessiers, dos, pectoraux, biceps, abdos</td></tr>
         <tr><td>Vendredi</td><td><b>C — Corps entier</b></td><td>Squat espagnol → militaire unilatéral</td><td>Quadriceps, épaules, dos, pectoraux, bras</td></tr>
-        <tr><td>Autres jours</td><td colspan="3"><i>Repos, marche, kiné</i></td></tr>
+        <tr><td>Autres jours</td><td colspan="3"><i>Repos, marche</i></td></tr>
       </table></div>
       <h4>2 · Volume hebdomadaire par muscle</h4>
-      <p>De 6 à 12 séries directes par muscle (détail dans « Principes du programme »), plus la presse et les mollets du kiné.</p>
+      <p>De 6 à 12 séries directes par muscle (détail dans « Principes du programme »).</p>
       </div>
       <div data-prog="salle">
       <p>Ce plan se superpose à tes <b>3 séances en salle</b> (A · B · C). Il ne change pas les exercices : il pilote l'<b>intensité</b>.</p>
@@ -496,7 +494,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
         <tr><td>Lundi</td><td><b>A — Presse &amp; poussée</b></td><td>Presse à cuisses → développé couché haltères</td><td>Quadriceps, pectoraux, dos, ischios</td></tr>
         <tr><td>Mercredi</td><td><b>B — Chaîne postérieure &amp; épaules</b></td><td>SDT roumain → militaire haltères</td><td>Ischios/fessiers, épaules, dos, bras</td></tr>
         <tr><td>Vendredi</td><td><b>C — Tirage &amp; fessiers</b></td><td>Hip thrust → tractions</td><td>Fessiers, dos, quadriceps, pectoraux</td></tr>
-        <tr><td>Autres jours</td><td colspan="3"><i>Repos, marche, kiné</i></td></tr>
+        <tr><td>Autres jours</td><td colspan="3"><i>Repos, marche</i></td></tr>
       </table></div>
       <h4>2 · Volume hebdomadaire par muscle</h4>
       <p>De 9 à 12 séries directes pour les grands groupes (détail dans « Principes du programme »).</p>
@@ -544,7 +542,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
       </table></div>
 
       <h4>4 · Progression par exercice</h4>
-      <p><b>Double progression :</b> tu montes en reps dans la fourchette, et quand tu atteins le haut sur <i>toutes</i> les séries au RIR cible, tu ajoutes <b>+2,5 kg</b> et tu repars en bas de fourchette. L'appli te le rappelle (en vert ou en orange) sous chaque exercice au lancement du raid.</p>
+      <p><b>Double progression :</b> tu montes en reps dans la fourchette, et quand tu atteins le haut sur <i>toutes</i> les séries au RIR cible, tu ajoutes <b>+2,5 kg</b> et tu repars en bas de fourchette. L'appli te le rappelle (en vert ou en orange) sous chaque exercice au lancement de la séance.</p>
 
       <div id="prog-tables"></div>
       <div data-prog="hautbas">
@@ -723,8 +721,8 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
 "use strict";
 /* ====================== NIVEAUX / RANGS ====================== */
 const LEVELS = [
-  {level:1,  rank:'E', xpMin:0,     reward:'Système activé — premier raid'},
-  {level:2,  rank:'E', xpMin:300,   reward:'Streak de 3 séances'},
+  {level:1,  rank:'E', xpMin:0,     reward:'Système activé, première séance'},
+  {level:2,  rank:'E', xpMin:300,   reward:'3 séances d\'affilée'},
   {level:3,  rank:'E', xpMin:700,   reward:'Première semaine complète (4/4)'},
   {level:4,  rank:'E', xpMin:1200,  reward:'Cheatmeal mérité'},
   {level:5,  rank:'D', xpMin:1800,  reward:'Rang D — petit achat matos au choix'},
@@ -840,7 +838,7 @@ function tagProg(list,p){list.forEach(s=>{s.prog=p;});return list;}
 function defaultMaison(){
   return tagProg([
     {id:uid(),key:'mA',name:'Maison A — Poussée & quadriceps',loc:'bureau',color:'#EF854B',
-     note:'Jambes d\'abord tant que tu es frais. Fente bulgare : descends seulement jusqu\'où ta cheville le permet, sans douleur. Pompes : > 20 reps sur toutes les séries → passe à la variante plus dure.',
+     note:'Jambes d\'abord tant que tu es frais. Fente bulgare : descends seulement jusqu\'où tu es à l\'aise, sans douleur. Pompes : > 20 reps sur toutes les séries → passe à la variante plus dure.',
      exos:[
       exo('Fente bulgare haltères (pied arrière sur chaise)','3 × 8-15 / jambe','90"','RIR 1-2 · amplitude que ta cheville permet',null,{quadris:2,ischios:1},3),
       exo('Pompes','4 × 8-20','90"','RIR 1-2 · > 20 reps → pieds surélevés, puis élastique dans le dos',null,{pecs:2,triceps:1,epaules:1},4),
@@ -848,7 +846,7 @@ function defaultMaison(){
       exo('Développé militaire haltères','3 × 8-15','90"','RIR 1-2 · assis sur une chaise ou debout',null,{epaules:2,triceps:1},3),
       exo('Superset : élévations latérales + face pull élastique','3 × 12-20 / 3 × 15-25','60"','RIR 0-1',null,{epaules:2,dos:1},3),
       exo('Extension triceps au-dessus de la tête (haltère 16 kg)','3 × 10-15','60"','RIR 0-1',null,{triceps:2},3),
-      exo('Superset : mollets unilatéraux sur marche + crunch élastique','3 × 10-20 / 3 × 12-20','60"','RIR 0-1 · mollets : saute-les si le kiné les a travaillés le jour même',null,{mollets:2,abdos:2},3),
+      exo('Superset : mollets unilatéraux sur marche + crunch élastique','3 × 10-20 / 3 × 12-20','60"','RIR 0-1 · mollets : saute-les s\'ils ont déjà travaillé le jour même',null,{mollets:2,abdos:2},3),
      ]},
     {id:uid(),key:'mB',name:'Maison B — Tirage & chaîne postérieure',loc:'bureau',color:'#7FC8A0',
      note:'Le SDT roumain ne demande pas de flexion de cheville : c\'est ton exercice jambes lourd à la maison. Dos plat, bassin qui recule, main libre sur un mur pour l\'équilibre si besoin.',
@@ -862,7 +860,7 @@ function defaultMaison(){
       exo('Dead bug (ou relevé de genoux au sol)','3 × 10-15 / côté','45"','contrôle · lombaires collées au sol',null,{abdos:2},3),
      ]},
     {id:uid(),key:'mC',name:'Maison C — Corps entier',loc:'bureau',color:'#8B7BFF',
-     note:'Squat espagnol : élastique solide derrière les genoux, ancré bas devant toi, tibias verticaux — c\'est ce qui le rend compatible avec ta cheville. Le reste en supersets pour tenir dans l\'heure.',
+     note:'Squat espagnol : élastique solide derrière les genoux, ancré bas devant toi, tibias verticaux — c\'est ce qui ménage les chevilles. Le reste en supersets pour tenir dans l\'heure.',
      exos:[
       exo('Squat espagnol (élastique derrière les genoux, tibias verticaux)','3 × 10-15','90"','RIR 1-2 · haltère 16 kg tenu contre la poitrine',null,{quadris:2},3),
       exo('Développé militaire unilatéral (haltère 16 kg)','3 × 6-12 / bras','90"','RIR 1-2 · abdos serrés, pas de cambrure',null,{epaules:2,triceps:1},3),
@@ -1195,17 +1193,17 @@ function renderDashboard(){
   const wxp=wk.reduce((a,h)=>a+h.xp,0), wsets=wk.reduce((a,h)=>a+h.sets,0), wvol=wk.reduce((a,h)=>a+h.volume,0);
   document.getElementById('d-week').innerHTML=`
     <div class="grille" style="margin-bottom:12px">
-      <div class="stat"><b class="v">${wk.length} / ${weekTarget()}</b><span class="c">Raids</span></div>
+      <div class="stat"><b class="v">${wk.length} / ${weekTarget()}</b><span class="c">Séances</span></div>
       <div class="stat"><b class="v">${fmt(wxp)}</b><span class="c">XP</span></div>
       <div class="stat"><b class="v">${fmt(wsets)}</b><span class="c">Séries</span></div>
       <div class="stat"><b class="v">${fmt(Math.round(wvol))} kg</b><span class="c">Volume</span></div>
     </div>
-    <p class="dim" style="margin-bottom:6px">Objectif : ${weekTarget()} raids par semaine, dans l’ordre que tu veux.</p>
-    ${wk.length?wk.map(h=>`<span class="pill">${esc(h.name)} · ${fmtDateShort(h.date)}</span>`).join(''):'<span class="dim">Aucun raid cette semaine. Le donjon t\'attend.</span>'}`;
+    <p class="dim" style="margin-bottom:6px">Objectif : ${weekTarget()} séances par semaine, dans l’ordre que tu veux.</p>
+    ${wk.length?wk.map(h=>`<span class="pill">${esc(h.name)} · ${fmtDateShort(h.date)}</span>`).join(''):'<span class="dim">Aucune séance cette semaine.</span>'}`;
 
   // dernier raid
   const last=S.archive[S.archive.length-1];
-  document.getElementById('d-last').innerHTML=!last?'<span class="dim">Aucun raid archivé.</span>':`
+  document.getElementById('d-last').innerHTML=!last?'<span class="dim">Aucune séance archivée.</span>':`
     <div style="font-size:16px;margin-bottom:4px">${esc(last.name)} ${last.variant?`<span class="tag ${last.variant==='B'?'vb':'va'}">Var. ${last.variant}</span>`:''}</div>
     <div class="dim" style="margin-bottom:8px">${fmtDate(last.date)} · ${last.durationMin} min</div>
     <div class="grille" style="margin-bottom:12px">
@@ -1368,7 +1366,7 @@ function renderBody(){
   el.innerHTML=`<div class="bwverdict">
       <div style="color:${v.col}">${esc(v.title)}</div>
       <div style="margin-top:2px">${rate.ok?`Vitesse ${rateTxt} pour une cible de ${sgn(lo,2)} à ${sgn(hi,2)} kg/sem → `:''}${esc(v.act)}</div>
-      ${rate.ok?`<div class="dim" style="margin-top:3px">Régression sur ${rate.n} pesées des 21 derniers jours (${rate.span} j couverts). Règle d'ajustement : guide Nutrition (onglet Guide).</div>`:''}
+      ${rate.ok?`<div class="dim" style="margin-top:3px">Régression sur ${rate.n} pesées des 21 derniers jours (${rate.span} j couverts). Règle d'ajustement : guide Nutrition (Séances, Guide).</div>`:''}
     </div>
     <div class="pchip-row">
       <span class="wchip">Tendance <b>${fr1(cur.t)} kg</b></span>
@@ -1544,7 +1542,7 @@ function sessCard(s){
       </div>`;}).join('')}</div>
     ${pInfo.deload?`<div class="dim" style="color:var(--warn)">Deload, semaine ${pInfo.week} : au lancement, −1 série/exo${s.loc==='bureau'?' + finishers retirés':''} · ${s.loc==='salle'?'charge −10 %, RIR +2':'pas d\'échec'}.</div>`:''}
     <div class="sacts">
-      <button class="btn" onclick="startSession('${s.id}')">Lancer le raid</button>
+      <button class="btn" onclick="startSession('${s.id}')">Lancer la séance</button>
       <button class="btn ghost" onclick="openExoModal('${s.id}',null)">+ Exercice</button>
     </div>
     ${s.note?`<div class="dim">${esc(s.note)}</div>`:''}
@@ -1553,9 +1551,9 @@ function sessCard(s){
 function renderSessions(){
   const pI=progInfo(), pk=phaseKey(pI.week);
   document.getElementById('var-note').innerHTML=
-    (({maison:`<b>Maison — 3 raids par semaine, corps entier.</b> Type : Lun A · Mer B · Ven C. Jour de kiné avec jambes : séries jambes à RIR 2-3, mollets sautés.`,
-       salle:`<b>Salle (reprise) — 3 raids par semaine, corps entier.</b> Type : Lun A · Mer B · Ven C. Pas d'haltérophilie, pas de squat complet, pas de saut.`})[curProg()]
-     ||`<b>Haut / Bas ×2 — 4 raids par semaine.</b> Alterne Haut et Bas (type : Lun Haut A · Mar Bas A · Jeu Haut B · Ven Bas B). Garde-fou : 48 h minimum entre Bas A (squat lourd) et Bas B (RDL lourd).`)
+    (({maison:`<b>Maison — 3 séances par semaine, corps entier.</b> Type : Lun A · Mer B · Ven C. Jambes déjà travaillées ailleurs : séries jambes à RIR 2-3, mollets sautés.`,
+       salle:`<b>Salle (reprise) — 3 séances par semaine, corps entier.</b> Type : Lun A · Mer B · Ven C. Pas d'haltérophilie, pas de squat complet, pas de saut.`})[curProg()]
+     ||`<b>Haut / Bas ×2 — 4 séances par semaine.</b> Alterne Haut et Bas (type : Lun Haut A · Mar Bas A · Jeu Haut B · Ven Bas B). Garde-fou : 48 h minimum entre Bas A (squat lourd) et Bas B (RDL lourd).`)
     +(pk?`<br><b style="color:${pI.deload?'var(--warn)':'var(--acc)'}">Bloc en cours, semaine ${pI.week} sur 12 : ${esc(pI.n)}</b> : ${esc(pI.tip)} Les cibles en couleur ci-dessous remplacent les cibles génériques pour cette semaine.`:'');
   S.folds=S.folds||{};
   _foldKeys=allFolders();
@@ -1651,7 +1649,7 @@ function openExoModal(sid,eid,toActive){
   const m=document.getElementById('modal');
   const zl=zo=>zo.id==='ischios'?'Ischios/Fess.':zo.label;
   m.classList.add('exm-on');
-  m.innerHTML=`<h2>${e?'Modifier':'Nouvel'} exercice${toActive?' (raid en cours)':''}</h2>
+  m.innerHTML=`<h2>${e?'Modifier':'Nouvel'} exercice${toActive?' (séance en cours)':''}</h2>
     <div class="exm">
       <label class="fld">Nom<input id="ex-name" value="${e?esc(e.name):''}" placeholder="Ex: Curl incliné"></label>
       <div class="exm-r3">
@@ -1709,13 +1707,13 @@ function openExoModal(sid,eid,toActive){
 /* ====================== DONJON (raid actif) ====================== */
 function startSession(id){
   const s=S.sessions.find(x=>x.id===id);if(!s)return;
-  if(S.active){toast('Un raid est déjà en cours — termine-le ou abandonne-le d\'abord.');showScreen('train');return;}
+  if(S.active){toast('Une séance est déjà en cours. Termine-la ou abandonne-la d\'abord.');showScreen('train');return;}
   if(s.exos.some(e=>e.variant)){
     const m=document.getElementById('modal');
     const lab=v=>s.exos.filter(e=>e.variant===v).map(e=>esc(e.name)).join(' · ')||'—';
     const lastV=v=>{for(let i=S.archive.length-1;i>=0;i--){const h=S.archive[i];if(h.name===s.name&&h.variant===v)return h.date;}return null;};
     const lv=v=>{const d=lastV(v);return d?` <span class="dim">dernière fois le ${fmtDateShort(d)}</span>`:'';};
-    m.innerHTML=`<h2>Variante du raid</h2>
+    m.innerHTML=`<h2>Variante de la séance</h2>
       <p class="muted">Cette séance a des exercices alternatifs. Choisis la variante du jour :</p>
       <div class="grid" style="gap:10px;margin:12px 0">
         <button class="btn ghost" id="vc-a" style="text-align:left"><b>Variante A</b>${lv('A')}<br><span class="dim">${lab('A')}</span></button>
@@ -1907,7 +1905,7 @@ function launchRaid(sess,variant){
   S.active={name:sess.name,color:sess.color,loc:sess.loc,variant,startedAt:Date.now(),warmup:buildWarmup(sess),
     progWeek:ph?pInfo.week:null,progBlockName:ph?pInfo.n:null,deload:!!(ph&&pInfo.deload),dropped,exos};
   sfx('quest');save();
-  toast(S.active.deload?'Raid lancé (DELOAD) : '+sess.name+' — volume réduit, pas d\'échec.':'Raid lancé : '+sess.name+' — échauffement d\'abord.');
+  toast(S.active.deload?'Séance allégée lancée : '+sess.name+'. Volume réduit, pas d\'échec.':'Séance lancée : '+sess.name+'. Échauffement d\'abord.');
   showScreen('train');render();
 }
 function toggleWU(i){
@@ -1932,11 +1930,11 @@ async function syncWakeLock(){
 }
 document.addEventListener('visibilitychange',()=>syncWakeLock());
 let trainTimer=null;
+const montrer=pont.onglets([['Statut',{dashboard:'Statut'}],['En cours<span class="live"></span>',{train:'En cours'},()=>!!S.active],['Séances',{sessions:'Séances',guide:'Guide'}],['Suivi',{activity:'Calendrier',history:'Archives'}],['Progrès',{progression:'Progrès'}]],s=>{sfx('click');showScreen(s)});montrer('dashboard');
 function renderTrain(){
   syncWakeLock();
   const empty=document.getElementById('t-empty'),body=document.getElementById('t-body');
-  const navT=document.getElementById('nav-train');
-  navT.innerHTML='Donjon'+(S.active?'<span class="live"></span>':'');
+  montrer();   // l'onglet « En cours » suit la séance
   if(!S.active){empty.style.display='block';body.style.display='none';if(trainTimer){clearInterval(trainTimer);trainTimer=null;}return;}
   empty.style.display='none';body.style.display='block';
   document.getElementById('t-name').textContent=S.active.name;
@@ -1985,7 +1983,7 @@ function renderTrain(){
         ${_lp?`<span class="xmeta">Dernière fois (${fmtDateShort(_lp.date)}) : ${esc(fmtPastSets(_lp.sets))}</span>`:''}
         ${(()=>{const h=progHint(e,S.active.loc,_lp);return h?`<span class="xmeta" style="color:${h.ok?'var(--ok)':'var(--warn)'}">${esc(h.txt)}</span>`:'';})()}
         <span class="puces">${zonePills(e.zones)}</span>
-        <button class="icobtn nu" title="Retirer du raid" onclick="removeActiveExo(${ei})">✕</button>
+        <button class="icobtn nu" title="Retirer de la séance" onclick="removeActiveExo(${ei})">✕</button>
       </div>
       ${e.sets.map((st,si)=>`<div class="setrow">
         <span class="sn">${si+1}</span>
@@ -2041,19 +2039,19 @@ function addSet(ei){if(!S.active)return;const sets=S.active.exos[ei].sets,last=s
 function removeSet(ei,si){if(!S.active)return;S.active.exos[ei].sets.splice(si,1);save();renderTrain();}
 function removeActiveExo(ei){
   if(!S.active)return;
-  uiConfirm('Retirer cet exercice du raid en cours ?',()=>{S.active.exos.splice(ei,1);save();renderTrain();});
+  uiConfirm('Retirer cet exercice de la séance en cours ?',()=>{S.active.exos.splice(ei,1);save();renderTrain();});
 }
 document.getElementById('t-abort').onclick=()=>{
-  uiConfirm('Abandonner le raid ? Aucune XP ne sera gagnée.',()=>{
+  uiConfirm('Abandonner la séance ? Aucune XP ne sera gagnée.',()=>{
     S.active=null;if(trainTimer){clearInterval(trainTimer);trainTimer=null;}
-    stopRest();save();render();toast('Raid abandonné.');
+    stopRest();save();render();toast('Séance abandonnée.');showScreen('sessions');
   });
 };
 document.getElementById('t-finish').onclick=()=>{
   if(!S.active)return;
   const nDone=S.active.exos.reduce((a,e)=>a+e.sets.filter(okSet).length,0);
   if(!nDone){toast('Valide au moins une série avec ses reps (✓) avant de terminer.');return;}
-  uiConfirm('Terminer et archiver ce raid ?',finishSession);
+  uiConfirm('Terminer et archiver cette séance ?',finishSession);
 };
 function finishSession(){
   const a=S.active;if(!a)return;
@@ -2081,10 +2079,11 @@ function finishSession(){
   if(trainTimer){clearInterval(trainTimer);trainTimer=null;}
   stopRest();sfx('quest');save();render();
   showRecap(S.archive[S.archive.length-1]);
+  pont.signaler('seance');   // +1 sur la quête de la semaine qui compte les séances
 }
 function showRecap(h){
   const m=document.getElementById('modal');
-  m.innerHTML=`<h2>Raid terminé</h2>
+  m.innerHTML=`<h2>Séance terminée</h2>
     <div style="font-size:17px;margin-bottom:4px">${esc(h.name)} ${h.variant?`<span class="tag ${h.variant==='B'?'vb':'va'}">Var. ${h.variant}</span>`:''}</div>
     <div class="dim" style="margin-bottom:14px">${fmtDate(h.date)} · ${h.durationMin} min ${h.full?'· <span style="color:var(--ok)">séance complète +'+XP_FULL+' XP</span>':''}</div>
     <div class="grille" style="margin-bottom:12px">
@@ -2142,7 +2141,7 @@ function nextLabel(ei,si){
     const nx=o.sets.findIndex(st=>!st.done);
     if(nx>=0)return 'Suivant · '+o.name+' · S'+(nx+1);
   }
-  return 'Dernière série validée — tu peux terminer le raid.';
+  return 'Dernière série validée. Tu peux terminer la séance.';
 }
 function stopRest(){
   if(restIv){clearInterval(restIv);restIv=null;}
@@ -2310,9 +2309,9 @@ function renderPR(){
     (data[k]=data[k]||{name:d.name,pts:[]}).pts.push({date:h.date,e:b.e,best:b});
   });});
   const keys=Object.keys(data).sort((a,b)=>data[b].pts.length-data[a].pts.length||a.localeCompare(b));
-  if(!keys.length){sel.innerHTML='';ch.innerHTML='<span class="dim">Saisis des charges réelles (kg) pendant tes raids pour suivre tes records ici.</span>';bi.innerHTML='';return;}
+  if(!keys.length){sel.innerHTML='';ch.innerHTML='<span class="dim">Saisis des charges réelles (kg) pendant tes séances pour suivre tes records ici.</span>';bi.innerHTML='';return;}
   if(!_prSel||!data[_prSel])_prSel=keys[0];
-  sel.innerHTML=keys.map(k=>`<option value="${esc(k)}" ${k===_prSel?'selected':''}>${esc(data[k].name)} · ${data[k].pts.length} raid${data[k].pts.length>1?'s':''}</option>`).join('');
+  sel.innerHTML=keys.map(k=>`<option value="${esc(k)}" ${k===_prSel?'selected':''}>${esc(data[k].name)} · ${data[k].pts.length} séance${data[k].pts.length>1?'s':''}</option>`).join('');
   sel.onchange=()=>{_prSel=sel.value;renderPR();};
   const pts=data[_prSel].pts;
   const best=pts.reduce((a,p)=>p.e>a.e?p:a,pts[0]);
@@ -2338,7 +2337,7 @@ function renderPR(){
 /* ====================== ARCHIVES ====================== */
 function renderHistory(){
   const tb=document.getElementById('h-table');
-  document.getElementById('h-count').textContent='· '+S.archive.length+' raid'+(S.archive.length>1?'s':'');
+  document.getElementById('h-count').textContent='· '+S.archive.length+' séance'+(S.archive.length>1?'s':'');
   const _cnt={};S.archive.forEach(h=>{const m=String(h.date).slice(0,7);_cnt[m]=(_cnt[m]||0)+1;});
   const _ms=Object.keys(_cnt).sort().reverse();if(window._archM===undefined){const _d=new Date(),_cur=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0');window._archM=_cnt[_cur]?_cur:(_ms[0]||'');}
   if(window._archM&&!_cnt[window._archM])window._archM='';
@@ -2355,7 +2354,7 @@ function renderHistory(){
     <div class="rbody"><div class="rd">${h.sets} séries · ${fmt(Math.round(h.volume))} kg</div>
       <div class="rz">${zonePills(h.zones)}</div>
       <div><button class="btn ghost sm" onclick="showDetail('${h.id}')">Détail</button>
-      <button class="icobtn nu" title="Supprimer (XP retirée)" onclick="delArchive('${h.id}')">✕</button></div></div></details>`).join('')||'<div class="dim" style="padding:12px 0">Aucun raid archivé.</div>';
+      <button class="icobtn nu" title="Supprimer (XP retirée)" onclick="delArchive('${h.id}')">✕</button></div></div></details>`).join('')||'<div class="dim" style="padding:12px 0">Aucune séance archivée.</div>';
   if(_all.length>_n)tb.innerHTML+=`<button class="btn ghost sm" style="margin-top:10px;width:100%" onclick="window._archN=(window._archN||10)+10;renderHistory()">Afficher plus (${_all.length-_n} restants)</button>`;
   // petits multiples : une mini-courbe par muscle (points de zone / semaine ISO)
   const ch=document.getElementById('h-chart'),emp=document.getElementById('h-empty'),lg=document.getElementById('h-legend');
@@ -2394,10 +2393,10 @@ function showDetail(id){
 }
 function delArchive(id){
   const h=S.archive.find(x=>x.id===id);if(!h)return;
-  uiConfirm(`Supprimer ce raid (${h.name}, ${fmtDate(h.date)}) ? Son XP (+${h.xp}) et ses points de zone seront retirés.`,()=>{
+  uiConfirm(`Supprimer cette séance (${h.name}, ${fmtDate(h.date)}) ? Son XP (+${h.xp}) et ses points de zone seront retirés.`,()=>{
     S.archive.splice(S.archive.indexOf(h),1);
     S.lastLevel=levelFromXP(totalXP()).level;
-    render();toast('Raid supprimé des archives.');
+    render();toast('Séance supprimée des archives.');
   });
 }
 
@@ -2434,13 +2433,9 @@ function uiConfirm(msg,cb){
 function showScreen(s){
   document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
   document.getElementById('screen-'+s).classList.add('active');
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.s===s));
+  montrer(s);
   window.scrollTo({top:0,behavior:'smooth'});
 }
-document.getElementById('nav').addEventListener('click',e=>{
-  const b=e.target.closest('button');
-  if(b&&b.dataset.s){sfx('click');showScreen(b.dataset.s);}
-});
 let toastT;
 function toast(msg){
   const t=document.getElementById('toast');
@@ -2642,7 +2637,7 @@ function toggleFold(i){
 
 /* --- entraînement libre : raid sans plan --- */
 function startFree(){
-  if(S.active){toast('Un raid est déjà en cours — termine-le ou abandonne-le d\'abord.');showScreen('train');return;}
+  if(S.active){toast('Une séance est déjà en cours. Termine-la ou abandonne-la d\'abord.');showScreen('train');return;}
   S.active={name:'Entraînement libre',color:_th.a,loc:'salle',variant:null,startedAt:Date.now(),
     warmup:null,progWeek:null,progBlockName:null,deload:false,dropped:[],exos:[],free:true};
   sfx('quest');save();showScreen('train');render();
@@ -2730,7 +2725,7 @@ function renderActivity(){
   const prs=prEvents().filter(x=>daysAgo(x.date)<=30).length;
   document.getElementById('cal-stats').innerHTML=
     '<div class="statcard"><b>'+wkN+' / '+weekTarget()+'</b><span>Cette semaine</span></div>'+
-    '<div class="statcard"><b>'+mo.length+'</b><span>Raids du mois</span></div>'+
+    '<div class="statcard"><b>'+mo.length+'</b><span>Séances du mois</span></div>'+
     '<div class="statcard"><b style="color:var(--acc)">'+prs+'</b><span>PR · 30 jours</span></div>'+
     '<div class="statcard"><b>'+streakWeeks()+'</b><span>Semaines d\'affilée</span></div>'+
     '<div class="statcard"><b>'+fmt(Math.round(movol))+'<i style="font-style:normal;color:var(--dim)"> kg</i></b><span>Volume du mois</span></div>';
@@ -2741,7 +2736,7 @@ function renderCalDay(){
   if(!box)return;
   if(!_calSel){
     tit.textContent='Journée';
-    box.innerHTML='<span class="dim">Touche un jour du calendrier pour voir le détail des raids et des records.</span>';
+    box.innerHTML='<span class="dim">Touche un jour du calendrier pour voir le détail des séances et des records.</span>';
     return;
   }
   const p=_calSel.split('-');
@@ -2749,7 +2744,7 @@ function renderCalDay(){
   const list=S.archive.filter(h=>h.date===_calSel);
   const prs=prEvents().filter(x=>x.date===_calSel);
   let html='';
-  if(!list.length)html+='<span class="dim">Aucun raid ce jour-là.</span>';
+  if(!list.length)html+='<span class="dim">Aucune séance ce jour-là.</span>';
   html+=list.map(h=>'<div class="dayitem">'+
       '<span class="dn">'+esc(h.name)+(h.variant?' <span class="tag '+(h.variant==='B'?'vb':'va')+'">Var. '+esc(h.variant)+'</span>':'')+'</span>'+
       '<span class="pill">'+h.sets+' séries</span>'+
@@ -2780,7 +2775,7 @@ function rpgStats(){
   return [
     {n:'Force',v:force,max:200,show:force+' %',src:'moyenne des 3 meilleurs e1RM (hors poids de corps/technique) ÷ poids de corps '+body+' kg'},
     {n:'Endurance',v:vol,max:60000,show:(vol/1000).toFixed(1).replace('.',',')+' t',src:'volume soulevé sur 28 jours (objectif visuel : 60 t)'},
-    {n:'Discipline',v:n56,max:8*weekTarget(),show:n56+' / '+(8*weekTarget()),src:'raids de 3 séries et + sur 8 semaines, objectif '+weekTarget()+'/sem.'},
+    {n:'Discipline',v:n56,max:8*weekTarget(),show:n56+' / '+(8*weekTarget()),src:'séances de 3 séries et + sur 8 semaines, objectif '+weekTarget()+'/sem.'},
     {n:'Technique',v:tech,max:100,show:tech+' séries',src:'séries validées sur arraché / épaulé / jeté (cumul)'},
     {n:'Progression',v:prs,max:10,show:prs+' PR',src:'records battus sur 30 jours'}
   ];
@@ -2808,7 +2803,7 @@ forceTop();
 if(_loadIssue)toast(_loadIssue);
 else if(_programUpdated===7)toast('Nouveau programme actif : Maison — 3 séances corps entier. L\'ancien Haut/Bas est rangé : il se reprend dans Réglages. XP, records et historique conservés.');
 else if(_programUpdated)toast('Programme mis à jour : haltérophilie en ouverture de Haut A et Bas A, squat et militaire conservés. XP, records et historique conservés.');
-else if(S.active)toast('Raid en cours — retrouve-le dans l\'onglet Donjon.');
+else if(S.active)toast('Séance en cours : retrouve-la dans l\'onglet « En cours ».');
 
 
 </script>
@@ -2831,7 +2826,7 @@ else if(S.active)toast('Raid en cours — retrouve-le dans l\'onglet Donjon.');
     regler: (nom, v) => REG[nom](String(v)),
     effacer() { stopRest(); const ui = S.ui; S = defaultState(); S.ui = ui; S.lastLevel = 1; save(); render() }
   }, {
-    aller(e) { showScreen(e) },
+    aller(e) { showScreen(e === "train" && !S.active ? "sessions" : e) }, // pas de séance en cours : la liste
     reglages() { const w = progInfo(); return { valeurs: { sport_programme: curProg(), sport_debut: S.progStart }, options: { sport_programme: Object.entries(PROGS).map(([k, p]) => [k, p.label, p.sub]) }, cycle: { semaine: w.week, bloc: w.n } } }
   });
 }

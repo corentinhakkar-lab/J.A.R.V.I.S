@@ -66,15 +66,25 @@
 
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
+      signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
       enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
-      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")) } },
+      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
+      /* Cinq onglets au plus : les écrans voisins partagent un onglet, avec une seconde rangée. G : [nom, { écran: nom }, si] ; ouvre(écran) l'affiche. Rend montrer(écran), à appeler à chaque changement (sans écran : l'onglet « si » a changé). */
+      onglets(G, ouvre) {
+        const nav = document.getElementById("nav"), sous = document.createElement("div"), vus = G.map(g => Object.keys(g[1])[0]); let ici = null; sous.className = "sous-onglets"; sous.id = "sous"; nav.after(sous);
+        const bouton = (e, t, la) => `<button type="button" data-s="${e}"${la ? ' aria-current="page"' : ""}>${t}</button>`, poser = (el, h) => { if (el._h !== h) el.innerHTML = el._h = h };
+        for (const el of [nav, sous]) el.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) ouvre(b.dataset.s) });
+        return e => { ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
+          poser(nav, G.map((g, j) => g[2] && !g[2]() && j !== i ? "" : bouton(vus[j], g[0], j === i)).join("")); const E = i < 0 ? [] : Object.entries(G[i][1]); sous.hidden = E.length < 2; poser(sous, E.length < 2 ? "" : E.map(([k, t]) => bouton(k, t, k === ici)).join("")) };
+      },
       /* Ce que Jarvis peut faire ici (agit : compte comme un geste de l'utilisateur) et ce qu'il peut seulement lire ou montrer. */
       offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
     /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
-    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => {
+    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => { // celles de l'appli et la seconde rangée
       const cadrer = () => { const a = n.querySelector(".on,.active,[aria-current]"), x = a && a.offsetLeft - n.offsetLeft; if (a && (x < n.scrollLeft + 24 || x + a.offsetWidth > n.scrollLeft + n.clientWidth - 24)) n.scrollLeft = x - (n.clientWidth - a.offsetWidth) / 2 };
       new MutationObserver(cadrer).observe(n, { subtree: true, childList: true, attributeFilter: ["class", "aria-current"] }); addEventListener("resize", cadrer); cadrer();
     }));
@@ -147,6 +157,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Badges : teintés de leur propre couleur. Pastilles : des badges que l'on touche. */
 .pill,.tag,.rankchip,.title-chip,.streakchip,.claimchip,.rcur,.titleactive,.wchip,.split-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:999px;font:600 13px/1.45 var(--corps);color:var(--mut);background:color-mix(in srgb,currentColor 15%,transparent);white-space:nowrap}
 .pill{margin:2px 4px 2px 0}.claimchip,.title-chip,.rankchip,.tag{color:var(--or2)}.claimchip{min-height:40px;padding-inline:14px;cursor:pointer}
+/* Une explication repliée */
+.aide>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mut);font-size:15px;font-weight:500;cursor:pointer;list-style:none}.aide>summary::-webkit-details-marker{display:none}.aide>summary::before{content:"?";display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--mut);border-radius:50%;font-size:14px;line-height:1}@media(hover:hover){.aide>summary:hover{color:var(--texte)}}.aide[open]>summary{color:var(--or2)}
 .pastille,.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--ligne);border-radius:22px;background:none;color:var(--texte);font:500 15px/1.3 var(--corps);text-align:left;text-decoration:none;cursor:pointer}
 @media(hover:hover){:is(.pastille,.chip):hover{border-color:var(--or)}}:is(.pastille,.chip):is(.on,.sel){border-color:var(--or);color:var(--or2);background:color-mix(in srgb,var(--or) 12%,transparent)}
 
@@ -156,9 +168,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Onglets : en haut de chaque appli, à toutes les tailles d'écran */
 .onglets{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding-inline:max(4px,calc((100% - 1204px)/2))}:is(.onglets,.sous-onglets)::-webkit-scrollbar{display:none}
 .onglets>*{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;background:none;color:var(--mut);font:600 15px/1.2 var(--corps);text-decoration:none;white-space:nowrap}
-@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}
+@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}.sous-onglets[hidden]{display:none}
+@media(max-width:699px){.onglets>*{flex:1 0 auto;justify-content:center;padding:0 8px}}
 .sous-onglets{display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding:7px max(10px,calc((100% - 1192px)/2)) 8px}
-.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets .on{background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets .on:hover{color:var(--or2)}}
+.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets :is(.on,[aria-current]){background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets :is(.on,[aria-current]):hover{color:var(--or2)}}
 /* Page d'une appli */
 :where([data-app]) :where(main){max-width:1208px;margin:0 auto;padding:14px 14px 32px}
 .screen{display:none}.screen.active{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -191,7 +204,7 @@ main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}main :is(h1,h2){f
 .sq{position:relative;border:0;padding:0;margin:0;background:var(--case-claire);color:#4B5563;border-radius:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}.sq.d{background:var(--case-foncee);color:var(--fond)}.sq:focus-visible{outline:4px solid var(--alerte);outline-offset:-4px;z-index:2}
 .sq.mv{cursor:grab;touch-action:none}.sq.last{background:#EBD58D}.sq.d.last{background:#CDB45E}.sq.sel{background:var(--or)!important}.sq.chk{background:radial-gradient(#EF4444 30%,#EF444488 70%)}.sq.hint{box-shadow:inset 0 0 0 5px #F59E0B}.sq.bad{background:#EF4444!important}
 .sq i{position:absolute;inset:2%;background:center/contain no-repeat;pointer-events:none;will-change:transform}.sq.dot::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#11182799}.sq.dot.cap::after{inset:4%;background:none;border:5px solid #11182777}
-.sq b{position:absolute;font:600 clamp(9px,1.4vw,13px)/1 var(--corps);pointer-events:none}.sq .f{right:3px;bottom:3px}.sq .r{left:3px;top:3px}
+.sq b{z-index:1;position:absolute;font:600 clamp(9px,1.4vw,13px)/1 var(--corps);pointer-events:none}.sq .f{right:3px;bottom:3px}.sq .r{left:3px;top:3px}
 .arw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .ghost{position:fixed;z-index:50;pointer-events:none;background:center/contain no-repeat}
 .promo{position:absolute;inset:0;background:#111827aa;display:flex;align-items:center;justify-content:center;gap:6px;z-index:9}.promo button{width:21%;aspect-ratio:1;border:0;border-radius:10px;background:var(--case-claire) center/84% no-repeat}
@@ -199,7 +212,7 @@ main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}main :is(h1,h2){f
 .pips{display:flex;gap:5px;flex-wrap:wrap}.pips span{width:22px;height:22px;border-radius:6px;border:2px solid var(--mut);display:grid;place-items:center;font:600 13px/1 var(--corps)}.pips .o{background:var(--or);border-color:var(--or);color:var(--encre)}.pips .c{outline:2px solid var(--texte);outline-offset:1px}
 .plan{list-style:none;padding:0}.plan li+li{border-top:1px solid var(--ligne)}.plan a{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;min-height:50px;padding-block:6px;color:var(--texte);text-decoration:none}.plan strong{font-weight:600}.plan a>span:last-child{color:var(--mut);font-size:14px}@media(hover:hover){.plan a:hover strong{color:var(--or2)}}
 #cb{font-size:30px;line-height:1.2;color:var(--or2)}
-.paliers{display:grid;gap:10px}.pal{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;background:var(--fond);border:1px solid transparent;border-radius:10px;padding:14px}.pal#moi{border-color:var(--or)}.pal>.n{display:grid;align-content:start;justify-items:center;gap:4px;font:600 20px/1.2 var(--titre);color:var(--or2)}.pal .n svg{width:42px;height:42px}.pal h2{font-size:18px}
+.paliers{display:grid;gap:10px}.pal{background:var(--fond);border:1px solid transparent;border-radius:10px;padding:14px}.pal#moi{border-color:var(--or)}.pal>summary{display:flex;align-items:center;gap:12px;min-height:44px;margin:-14px;padding:10px 14px;cursor:pointer;list-style:none}.pal>summary::-webkit-details-marker{display:none}.pal>summary::after{content:"›";color:var(--mut);font-size:24px;line-height:1}.pal[open]>summary{margin-bottom:0}.pal[open]>summary::after{transform:rotate(90deg)}.pal h2{flex:1}.pal .n{display:flex;align-items:center;gap:4px;min-width:52px;font:600 20px/1.2 var(--titre);color:var(--or2)}.pal .n svg{width:30px;height:30px;margin-left:-6px}.pal h2{font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips .chip{flex:0 1 auto}.chip.on::before{content:"✓"}button.chip:disabled:not(.on){opacity:.6}button.chip:disabled{opacity:1}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}.cards a{display:grid;gap:4px;align-content:start;padding:14px;border:1px solid transparent;border-radius:10px;background:var(--fond);color:var(--texte);text-decoration:none}@media(hover:hover){.cards a:hover{border-color:var(--or)}}
 .pts{padding-left:1.2em;display:grid;gap:10px;max-width:68ch}.pts li::marker{color:var(--or)}
@@ -207,9 +220,9 @@ main{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}main :is(h1,h2){f
 .theme+.theme{margin-top:12px}.theme div:first-child{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.theme strong{font-weight:600}
 .days{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;max-width:520px}.days i{aspect-ratio:1;border-radius:4px;background:var(--ligne)}.days .a{background:color-mix(in srgb,var(--or) 50%,var(--ligne))}.days .z{background:var(--or)}
 progress{width:100%;height:8px;accent-color:var(--or)}.pied{max-width:1208px;margin:0 auto;padding:0 30px 28px;font-size:13px;line-height:1.5;color:var(--mut)}.pied a{color:inherit}
-@media(max-width:699px){.stage .w,.pal{grid-template-columns:minmax(0,1fr)}.pal{gap:6px}.pal>.n{grid-auto-flow:column;justify-content:start;align-items:center}.pal .n svg{width:34px;height:34px;margin-left:-6px}}
+@media(max-width:699px){.stage .w{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<nav id="nav" class="onglets" aria-label="Sections"><a href="#jour">Aujourd'hui</a><a href="#parcours">Parcours</a><a href="#tactique">Tactique</a><a href="#ouvertures">Ouvertures</a><a href="#finales">Finales</a><a href="#jouer">Jouer</a><a href="#analyse">Analyse</a><a href="#progres">Progrès</a></nav>
+<nav id="nav" class="onglets" aria-label="Rubriques"></nav>
 <main id="main"><div class="stage"><div class="w"><div class="board" aria-hidden="true"></div><div class="col"><h1>Problèmes du jour</h1><p>Chargement des problèmes…</p></div></div></div></main>
 <footer class="pied"><p>Problèmes et noms d'ouvertures : <a href="https://database.lichess.org/">base ouverte Lichess</a> (CC0), sélection de 9 000 problèmes issue du projet <a href="https://github.com/cocodedk/chess-puzzles">cocodedk/chess-puzzles</a>. Moteur : <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 18</a> (GPLv3). Règles : <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD). Pièces : Colin M.L. Burnett (CC BY-SA 3.0).</p></footer>
 <script>
@@ -519,8 +532,7 @@ jour(){
   const st=stage(`<section class="band"><div class="w grille"><div class="stat"><b class="v">${S.pr}</b><span class="c">niveau en problèmes</span></div><div class="stat"><b class="v">${serie()}</b><span class="c">${serie()>1?"jours":"jour"} de suite</span></div><div class="stat"><b class="v">${PAL().id==="p9"?"2000+":PAL().de+"–"+PAL().a}</b><span class="c">palier : ${PAL().nom}</span></div><div class="stat"><b class="v">${Object.keys(S.les).length} / ${LECONS.length}</b><span class="c">leçons validées</span></div></div></section>`);
   new Serie({el:st,titre:"Problèmes du jour",note:1,sup:plan(),n:reste||undefined,suivant:s=>tirer(1,S.pr-90,S.pr+90)[0],apres:s=>$(".sup",s.p).innerHTML=plan(),fin:(r,s)=>{s.dire("Les dix problèmes du jour sont faits.","ok");s.act([["Continuer en tactique",()=>location.hash="tactique"]])}})},
 
-parcours(){main.innerHTML=`<section class="stage seule"><div class="w"><div class="col"><h1>Le parcours, de 400 à 2000 et plus</h1><p>Avance rangée par rangée, comme un pion. Un palier est validé par un examen de dix problèmes, à réussir à 7 sur 10. Rien n'est verrouillé.</p><button type="button" class="b p" id="ici">Aller à mon palier</button></div></div></section><section class="band"><div class="w"><div class="paliers">${PALIERS.map((p,i)=>`<div class="pal" ${i===niv()?'id="moi"':""}><div class="n">${i===niv()?PIECES.wp:""}<span>${p.de}${p.id==="p9"?"+":""}</span></div><div class="col"><div><h2>${p.nom}</h2><p>${p.but}</p></div><div class="chips">${LECONS.filter(l=>l.p===p.id).map(l=>`<a class="chip ${S.les[l.id]?"on":""}" href="#lecon-${l.id}">${l.t}</a>`).join("")}</div><p class="mut">En partie : ${p.jeu}</p><div class="row"><a class="chip ${S.exam[p.id]>=7?"on":""}" href="#examen-${p.id}">Examen${S.exam[p.id]!=null?" : "+S.exam[p.id]+" / 10":""}</a>${i===niv()?"<strong>Palier actuel</strong>":`<button type="button" class="chip" data-i="${i}">En faire mon palier</button>`}</div></div></div>`).reverse().join("")}</div></div></section>`;
-  $("#ici").onclick=()=>$("#moi").scrollIntoView({behavior:calme.matches?"auto":"smooth"});
+parcours(){main.innerHTML=`<section class="stage seule"><div class="w"><div class="col"><h1>Le parcours, de 400 à 2000 et plus</h1><p>Avance rangée par rangée, comme un pion. Un palier est validé par un examen de dix problèmes, à réussir à 7 sur 10. Rien n'est verrouillé.</p></div></div></section><section class="band"><div class="w"><div class="paliers">${PALIERS.map((p,i)=>`<details class="pal" ${i===niv()?'id="moi" open':""}><summary><div class="n">${i===niv()?PIECES.wp:""}<span>${p.de}${p.id==="p9"?"+":""}</span></div><h2>${p.nom}</h2><span class="mut">${S.exam[p.id]>=7?"Validé":(n=>n?n+" sur "+LECONS.filter(l=>l.p===p.id).length:"")(LECONS.filter(l=>l.p===p.id&&S.les[l.id]).length)}</span></summary><div class="col"><p>${p.but}</p><div class="chips">${LECONS.filter(l=>l.p===p.id).map(l=>`<a class="chip ${S.les[l.id]?"on":""}" href="#lecon-${l.id}">${l.t}</a>`).join("")}</div><p class="mut">En partie : ${p.jeu}</p><div class="row"><a class="chip ${S.exam[p.id]>=7?"on":""}" href="#examen-${p.id}">Examen${S.exam[p.id]!=null?" : "+S.exam[p.id]+" / 10":""}</a>${i===niv()?"<strong>Palier actuel</strong>":`<button type="button" class="chip" data-i="${i}">En faire mon palier</button>`}</div></div></details>`).reverse().join("")}</div></div></section>`;
   $$("[data-i]").forEach(b=>b.onclick=()=>{S.lvl=+b.dataset.i;save();route()})},
 
 examen(id){const p=PALIERS.find(p=>p.id===id);if(!p)return VUES.parcours();new Serie({el:stage(),titre:"Examen : "+p.nom,n:10,mat:false,items:tirer(10,...p.pz),fin:(r,s)=>{S.exam[id]=Math.max(S.exam[id]||0,r.ok);const ok=r.ok>=7,i=PALIERS.indexOf(p);if(ok&&niv()===i&&i<8)S.lvl=i+1;save();s.dire(`${r.ok} sur 10. `+(ok?"Palier validé.":"Il en faut 7. Reprends les leçons du palier, puis reviens."),ok?"ok":"ko");s.act([["Retour au parcours",()=>location.hash="parcours"]])}})},
@@ -646,8 +658,9 @@ async function analyser(c,moi,h,st){const v=++V,H=c.history({verbose:true}),F=[H
 
 /* ===== Navigation ===== */
 addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")$("#av")?.click();if(e.key==="ArrowRight")$("#ap")?.click()});
+const montrer=pont.onglets([["Jour",{jour:"Jour"}],["Apprendre",{parcours:"Parcours",ouvertures:"Ouvertures",finales:"Finales"}],["Tactique",{tactique:"Tactique"}],["Jouer",{jouer:"Partie",analyse:"Analyse"}],["Progrès",{progres:"Progrès"}]],e=>{if(location.hash==="#"+e)route();else location.hash=e});montrer("jour");
 const route=()=>{V++;occupe=false;const h=location.hash.slice(1)||"jour",i=h.indexOf("-"),n=i<0?h:h.slice(0,i),a=i<0?"":h.slice(i+1),f=Object.hasOwn(VUES,n)?n:"jour";
-  const tab={lecon:"parcours",examen:"parcours",ouverture:"ouvertures",finale:"finales",revision:"tactique"}[f]||f;$$("#nav a").forEach(x=>x.getAttribute("href")==="#"+tab?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));scrollTo(0,0);VUES[f](a)};
+  const tab={lecon:"parcours",examen:"parcours",ouverture:"ouvertures",finale:"finales",revision:"tactique"}[f]||f;montrer(tab);scrollTo(0,0);VUES[f](a)};
 addEventListener("hashchange",route);
 chargement.then(()=>{route()},()=>{main.innerHTML='<section class="stage"><div class="w"><h1>Les problèmes n\'ont pas pu se charger. Recharge la page.</h1></div></section>'});
 </script>

@@ -67,15 +67,25 @@
 
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
+      signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
       enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
-      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")) } },
+      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
+      /* Cinq onglets au plus : les écrans voisins partagent un onglet, avec une seconde rangée. G : [nom, { écran: nom }, si] ; ouvre(écran) l'affiche. Rend montrer(écran), à appeler à chaque changement (sans écran : l'onglet « si » a changé). */
+      onglets(G, ouvre) {
+        const nav = document.getElementById("nav"), sous = document.createElement("div"), vus = G.map(g => Object.keys(g[1])[0]); let ici = null; sous.className = "sous-onglets"; sous.id = "sous"; nav.after(sous);
+        const bouton = (e, t, la) => `<button type="button" data-s="${e}"${la ? ' aria-current="page"' : ""}>${t}</button>`, poser = (el, h) => { if (el._h !== h) el.innerHTML = el._h = h };
+        for (const el of [nav, sous]) el.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) ouvre(b.dataset.s) });
+        return e => { ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
+          poser(nav, G.map((g, j) => g[2] && !g[2]() && j !== i ? "" : bouton(vus[j], g[0], j === i)).join("")); const E = i < 0 ? [] : Object.entries(G[i][1]); sous.hidden = E.length < 2; poser(sous, E.length < 2 ? "" : E.map(([k, t]) => bouton(k, t, k === ici)).join("")) };
+      },
       /* Ce que Jarvis peut faire ici (agit : compte comme un geste de l'utilisateur) et ce qu'il peut seulement lire ou montrer. */
       offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
     /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
-    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => {
+    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => { // celles de l'appli et la seconde rangée
       const cadrer = () => { const a = n.querySelector(".on,.active,[aria-current]"), x = a && a.offsetLeft - n.offsetLeft; if (a && (x < n.scrollLeft + 24 || x + a.offsetWidth > n.scrollLeft + n.clientWidth - 24)) n.scrollLeft = x - (n.clientWidth - a.offsetWidth) / 2 };
       new MutationObserver(cadrer).observe(n, { subtree: true, childList: true, attributeFilter: ["class", "aria-current"] }); addEventListener("resize", cadrer); cadrer();
     }));
@@ -156,6 +166,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Badges : teintés de leur propre couleur. Pastilles : des badges que l'on touche. */
 .pill,.tag,.rankchip,.title-chip,.streakchip,.claimchip,.rcur,.titleactive,.wchip,.split-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:999px;font:600 13px/1.45 var(--corps);color:var(--mut);background:color-mix(in srgb,currentColor 15%,transparent);white-space:nowrap}
 .pill{margin:2px 4px 2px 0}.claimchip,.title-chip,.rankchip,.tag{color:var(--or2)}.claimchip{min-height:40px;padding-inline:14px;cursor:pointer}
+/* Une explication repliée */
+.aide>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mut);font-size:15px;font-weight:500;cursor:pointer;list-style:none}.aide>summary::-webkit-details-marker{display:none}.aide>summary::before{content:"?";display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--mut);border-radius:50%;font-size:14px;line-height:1}@media(hover:hover){.aide>summary:hover{color:var(--texte)}}.aide[open]>summary{color:var(--or2)}
 .pastille,.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--ligne);border-radius:22px;background:none;color:var(--texte);font:500 15px/1.3 var(--corps);text-align:left;text-decoration:none;cursor:pointer}
 @media(hover:hover){:is(.pastille,.chip):hover{border-color:var(--or)}}:is(.pastille,.chip):is(.on,.sel){border-color:var(--or);color:var(--or2);background:color-mix(in srgb,var(--or) 12%,transparent)}
 
@@ -165,9 +177,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Onglets : en haut de chaque appli, à toutes les tailles d'écran */
 .onglets{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding-inline:max(4px,calc((100% - 1204px)/2))}:is(.onglets,.sous-onglets)::-webkit-scrollbar{display:none}
 .onglets>*{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;background:none;color:var(--mut);font:600 15px/1.2 var(--corps);text-decoration:none;white-space:nowrap}
-@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}
+@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}.sous-onglets[hidden]{display:none}
+@media(max-width:699px){.onglets>*{flex:1 0 auto;justify-content:center;padding:0 8px}}
 .sous-onglets{display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding:7px max(10px,calc((100% - 1192px)/2)) 8px}
-.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets .on{background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets .on:hover{color:var(--or2)}}
+.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets :is(.on,[aria-current]){background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets :is(.on,[aria-current]):hover{color:var(--or2)}}
 /* Page d'une appli */
 :where([data-app]) :where(main){max-width:1208px;margin:0 auto;padding:14px 14px 32px}
 .screen{display:none}.screen.active{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -223,15 +236,6 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .xpfloat{position:fixed;z-index:150;font:600 18px/1 var(--titre);color:var(--or2);pointer-events:none;animation:xpfloat 1s ease-out forwards}.xpfloat.neg{color:var(--ko)}@keyframes xpfloat{0%{opacity:0;transform:translate(-50%,4px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-44px)}}
 </style></head>
 <body>
-<header hidden>
-  <nav id="nav">
-    <button data-s="dashboard" class="active">Statut</button>
-    <button data-s="week">Quêtes</button>
-    <button data-s="progression">Progression</button>
-    <button data-s="history">Archives</button>
-    <button data-s="guide">Guide</button>
-  </nav>
-</header>
 <main>
 
 <!-- ================= STATUT (dashboard) ================= -->
@@ -242,7 +246,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
       <div class="puces"><span class="rankchip" id="d-rank">Rang E</span><span class="title-chip" id="d-title"></span></div>
       <div class="kpi"><b id="d-xp">0</b><span class="dim">XP au total</span></div></div>
     <div class="avance"><p id="d-rankname"></p><div class="xpbar"><i id="d-xpbar"></i></div><p class="dim" id="d-xpinfo"></p>
-      <div class="puces"><span class="streakchip" id="d-streak" style="display:none" title="Jours consécutifs avec au moins une daily validée"></span>
+      <div class="puces"><span class="streakchip" id="d-streak" style="display:none" title="Jours consécutifs avec au moins une quête du jour validée"></span>
       <span class="streakchip" id="d-wstreak" style="display:none" title="Semaines actives consécutives (≥ 200 XP base) : multiplicateur appliqué à la prochaine clôture"></span>
       <button type="button" class="claimchip" id="d-claims" style="display:none" onclick="showScreen('progression')" title="Récompenses de niveau à réclamer"></button>
       <button type="button" class="claimchip" id="d-chests" style="display:none" onclick="openChest()" title="Coffres du Système à ouvrir"></button></div></div>
@@ -258,11 +262,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   </div>
 
   <div class="panel">
-    <h3>Dungeon Gate <span id="d-gateweek" class="dim"></span></h3>
+    <h3>Défi de la semaine <span id="d-gateweek" class="dim"></span></h3>
     <div class="porte"><div id="d-gatetext"></div>
       <button class="btn sm" id="d-gatebtn"></button>
     </div>
-    <div class="dim" style="margin-top:8px">Un défi surprise par semaine, parmi 15. Franchis-le quand tu veux : 75 XP et un coffre.</div>
+    <div class="dim" style="margin-top:8px">Un défi surprise par semaine : 75 XP et un coffre.</div>
     <div class="dim" id="d-gateweak" style="margin-top:4px"></div>
   </div>
 
@@ -272,7 +276,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
       <div class="stat-grid" id="d-stats"></div>
       <canvas id="radar" width="300" height="250"></canvas>
     </div>
-    <div class="dim" style="margin-top:10px">Somme des archives, des hauts faits, et des boss et monthly accomplis.</div>
+    <div class="dim" style="margin-top:10px">Somme des archives, des hauts faits, et des boss et quêtes du mois accomplis.</div>
   </div>
 
   <div class="row">
@@ -282,11 +286,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
       <div class="week-prev" id="d-weekstats" style="margin-top:8px"></div>
     </div>
     <div class="panel">
-      <h3>Boss Fights <span id="d-shadows" class="dim"></span></h3>
+      <h3>Boss <span id="d-shadows" class="dim"></span></h3>
       <div id="d-boss"></div>
     </div>
     <div class="panel">
-      <h3>Monthly Quests <span id="d-month" class="dim"></span></h3>
+      <h3>Quêtes du mois <span id="d-month" class="dim"></span></h3>
       <div id="d-monthly"></div>
     </div>
   </div>
@@ -305,34 +309,35 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 
   <div class="row">
     <div class="panel">
-      <h3>Daily quests</h3>
+      <h3>Quêtes du jour</h3>
       <table class="daily-grid"><thead><tr><th>Quête</th><th>XP/j</th><th>L M M J V S D</th><th>✓</th></tr></thead>
       <tbody id="w-dailies"></tbody></table>
-      <div class="dim" style="margin-top:8px">Touche un jour : validé, raté, puis vide. Les jours passés non cochés deviennent ratés, tu peux les corriger. À partir de 5 jours validés, la daily rapporte +1 dans sa stat. Seuls les jours validés donnent de l'XP.</div>
+      <details class="aide"><summary>Comment ça marche</summary><p class="dim">Touche un jour : validé, raté, puis vide. Les jours passés non cochés deviennent ratés, tu peux les corriger. À partir de 5 jours validés, la quête rapporte +1 dans sa stat. Seuls les jours validés donnent de l'XP.</p></details>
     </div>
     <div class="panel">
-      <h3>Weekly quests</h3>
+      <h3>Quêtes de la semaine</h3>
       <table class="weekly-grid"><thead><tr><th>Quête</th><th>XP/u</th><th>Objectif</th><th>Réalisé</th></tr></thead>
       <tbody id="w-weeklies"></tbody></table>
-      <div class="dim" style="margin-top:8px">Chaque unité réalisée paie son XP immédiatement. Objectif atteint : +1 unité d'XP offerte + stats. Bonus hebdo : +100 XP & +1 Sagesse si toutes les quêtes marquées « bonus » atteignent leur objectif.</div>
+      <details class="aide"><summary>Comment ça marche</summary><p class="dim">Chaque unité réalisée donne son XP tout de suite. Objectif atteint : une unité d'XP offerte et les stats. Bonus de la semaine : +100 XP et +1 Sagesse si toutes les quêtes marquées « bonus » atteignent leur objectif.</p></details>
     </div>
   </div>
 </section>
 
 <!-- ================= PROGRESSION ================= -->
 <section class="screen" id="screen-progression">
+  <p class="row"><button class="btn ghost sm" onclick="showScreen('guide')">Règles du jeu</button></p>
   <div class="panel"><h3>Titres <span id="p-titlecur" class="dim"></span></h3>
     <div id="p-titles"></div>
     <div class="dim" style="margin-top:6px">Le dernier titre débloqué de la liste devient ton titre actif, affiché sur le Statut.</div>
   </div>
-  <div class="panel"><h3>Perks de stats</h3>
+  <div class="panel"><h3>Atouts</h3>
     <div id="p-perks"></div>
-    <div class="dim" style="margin-top:6px">Atteins 10 dans une stat pour débloquer son perk passif — il modifie réellement l'économie d'XP (détail dans l'onglet Guide).</div>
+    <div class="dim" style="margin-top:6px">Atteins 10 dans une stat pour débloquer son atout : il augmente l'XP gagnée.</div>
   </div>
-  <div class="panel"><h3>Hunter Ranks</h3><div class="ranks" id="ranks-legend"></div></div>
+  <div class="panel"><h3>Rangs</h3><div class="ranks" id="ranks-legend"></div></div>
   <div class="panel">
     <div class="tete"><h3>20 niveaux, 6 rangs</h3><button class="btn ghost sm" id="p-edit">Modifier</button></div>
-    <div class="dim" style="margin-bottom:10px">Seuils repris de corentin_leveling_v4.xlsx. « Modifier » change le texte des récompenses.</div>
+    <div class="dim" style="margin-bottom:10px">« Modifier » change le texte des récompenses.</div>
     <div class="tablewrap"><table><thead><tr><th>Niv.</th><th>Rang</th><th>XP requis (≥)</th><th>Récompense</th></tr></thead>
     <tbody id="p-table"></tbody></table></div>
   </div>
@@ -349,7 +354,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
     <div id="h-empty" class="dim" style="text-align:center;padding:30px">Aucune semaine archivée. Clôture une semaine depuis « Quêtes ».</div>
   </div>
   <div class="panel"><h3>Constance</h3>
-    <div class="dim">Chaque case = nombre de dailies validées ce jour-là (ex. 5/7). Touche une case pour voir lesquelles.</div>
+    <div class="dim">Chaque case compte les quêtes du jour validées ce jour-là (ex. 5/7). Touche une case pour voir lesquelles.</div>
     <div id="h-heat"></div>
     <div id="h-detail"></div>
     <div id="h-perq"></div>
@@ -367,14 +372,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
   </div>
   <div class="panel"><h3>Cycle de vie des quêtes</h3>
     <p class="muted">
-    <b>Boss fight :</b> une fois validé, il reste affiché (XP comptée). Pour nettoyer la liste sans perdre l'XP, clique 🏆 → il part dans les <b>Hauts faits</b> (onglet Archives), XP et stats conservées définitivement. ⚠️ Supprimer (✎ → Supprimer) efface aussi son XP.<br>
-    <b>Monthly quest :</b> rien à clôturer — au premier chargement d'un nouveau mois, l'XP des monthly accomplies est automatiquement versée aux Hauts faits, puis les quêtes repassent « En cours » pour le nouveau mois. 🏆 permet aussi d'en retirer une définitivement (elle ne reviendra plus).<br>
-    <b>Semaine :</b> seule la semaine se clôture manuellement (bouton dans l'onglet Quêtes, le dimanche soir). En cas d'oubli, le Système te propose au chargement suivant d'ouvrir le Rapport de Donjon de la semaine passée (avec possibilité de corriger avant) ; elle est archivée sous son vrai numéro de semaine.</p>
+    <b>Boss :</b> une fois validé, il reste affiché (XP comptée). Pour nettoyer la liste sans perdre l'XP, clique 🏆 → il part dans les <b>Hauts faits</b> (onglet Archives), XP et stats conservées définitivement. ⚠️ Supprimer (✎ → Supprimer) efface aussi son XP.<br>
+    <b>Quête du mois :</b> rien à clôturer. Au premier chargement d'un nouveau mois, l'XP des quêtes accomplies est automatiquement versée aux Hauts faits, puis les quêtes repassent « En cours » pour le nouveau mois. 🏆 permet aussi d'en retirer une définitivement (elle ne reviendra plus).<br>
+    <b>Semaine :</b> seule la semaine se clôture manuellement (bouton dans l'onglet Semaine, le dimanche soir). En cas d'oubli, le Système te propose au chargement suivant d'ouvrir le bilan de la semaine passée (avec possibilité de corriger avant) ; elle est archivée sous son vrai numéro de semaine.</p>
   </div>
   <div class="note">
     <b>Points de transparence :</b><br>
-    • Seuils des 20 niveaux = valeurs exactes lues dans corentin_leveling_v4.xlsx.<br>
-    • Toutes les quêtes (dailies, weeklies, boss, monthly) sont personnalisables via ✎ — le guide ci-dessus reflète toujours ta configuration actuelle.<br>
+    • Toutes les quêtes (jour, semaine, mois, boss) sont personnalisables via ✎ — le guide ci-dessus reflète toujours ta configuration actuelle.<br>
   </div>
 </section>
 
@@ -400,19 +404,19 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 "use strict";
 /* ====================== LEVEL / RANK TABLE ======================
    Valeurs EXACTES extraites de l'onglet "Progression" de
-   corentin_leveling_v4.xlsx (seuils + récompenses). */
+   récompenses modifiables dans Progrès. */
 const LEVELS = [
-  {level:1,  rank:'E', xpMin:0,      reward:'Système installé — streak 3 jours'},
-  {level:2,  rank:'E', xpMin:500,    reward:'Premier streak 7 jours'},
+  {level:1,  rank:'E', xpMin:0,      reward:'Système installé, 3 jours d\'affilée'},
+  {level:2,  rank:'E', xpMin:500,    reward:'7 jours d\'affilée'},
   {level:3,  rank:'E', xpMin:1000,   reward:'Un livre au choix'},
   {level:4,  rank:'E', xpMin:2000,   reward:'Soirée sans téléphone'},
   {level:5,  rank:'D', xpMin:2500,   reward:'Rang D débloqué — routine 1 mois'},
   {level:6,  rank:'D', xpMin:4000,   reward:'Sortie famille au choix'},
   {level:7,  rank:'D', xpMin:6000,   reward:'Équipement sport'},
   {level:8,  rank:'D', xpMin:8000,   reward:'Formation ou livre pro'},
-  {level:9,  rank:'C', xpMin:10000,  reward:'Rang C — réinvestissement HK Coaching'},
+  {level:9,  rank:'C', xpMin:10000,  reward:'Rang C — réinvestir dans mon projet'},
   {level:10, rank:'C', xpMin:15000,  reward:'Weekend retraite de pensée'},
-  {level:11, rank:'C', xpMin:20000,  reward:'Premier revenu coaching fêté'},
+  {level:11, rank:'C', xpMin:20000,  reward:'Première étape du projet fêtée'},
   {level:12, rank:'C', xpMin:25000,  reward:'Liberté partielle en vue'},
   {level:13, rank:'B', xpMin:30000,  reward:'Rang B — transition pro lancée'},
   {level:14, rank:'B', xpMin:50000,  reward:'Liberté économique partielle'},
@@ -439,10 +443,10 @@ const GATES=[
   "Fais 1 action commerciale DE PLUS que ton objectif de la semaine",
   "Publie un post dans un format jamais essayé (vidéo, carrousel, story longue…)",
   "30 min de marche dehors sans téléphone",
-  "Écris 10 idées de contenu pour @corentin.hk d'un seul jet",
+  "Écris 10 idées pour ton projet, d'un seul jet",
   "Fais une séance de sport en extérieur",
   "Envoie un message de gratitude sincère à quelqu'un qui t'a aidé",
-  "Bloque 1h de deep work sur HK Coaching, d'un seul bloc, sans interruption",
+  "Bloque 1 h de travail concentré sur ton projet, sans interruption",
   "Cuisine un repas santé que tu n'as jamais fait",
   "Relis ta Vision et ajuste une phrase",
   "Zéro réseaux sociaux avant midi pendant 3 jours",
@@ -464,10 +468,10 @@ function maxWeekStreak(){let m=0,c=0;S.history.forEach(h=>{if(weekBase(h)>=ACTIV
 const TITLES=[
   {id:'novice',  name:'Novice du Système',        desc:'Tout le monde commence quelque part.',              cond:()=>true},
   {id:'eveille', name:'Éveillé',                  desc:'1 semaine active archivée (≥ 200 XP base).',        cond:()=>S.history.some(h=>weekBase(h)>=ACTIVE_WEEK_XP)},
-  {id:'assidu',  name:'Chasseur Assidu',          desc:'Streak de 4 semaines actives consécutives.',        cond:()=>maxWeekStreak()>=4},
-  {id:'tueur',   name:'Tueur de Boss',            desc:'3 boss fights vaincus.',                            cond:()=>bossKillCount()>=3},
-  {id:'lame',    name:'Lame Infatigable',         desc:'Streak de 8 semaines actives consécutives.',        cond:()=>maxWeekStreak()>=8},
-  {id:'monarque',name:'Monarque de la Discipline',desc:'Streak de 12 semaines actives consécutives.',       cond:()=>maxWeekStreak()>=12},
+  {id:'assidu',  name:'Chasseur Assidu',          desc:'4 semaines actives d\'affilée.',        cond:()=>maxWeekStreak()>=4},
+  {id:'tueur',   name:'Tueur de Boss',            desc:'3 boss vaincus.',                            cond:()=>bossKillCount()>=3},
+  {id:'lame',    name:'Lame Infatigable',         desc:'8 semaines actives d\'affilée.',        cond:()=>maxWeekStreak()>=8},
+  {id:'monarque',name:'Monarque de la Discipline',desc:'12 semaines actives d\'affilée.',       cond:()=>maxWeekStreak()>=12},
   {id:'ombre',   name:'Ombre Souveraine',         desc:'Rang B atteint (niveau 13).',                       cond:()=>levelFromXP(totalXP()).level>=13},
 ];
 function bossKillCount(){
@@ -597,12 +601,12 @@ function save(){magasin.setItem(STORE,JSON.stringify(S));}
 /* ====== PERKS DE STATS : paliers qui modifient réellement l'économie ====== */
 const PERK_AT=10;
 const PERKS={
-  FOR:{name:'Poigne du Monarque',      eff:'+5 XP par unité sur les weeklies à gain Force'},
-  INT:{name:'Esprit Affûté',           eff:'+2 XP/jour sur les dailies à gain Intelligence'},
-  VOL:{name:"Volonté d'Acier",         eff:'+2 XP/jour sur les dailies à gain Volonté'},
+  FOR:{name:'Poigne du Monarque',      eff:'+5 XP par unité sur les quêtes de la semaine à gain Force'},
+  INT:{name:'Esprit Affûté',           eff:'+2 XP par jour sur les quêtes du jour à gain Intelligence'},
+  VOL:{name:"Volonté d'Acier",         eff:'+2 XP par jour sur les quêtes du jour à gain Volonté'},
   SAG:{name:'Sagesse du Système',      eff:'bonus hebdo complet : +150 XP au lieu de +100'},
-  SOC:{name:'Aura du Leader',          eff:'+5 XP par unité sur les weeklies à gain Social'},
-  PRO:{name:'Instinct du Marchand',    eff:'+5 XP par unité sur les weeklies à gain Prospérité'},
+  SOC:{name:'Aura du Leader',          eff:'+5 XP par unité sur les quêtes de la semaine à gain Social'},
+  PRO:{name:'Instinct du Marchand',    eff:'+5 XP par unité sur les quêtes de la semaine à gain Prospérité'},
 };
 function unlockedPerks(){
   const cs=cumulativeStats(), u={};
@@ -750,7 +754,7 @@ function render(){autoFailPastDays();const fn=RENDERERS[activeScreenId()];if(fn)
 const RANK_COLORS=pont.rangs;
 function rankColor(r){return RANK_COLORS[r]||'var(--acc)';}
 const RANK_INFO=[
-  {r:'S',c:RANK_COLORS.S,d:"Suprême, hunters d'élite absolue"},
+  {r:'S',c:RANK_COLORS.S,d:"Suprême, élite absolue"},
   {r:'A',c:RANK_COLORS.A,d:"Puissant, tier supérieur"},
   {r:'B',c:RANK_COLORS.B,d:"Confirmé, niveau intermédiaire haut"},
   {r:'C',c:RANK_COLORS.C,d:"Standard, niveau intermédiaire"},
@@ -823,9 +827,9 @@ function renderDashboard(){
   document.getElementById('d-weekstats').innerHTML=Object.keys(wk.stats).filter(s=>wk.stats[s])
       .map(s=>`<span class="pill ${s}">+${wk.stats[s]} ${cn(s)}</span>`).join('')||'<span class="dim">Aucune stat gagnée pour l\'instant cette semaine.</span>';
 
-  document.getElementById('d-boss').innerHTML = S.boss.length? S.boss.map(b=>questLine(b,'boss')).join('') : '<span class="dim">Aucun boss fight.</span>';
+  document.getElementById('d-boss').innerHTML = S.boss.length? S.boss.map(b=>questLine(b,'boss')).join('') : '<span class="dim">Aucun boss.</span>';
   document.getElementById('d-month').textContent=curMonth();
-  document.getElementById('d-monthly').innerHTML = S.monthly.length? S.monthly.map(m=>questLine(m,'monthly')).join('') : '<span class="dim">Aucune quête mensuelle.</span>';
+  document.getElementById('d-monthly').innerHTML = S.monthly.length? S.monthly.map(m=>questLine(m,'monthly')).join('') : '<span class="dim">Aucune quête du mois.</span>';
 }
 /* ====== QUÊTE DE PÉNALITÉ (dernière semaine archivée à 0 XP) ====== */
 function renderPenalty(){
@@ -838,7 +842,7 @@ function renderPenalty(){
     el.innerHTML='<b>Quête de pénalité accomplie.</b> 3 jours consécutifs, le Système te pardonne. Clôture une semaine active pour effacer la trace.';
   }else{
     el.className='penalty';
-    el.innerHTML='<b>Quête de pénalité.</b> Dernière semaine archivée à 0 XP. Rachat : valide au moins une daily 3 jours consécutifs ('+sc+'/3).';
+    el.innerHTML='<b>Quête de pénalité.</b> Dernière semaine archivée à 0 XP. Rachat : valide au moins une quête du jour 3 jours d\'affilée ('+sc+'/3).';
   }
   el.style.display='block';
 }
@@ -850,27 +854,27 @@ function renderGate(){
   t.textContent=gateForWeek(wid);
   const b=document.getElementById('d-gatebtn');
   const done=!!(S.gates&&S.gates[wid]);
-  b.textContent=done?'Franchie, +'+GATE_XP+' XP':'Franchir la gate (+'+GATE_XP+' XP)';
+  b.textContent=done?'Relevé, +'+GATE_XP+' XP':'Défi relevé (+'+GATE_XP+' XP)';
   b.className='btn sm'+(done?' ghost':'');
   b.onclick=toggleGate;
   const gw=document.getElementById('d-gateweak');
   if(gw){
     const cs=cumulativeStats();
     let ws=STATS[0];STATS.forEach(s=>{if(cs[s]<cs[ws])ws=s;});
-    gw.innerHTML='Le Système cible ta faiblesse : <b class="'+ws+'">'+ws+' '+cs[ws]+'</b>. Garde-la en tête en franchissant la gate.';
+    gw.innerHTML='Le Système cible ta faiblesse : <b class="'+ws+'">'+ws+' '+cs[ws]+'</b>. Garde-la en tête pendant ce défi.';
   }
 }
 function toggleGate(){
   const wid=isoWeekId(new Date());
   if(!S.gates)S.gates={};
   if(S.gates[wid]){
-    uiConfirm('Annuler la gate de cette semaine ? (−'+GATE_XP+' XP, le coffre reste acquis)',()=>{delete S.gates[wid];xpFloat('−'+GATE_XP+' XP',true);render();});
+    uiConfirm('Annuler le défi de cette semaine ? (−'+GATE_XP+' XP, le coffre reste acquis)',()=>{delete S.gates[wid];xpFloat('−'+GATE_XP+' XP',true);render();});
     return;
   }
   S.gates[wid]=true;
   S.chests=(S.chests||0)+1;
   sfx('quest');xpFloat('+'+GATE_XP+' XP');
-  toast('Gate franchie ! +'+GATE_XP+' XP et un coffre du Système');
+  toast('Défi relevé ! +'+GATE_XP+' XP et un coffre du Système');
   render();
 }
 /* ====== QUÊTES DU JOUR (validation en un clic depuis le Statut) ====== */
@@ -892,7 +896,7 @@ function renderToday(){
       <span class="tq-check">${v==='ko'?'✕':''}</span>
       <span class="tq-label">${esc(d.label)}${bdg(d,d.statRewards)}</span>
       <span class="tq-xp">+${d.xp} XP</span></button>`;
-  }).join('')||'<span class="dim">Aucune daily configurée.</span>';
+  }).join('')||'<span class="dim">Aucune quête du jour.</span>';
 }
 /* Ligne de quête (boss / monthly) — repliée par défaut, titre pleine largeur, saisie directe */
 let QOPEN=new Set();try{QOPEN=new Set(JSON.parse(magasin.getItem('sl_qopen')||'[]'))}catch(e){}
@@ -986,7 +990,7 @@ function renderWeek(){
     const cells=d.days.map((v,i)=>`<span class="day ${v===true?'on':(v==='ko'?'ko':'')}${(i===todayIdx&&!_pending)?' today':''}" role="button" tabindex="0" onclick="toggleDay(${di},${i})" title="${dn[i]}${v===true?' \u2014 valid\u00e9':(v==='ko'?' \u2014 non valid\u00e9':'')}">${v==='ko'?'\u2715':dn[i]}</span>`).join('');
     const n=d.days.filter(v=>v===true).length;
     const rw=Object.keys(d.statRewards||{}).map(s=>'+'+d.statRewards[s]+' '+s).join(' ');
-    return `<tr><td class="q-tete"><b>${esc(d.label)}${bdg(d,d.statRewards)}${d.season?' <span class="pill">habitude</span>':''}</b><button class="icobtn nu" onclick="openDailyModal('${d.id}')" title="Modifier la daily" aria-label="Modifier">✎</button><div class="dim">${rw?rw+' dès 5 jours':'pas de stat'}<span class="dq-xp">+${d.xp} XP par jour</span></div></td>
+    return `<tr><td class="q-tete"><b>${esc(d.label)}${bdg(d,d.statRewards)}${d.season?' <span class="pill">habitude</span>':''}</b><button class="icobtn nu" onclick="openDailyModal('${d.id}')" title="Modifier la quête" aria-label="Modifier">✎</button><div class="dim">${rw?rw+' dès 5 jours':'pas de stat'}<span class="dq-xp">+${d.xp} XP par jour</span></div></td>
       <td>${d.xp}</td><td>${cells}</td>
       <td><b class="${n>=5?'VIT':''}">${n}</b>/7</td></tr>`;
   }).join('');
@@ -1071,12 +1075,12 @@ function renderHistory(){
         return `<div class="hf">
           <span class="hf-ic">${e.type==='boss'?'☠':'🏆'}</span>
           <div class="hf-main"><div class="hf-title">${esc(e.label)}</div>
-            <div class="hf-meta">${e.type==='boss'?'Boss':'Monthly'} · ${esc(e.date||'')}</div>
+            <div class="hf-meta">${e.type==='boss'?'Boss':'Mois'} · ${esc(e.date||'')}</div>
             <div class="hf-rw"><span class="pill" style="color:var(--ok)">+${fmt(e.xp)} XP</span>${rw}</div></div>
         </div>`;}).join('');
     } else {
       vt.textContent='';
-      ve.innerHTML='<span class="dim">Aucun haut fait archivé. Valide un boss fight puis 🏆 pour sécuriser son XP définitivement ; les monthly accomplies y sont versées automatiquement au changement de mois.</span>';
+      ve.innerHTML='<span class="dim">Aucun haut fait archivé. Valide un boss puis 🏆 pour garder son XP ; les quêtes du mois accomplies y sont versées automatiquement au changement de mois.</span>';
     }
   }
   const h=S.history;
@@ -1142,39 +1146,39 @@ function renderGuide(){
     `<tr><td><b>${esc(q.label)}</b></td><td>${q.xpPerUnit} XP/unité</td><td>≥ ${q.objective||0}</td><td>${stat(q.statRewards)}</td><td>${q.bonus?'<span class="pill" style="color:var(--ok)">bonus</span>':'<span class="dim">—</span>'}</td></tr>`).join('');
   const bonusList=S.week.weeklies.filter(q=>q.bonus).map(q=>'<b>'+esc(q.label)+'</b>').join(' · ');
   el.innerHTML=`
-    <p class="muted" style="margin-top:0">Ce guide est généré automatiquement depuis tes quêtes actuelles — modifie une quête (✎) dans l'onglet Quêtes et il se met à jour tout seul.</p>
-    <h3 style="margin-top:16px">Dailies</h3>
+    <p class="muted" style="margin-top:0">Ces règles suivent tes quêtes : modifie une quête (✎) dans l'onglet Semaine, elles se mettent à jour.</p>
+    <h3 style="margin-top:16px">Quêtes du jour</h3>
     <p class="muted" style="margin:0 0 8px">XP gagnée pour chaque jour validé · stats gagnées si la quête est validée <b>≥ 5 jours</b> dans la semaine.</p>
     <div class="tablewrap"><table><thead><tr><th>Quête</th><th>XP</th><th>Stats si ≥ 5 j</th></tr></thead><tbody>${dRows}</tbody></table></div>
-    <h3 style="margin-top:20px">Weeklies</h3>
+    <h3 style="margin-top:20px">Quêtes de la semaine</h3>
     <p class="muted" style="margin:0 0 8px">Chaque unité réalisée paie <b>immédiatement</b> son XP (réalisé × XP/unité). Objectif atteint : <b>+1 unité d'XP offerte</b> + les stats.</p>
     <div class="tablewrap"><table><thead><tr><th>Quête</th><th>XP</th><th>Objectif</th><th>Stats si atteint</th><th>Bonus</th></tr></thead><tbody>${wRows}</tbody></table></div>
     <p class="muted" style="margin-top:10px">Bonus hebdo complet : si ${bonusList||'aucune quête bonus définie'} atteignent toutes leur objectif → <b>+100 XP +1 Sagesse</b>.</p>
-    <h3 style="margin-top:20px">Streak hebdo & multiplicateur</h3>
+    <h3 style="margin-top:20px">Semaines d'affilée et multiplicateur</h3>
     <p class="muted" style="margin:0">Une semaine est <b>active</b> si elle est clôturée avec ≥ ${ACTIVE_WEEK_XP} XP de base.
     Semaines actives consécutives → l'XP de la clôture est multipliée : <b>≥ 2 sem ×1.1 · ≥ 4 sem ×1.25 · ≥ 8 sem ×1.5</b>.
-    Une semaine sous le seuil remet le streak à 0 (mais l'XP déjà gagnée reste acquise).</p>
-    <h3 style="margin-top:20px">Dungeon Gate</h3>
+    Une semaine sous le seuil remet la série à 0 (mais l'XP déjà gagnée reste acquise).</p>
+    <h3 style="margin-top:20px">Défi de la semaine</h3>
     <p class="muted" style="margin:0">Un défi surprise par semaine (rotation sur ${GATES.length} défis), affiché sur le Statut. Franchi → <b>+${GATE_XP} XP</b>.</p>
     <h3 style="margin-top:20px">Quête de pénalité</h3>
-    <p class="muted" style="margin:0">Semaine archivée à <b>0 XP</b> → le Système exige un rachat : valider au moins une daily <b>3 jours consécutifs</b>. La bannière disparaît à la prochaine semaine active.</p>
+    <p class="muted" style="margin:0">Semaine archivée à <b>0 XP</b> → le Système exige un rachat : valider au moins une quête du jour <b>3 jours d'affilée</b>. La bannière disparaît à la prochaine semaine active.</p>
     <h3 style="margin-top:20px">Titres & récompenses</h3>
-    <p class="muted" style="margin:0"><b>Titres :</b> débloqués par tes actes (streaks, boss, rang) — le plus prestigieux devient ton titre actif (voir Progression).<br>
+    <p class="muted" style="margin:0"><b>Titres :</b> débloqués par tes actes (séries, boss, rang). Le plus prestigieux devient ton titre actif (voir Progrès).<br>
     <b>Récompenses de niveau :</b> chaque niveau atteint offre une récompense réelle à <b>réclamer</b> (bouton 🎁 dans Progression). Une récompense non prise est une dette du Système envers toi.</p>
     <h3 style="margin-top:20px">Coffres du Système</h3>
-    <p class="muted" style="margin:0">Gagnés par : <b>gate franchie</b> (+1) · <b>daily parfaite 7/7</b> à la clôture (+1 chacune) · <b>bonus hebdo complet</b> (+1).
-    Contenu tiré au sort à l'ouverture : 40 % +25 XP · 30 % +50 XP · 15 % +75 XP · 10 % buff ×2 sur une daily du lendemain · 5 % +150 XP (Relique royale).</p>
-    <h3 style="margin-top:20px">Perks de stats (palier ${PERK_AT})</h3>
-    <p class="muted" style="margin:0">Force / Social / Prospérité → +5 XP/unité sur les weeklies concernés · Intelligence / Volonté → +2 XP/jour sur les dailies concernés · Sagesse → bonus hebdo à 150 XP.
-    Actifs automatiquement dans tous les calculs dès le palier atteint (progression dans l'onglet Progression).</p>
+    <p class="muted" style="margin:0">Gagnés par : <b>défi relevé</b> (+1) · <b>quête du jour parfaite, 7/7</b> à la clôture (+1 chacune) · <b>bonus hebdo complet</b> (+1).
+    Contenu tiré au sort à l'ouverture : 40 % +25 XP · 30 % +50 XP · 15 % +75 XP · 10 % XP ×2 sur une quête du lendemain · 5 % +150 XP (Relique royale).</p>
+    <h3 style="margin-top:20px">Atouts (palier ${PERK_AT})</h3>
+    <p class="muted" style="margin:0">Force / Social / Prospérité → +5 XP par unité sur les quêtes de la semaine concernées · Intelligence / Volonté → +2 XP par jour sur les quêtes du jour concernées · Sagesse → bonus hebdo à 150 XP.
+    Actifs automatiquement dans tous les calculs dès le palier atteint (visible dans l'onglet Progrès).</p>
     <h3 style="margin-top:20px">Boss à barre de vie</h3>
     <p class="muted" style="margin:0">Ajoute des <b>étapes</b> à un boss (✎, une par ligne — ex. paliers 120/130/140/150 kg) : chaque étape cochée porte un coup et fait chuter sa barre de vie. À 0 HP, le boss est vaincu et son XP versée automatiquement.</p>
-    <h3 style="margin-top:20px">Rapport de Donjon</h3>
-    <p class="muted" style="margin:0">La clôture de semaine affiche d'abord le bilan complet (XP, streak, multiplicateur, stats, meilleure daily, butin) — rien n'est archivé avant confirmation. Les jours validés sont conservés et alimentent la heatmap de constance (Archives).</p>
-    <h3 style="margin-top:20px">Boss fights & Monthly</h3>
+    <h3 style="margin-top:20px">Bilan de la semaine</h3>
+    <p class="muted" style="margin:0">La clôture de semaine affiche d'abord le bilan complet (XP, série, multiplicateur, stats, meilleure quête du jour, butin) — rien n'est archivé avant confirmation. Les jours validés sont conservés et alimentent la heatmap de constance (Archives).</p>
+    <h3 style="margin-top:20px">Boss et quêtes du mois</h3>
     <p class="muted" style="margin:0">
-    <b>Boss fights :</b> XP libre (300–500 conseillé) + stats personnalisées, comptés au passage en « Accompli ».<br>
-    <b>Monthly :</b> XP + stats au passage en « Accompli » · reset automatique chaque début de mois, l'XP des quêtes accomplies étant sécurisée dans les <b>Hauts faits</b>.</p>`;
+    <b>Boss :</b> XP libre (300–500 conseillé) + stats personnalisées, comptés au passage en « Accompli ».<br>
+    <b>Quêtes du mois :</b> XP + stats au passage en « Accompli » · remises à zéro chaque début de mois, l'XP des quêtes accomplies étant sécurisée dans les <b>Hauts faits</b>.</p>`;
 }
 
 /* ====================== ACTIONS ====================== */
@@ -1288,16 +1292,16 @@ function openReport(){
   const statPills=Object.keys(wk.stats).filter(s=>wk.stats[s]).map(s=>`<span class="pill ${s}">+${wk.stats[s]} ${cn(s)}</span>`).join('')||'<span class="dim">aucune</span>';
   const gateDone=!!(S.gates&&S.gates[wid]);
   const box=document.getElementById('dreport-box');
-  box.innerHTML=`<h2>Rapport de Donjon</h2>
+  box.innerHTML=`<h2>Bilan de la semaine</h2>
     <p class="dim">${semaineTxt(wid)}</p>
     <div class="rrow"><span>XP de la semaine</span><b>${fmt(wk.xp)}</b></div>
     <div class="rrow"><span>Statut</span><b style="color:${active?'var(--ok)':'var(--bad)'}">${active?'semaine active':'sous '+ACTIVE_WEEK_XP+' XP, série remise à 0'}</b></div>
-    <div class="rrow"><span>Streak hebdo</span><b>${streak||0} sem${mult>1?' · ×'+mult:''}</b></div>
+    <div class="rrow"><span>Semaines d'affilée</span><b>${streak||0} sem${mult>1?' · ×'+mult:''}</b></div>
     <div class="rrow"><span>Stats gagnées</span><span style="text-align:right">${statPills}</span></div>
-    <div class="rrow"><span>Meilleure daily</span><b>${best?esc(best.label)+' · '+best.n+'/7':'—'}</b></div>
-    <div class="rrow"><span>Dungeon Gate</span><b style="color:${gateDone?'var(--ok)':'var(--dim)'}">${gateDone?'franchie':'non franchie'}</b></div>
+    <div class="rrow"><span>Meilleure quête du jour</span><b>${best?esc(best.label)+' · '+best.n+'/7':'—'}</b></div>
+    <div class="rrow"><span>Défi de la semaine</span><b style="color:${gateDone?'var(--ok)':'var(--dim)'}">${gateDone?'relevé':'non relevé'}</b></div>
     <div class="rrow"><span>Bonus hebdo</span><b style="color:${wk.bonus?'var(--ok)':'var(--dim)'}">${wk.bonus?'complet':'—'}</b></div>
-    ${chests?`<div class="rrow"><span>Butin</span><b style="color:var(--acc2)">${chests} coffre${chests>1?'s':''}${perfect?' · '+perfect+' daily parfaite'+(perfect>1?'s':''):''}${wk.bonus?' · bonus complet':''}</b></div>`:''}
+    ${chests?`<div class="rrow"><span>Butin</span><b style="color:var(--acc2)">${chests} coffre${chests>1?'s':''}${perfect?' · '+perfect+(perfect>1?' quêtes parfaites':' quête parfaite'):''}${wk.bonus?' · bonus complet':''}</b></div>`:''}
     <div class="rfinal">+${fmt(final)} XP</div>
     <div class="dim" style="text-align:center;margin-bottom:14px">${mult>1?fmt(wk.xp)+' × '+mult+'. ':''}Ce total sera archivé, puis la semaine repart à zéro.</div>
     <div class="row" style="justify-content:center">
@@ -1320,8 +1324,8 @@ function weekRolloverCheck(){
   const m=document.getElementById('modal');
   m.innerHTML=`<h2>Semaine ${esc(S.week.weekId)} non clôturée</h2>
     <p class="muted" style="margin:10px 0 0">La semaine précédente n'a pas été clôturée dimanche.
-    Elle vaut actuellement <b>+${fmt(wk.xp)} XP</b> (avant multiplicateur de streak).<br>
-    Tu peux ouvrir le Rapport de Donjon maintenant, ou d'abord vérifier / corriger les cases dans l'onglet Quêtes.</p>
+    Elle vaut actuellement <b>+${fmt(wk.xp)} XP</b> (avant multiplicateur).<br>
+    Tu peux ouvrir le bilan maintenant, ou d'abord vérifier et corriger les cases dans l'onglet Semaine.</p>
     <div class="row" style="margin-top:18px;justify-content:flex-end">
       <button class="btn ghost sm" id="wr-edit">Modifier d'abord</button>
       <button class="btn sm" id="wr-close">Clôturer maintenant</button>
@@ -1381,7 +1385,7 @@ function performClose(wid,wk,x){
   S.weekCounter=(S.weekCounter||0)+1;
   sfx('quest');
   if(x.chests)grantChest(x.chests, x.perfect?'semaine exemplaire':'bonus hebdo complet');
-  else toast(`Semaine ${wid} archivée (+${fmt(x.final)} XP${x.mult>1?' · streak ×'+x.mult:''}).`);
+  else toast(`Semaine ${wid} archivée (+${fmt(x.final)} XP${x.mult>1?' · multiplicateur ×'+x.mult:''}).`);
   showScreen('history'); render();
 }
 
@@ -1396,7 +1400,7 @@ function monthlyResetCheck(){
     }
   });
   if(changed)save();
-  if(banked)setTimeout(()=>toast(`Nouveau mois : +${fmt(banked)} XP des monthly accomplies sécurisés dans les Hauts faits.`),600);
+  if(banked)setTimeout(()=>toast(`Nouveau mois : +${fmt(banked)} XP des quêtes du mois accomplies gardés dans les Hauts faits.`),600);
 }
 /* ====================== QUEST EDITOR MODAL ====================== */
 function editQuest(kind,id){
@@ -1408,14 +1412,14 @@ function openQuestModal(kind,q){
   const isBoss=kind==='boss';
   const m=document.getElementById('modal');
   edInit('quest',q,q&&q.rewards,q&&q.xp);
-  m.innerHTML=`<h2>${q?'Modifier':'Nouveau'} ${isBoss?'Boss Fight':'Monthly Quest'}</h2>
+  m.innerHTML=`<h2>${isBoss?(q?'Modifier le boss':'Nouveau boss'):(q?'Modifier la quête du mois':'Nouvelle quête du mois')}</h2>
     <div class="grid">
       <label class="fld">Intitulé<input id="m-label" value="${q?esc(q.label):''}" placeholder="Ex: Casser 100 kg au squat"></label>
       ${isBoss?`<label class="fld">Étapes du combat, une par ligne (optionnel)<textarea id="m-steps" style="min-height:72px" placeholder="120 kg&#10;130 kg&#10;140 kg&#10;150 kg">${q&&Array.isArray(q.steps)?esc(q.steps.map(s=>s.label).join('\n')):''}</textarea></label>`:''}
       ${edHTML()}
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><label class="fld">Objectif chiffré<input id="m-tg" type="number" min="0" value="${q&&q.target?q.target:''}" placeholder="ex: 100"></label><label class="fld">Unité<input id="m-un" value="${q&&q.unit?esc(q.unit):''}" placeholder="pages"></label><label class="fld">Actuel<input id="m-cur" type="number" min="0" value="${q&&q.cur?q.cur:0}"></label></div>
       <label class="fld">Pas des boutons − / + (vide = auto : 10 pour les pages, sinon 1)<input id="m-st" type="number" min="1" value="${q&&q.step?q.step:''}" placeholder="auto"></label>
-      <label class="fld">Lier à une daily ou une weekly (+1 automatique à chaque validation)<select id="m-link"><option value="">Aucune</option><optgroup label="Dailies">${S.week.dailies.map(d=>`<option value="${d.id}"${q&&q.link===d.id?' selected':''}>${esc(d.label)}</option>`).join('')}</optgroup><optgroup label="Weeklies">${S.week.weeklies.map(w=>`<option value="${w.id}"${q&&q.link===w.id?' selected':''}>${esc(w.label)}</option>`).join('')}</optgroup></select></label>
+      <label class="fld">Lier à une quête du jour ou de la semaine (+1 automatique à chaque validation)<select id="m-link"><option value="">Aucune</option><optgroup label="Quêtes du jour">${S.week.dailies.map(d=>`<option value="${d.id}"${q&&q.link===d.id?' selected':''}>${esc(d.label)}</option>`).join('')}</optgroup><optgroup label="Quêtes de la semaine">${S.week.weeklies.map(w=>`<option value="${w.id}"${q&&q.link===w.id?' selected':''}>${esc(w.label)}</option>`).join('')}</optgroup></select></label>
     </div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
       ${q?`<button class="btn danger sm" id="m-del">Supprimer</button>`:''}
@@ -1476,7 +1480,7 @@ function openWeeklyModal(id){
   const q = id ? S.week.weeklies.find(x=>x.id===id) : null;
   edInit('weekly',q,q&&q.statRewards,q&&q.xpPerUnit);
   const m=document.getElementById('modal');
-  m.innerHTML=`<h2>${q?'Modifier':'Nouvelle'} quête weekly</h2>
+  m.innerHTML=`<h2>${q?'Modifier la':'Nouvelle'} quête de la semaine</h2>
     <div class="grid">
       <label class="fld">Intitulé<input id="wq-label" value="${q?esc(q.label):''}" placeholder="Ex: Méditation"></label>
       <label class="fld">Objectif (seuil)<input id="wq-obj" type="number" min="1" value="${q?(q.objective||1):3}"></label>
@@ -1492,7 +1496,7 @@ function openWeeklyModal(id){
   showModal();
   document.getElementById('wq-cancel').onclick=closeModal;
   document.getElementById('wq-save').onclick=()=>{
-    const label=document.getElementById('wq-label').value.trim()||'Quête weekly';
+    const label=document.getElementById('wq-label').value.trim()||'Quête de la semaine';
     const E=edResult(); const xpPerUnit=E.xp!==null?E.xp:q.xpPerUnit;
     const objective=Math.max(1,parseInt(document.getElementById('wq-obj').value)||1);
     const bonus=document.getElementById('wq-bonus').checked;
@@ -1501,7 +1505,7 @@ function openWeeklyModal(id){
     closeModal(); render();
   };
   if(q){document.getElementById('wq-del').onclick=()=>{
-    uiConfirm('Supprimer cette quête weekly ?',()=>{ S.week.weeklies.splice(S.week.weeklies.indexOf(q),1); closeModal(); render(); });
+    uiConfirm('Supprimer cette quête de la semaine ?',()=>{ S.week.weeklies.splice(S.week.weeklies.indexOf(q),1); closeModal(); render(); });
   };}
 }
 
@@ -1510,7 +1514,7 @@ function openDailyModal(id){
   const q = id ? S.week.dailies.find(x=>x.id===id) : null;
   edInit('daily',q,q&&q.statRewards,q&&q.xp);
   const m=document.getElementById('modal');
-  m.innerHTML=`<h2>${q?'Modifier':'Nouvelle'} quête daily</h2>
+  m.innerHTML=`<h2>${q?'Modifier la':'Nouvelle'} quête du jour</h2>
     <div class="grid">
       <label class="fld">Intitulé<input id="dq-label" value="${q?esc(q.label):''}" placeholder="Ex: Boire 2 L d'eau"></label>
       ${edHTML()}
@@ -1524,14 +1528,14 @@ function openDailyModal(id){
   showModal();
   document.getElementById('dq-cancel').onclick=closeModal;
   document.getElementById('dq-save').onclick=()=>{
-    const label=document.getElementById('dq-label').value.trim()||'Quête daily';
+    const label=document.getElementById('dq-label').value.trim()||'Quête du jour';
     const E=edResult(); const xp=E.xp!==null?E.xp:q.xp;
     if(q){ q.label=label; q.xp=xp; q.statRewards=E.rew; q.moment=E.moment; Object.assign(q,readPause(true)); }
     else{ S.week.dailies.push({id:uid(),label,xp,statRewards:E.rew,moment:E.moment,...readPause(true),days:[false,false,false,false,false,false,false]}); }
     closeModal(); render();
   };
   if(q){document.getElementById('dq-del').onclick=()=>{
-    uiConfirm('Supprimer cette quête daily ?',()=>{ S.week.dailies.splice(S.week.dailies.indexOf(q),1); closeModal(); render(); });
+    uiConfirm('Supprimer cette quête du jour ?',()=>{ S.week.dailies.splice(S.week.dailies.indexOf(q),1); closeModal(); render(); });
   };}
 }
 
@@ -1585,7 +1589,7 @@ function migrateState(){
   });
   // v8 : 6 compétences remplacent les 5 stats (idempotent)
   if(!S.v8comp){
-    const DEFC={lecture:['INT,WIS','INT'],stretch:['VIT','FOR'],hk:['CHA,WIS','PRO'],eau:['VIT','FOR'],pas:['STR','FOR'],ecran:['WIS','VOL'],sommeil:['VIT','FOR'],sport:['STR,VIT','FOR'],post:['CHA','PRO'],commerc:['CHA,INT','PRO'],cardio:['STR,VIT','FOR']};
+    const DEFC={lecture:['INT,WIS','INT'],stretch:['VIT','FOR'],eau:['VIT','FOR'],pas:['STR','FOR'],ecran:['WIS','VOL'],sommeil:['VIT','FOR'],sport:['STR,VIT','FOR'],post:['CHA','PRO'],commerc:['CHA,INT','PRO'],cardio:['STR,VIT','FOR']};
     S.week.dailies.concat(S.week.weeklies).forEach(q=>{const d=DEFC[q.id];if(d&&q.statRewards&&Object.keys(q.statRewards).sort().join(',')===d[0])q.statRewards={[d[1]]:1};});
     S.v8comp=true;
   }
@@ -1595,65 +1599,20 @@ function migrateState(){
   [...S.boss,...S.monthly].forEach(q=>remap(q.rewards));
   S.week.dailies.concat(S.week.weeklies).forEach(q=>remap(q.statRewards));
   if(S.vault){ remap(S.vault.stats); if(Array.isArray(S.vault.log))S.vault.log.forEach(e=>remap(e.rewards)); }
-  // Seed : les 20 quêtes quotidiennes/hebdo de Corentin (une seule fois, seulement si aucune quête n'existe)
-  const BONUS_W=['Séances de rééducation / kiné','Séances de renforcement adaptées','Publier du contenu CHK','Travailler sur le développement commercial CHK','Réaliser une activité familiale dédiée'];
-  if(!S.seed30){
-    if(S.week.dailies.length===0&&S.week.weeklies.length===0){
-      [['Réaliser mes exercices de mobilité / kiné prescrits',20,'FOR'],['Effectuer 15 min d\'activité physique adaptée',20,'FOR'],['Boire 2,5 L d\'eau minimum',10,'FOR'],['Consacrer 20 min à CHK',30,'PRO'],['Apprendre quelque chose pendant 20 min',20,'INT'],['Lire 10 pages d\'un livre',10,'INT'],['Réaliser 10 min de méditation ou respiration',20,'SAG'],['Écrire mon bilan de la journée',10,'SAG'],['Consacrer 30 min de qualité à ma famille, sans téléphone',20,'SOC'],['Accomplir une tâche importante que je repousse',30,'VOL']]
-        .forEach(([label,xp,c])=>S.week.dailies.push({id:uid(),label,xp,statRewards:{[c]:1},moment:'any',days:[false,false,false,false,false,false,false]}));
-      [['Séances de rééducation / kiné',3,30,'FOR'],['Séances de renforcement adaptées',3,30,'FOR'],['Faire un bilan de progression physique',1,20,'FOR'],['Publier du contenu CHK',3,40,'PRO'],['Travailler sur le développement commercial CHK',5,30,'PRO'],['Développer une nouvelle compétence',2,30,'INT'],['Lire ou étudier pendant 2 heures au total',2,20,'INT'],['Réaliser une activité familiale dédiée',2,30,'SOC'],['Faire un bilan personnel approfondi',1,30,'SAG'],['Planifier la semaine suivante',1,20,'VOL']]
-        .forEach(([label,objective,xpPerUnit,c])=>S.week.weeklies.push({id:uid(),label,objective,xpPerUnit,statRewards:{[c]:1},moment:'any',bonus:BONUS_W.includes(label),current:0}));
-    }
-    S.seed30=true;
-  }
-  // Seed 2 : 10 monthly + 10 boss fights (une seule fois, seulement si aucune n'existe)
-  if(!S.seedMB){
-    if(S.monthly.length===0&&S.boss.length===0){
-      [['Effectuer 8 séances de rééducation selon les consignes du kiné',200,{FOR:1}],['Réaliser 8 séances de renforcement autorisées',200,{FOR:1}],['Publier 8 contenus CHK',300,{PRO:1}],['Réaliser 12 actions commerciales pour développer CHK',300,{PRO:1}],['Consacrer 20 heures à CHK Coaching',300,{PRO:1}],['Lire 100 pages dans le mois',150,{INT:1}],['Suivre 4 heures de formation ou d\'apprentissage',200,{INT:1}],['Effectuer 20 séances de méditation de 10 minutes minimum',200,{SAG:1}],['Organiser 4 moments dédiés à la famille, sans téléphone',200,{SOC:1}],['Faire 4 bilans personnels hebdomadaires écrits',200,{VOL:1}]]
-        .forEach(([label,xp,rewards])=>S.monthly.push({id:uid(),label,xp,rewards,moment:'any',status:'en_cours',month:curMonth()}));
-      [['Retrouver une marche fonctionnelle et autonome, validée par le kiné',400,{FOR:2,VOL:1}],['Réussir une marche continue de 30 minutes sans aide, avec validation du kiné',400,{FOR:2,VOL:1}],['Obtenir les 3 premiers clients payants pour CHK Coaching',400,{PRO:2,VOL:1}],['Atteindre 1 000 € de chiffre d\'affaires sur un mois avec CHK',500,{PRO:3,VOL:1}],['Mettre en ligne le tunnel d\'inscription à ton programme gratuit et recevoir le premier inscrit',300,{PRO:2,INT:1}],['Atteindre 500 abonnés sur le compte CHK',300,{PRO:2,VOL:1}],['Publier 30 contenus éducatifs sur le coaching et la musculation',400,{INT:2,PRO:1}],['Terminer 5 livres de développement personnel, stratégie ou apprentissage',300,{INT:2,SAG:1}],['Réaliser 30 jours consécutifs de méditation, au moins 10 minutes par jour',400,{SAG:2,VOL:1}],['Atteindre 3 000 € nets mensuels grâce à CHK Coaching',500,{PRO:3,VOL:2}]]
-        .forEach(([label,xp,rewards])=>S.boss.push({id:uid(),label,xp,rewards,moment:'any',status:'en_cours'}));
-    }
-    S.seedMB=true;
-  }
-  if(!S.seedTargets){
-    const T=[['rééducation',8,'séances'],['renforcement autorisées',8,'séances'],['Publier 8',8,'contenus'],['actions commerciales',12,'actions'],['20 heures',20,'h'],['100 pages',100,'pages'],['4 heures',4,'h'],['20 séances de méditation',20,'séances'],['4 moments',4,'moments'],['4 bilans',4,'bilans'],['3 premiers clients',3,'clients'],['1 000 €',1000,'€'],['500 abonnés',500,'abonnés'],['30 contenus',30,'contenus'],['5 livres',5,'livres'],['30 jours',30,'jours'],['3 000 €',3000,'€/mois']];
-    [...S.monthly,...S.boss].forEach(q=>{if(q.target===undefined){const t=T.find(x=>q.label.includes(x[0]));if(t){q.target=t[1];q.unit=t[2];q.cur=0;}}});
-    S.seedTargets=true;
-  }
-  if(!S.seedBonus){ S.week.weeklies.forEach(q=>{if(BONUS_W.includes(q.label))q.bonus=true;}); S.seedBonus=true; }
-  // v2 : système recentré (7 dailies = habitudes, 5 weeklies = résultats, 3 bonus) — appliqué une seule fois
+  /* Premières quêtes d'un nouveau joueur. Dès qu'il existe une seule quête, on n'y touche pas : tout se change avec ✎. */
   if(!S.seedV2){
-    S.week.dailies=[['Réaliser mes exercices de mobilité / kiné prescrits',20,'FOR'],['Consacrer 20 min à CHK',30,'PRO'],['Apprendre ou lire pendant 20 min',20,'INT'],['Réaliser 10 min de méditation ou respiration',20,'SAG'],['Écrire mon bilan de la journée',10,'SAG'],['Consacrer 30 min de qualité à ma famille, sans téléphone',20,'SOC'],['Accomplir une tâche importante que je repousse',30,'VOL']]
-      .map(([label,xp,c])=>({id:uid(),label,xp,statRewards:{[c]:1},moment:'any',days:[false,false,false,false,false,false,false]}));
-    S.week.weeklies=[['Faire le point sur ma progression avec le kiné',1,30,'FOR',true],['Séances de renforcement adaptées',3,30,'FOR',true],['Publier du contenu CHK',3,40,'PRO',true],['Réaliser une activité familiale dédiée',1,30,'SOC',false],['Bilan personnel approfondi et planification de la semaine suivante',1,30,'SAG',false]]
-      .map(([label,objective,xpPerUnit,c,bonus])=>({id:uid(),label,objective,xpPerUnit,statRewards:{[c]:1},moment:'any',bonus,current:0}));
+    if(![S.week.dailies,S.week.weeklies,S.monthly,S.boss].some(L=>L.length)){
+      const daily=(label,xp,c)=>({id:uid(),label,xp,statRewards:{[c]:1},moment:'any',days:[false,false,false,false,false,false,false]}),
+        weekly=(label,objective,xpPerUnit,c,bonus)=>({id:uid(),label,objective,xpPerUnit,statRewards:{[c]:1},moment:'any',bonus,current:0}),
+        but=(label,xp,rewards,target,unit,link)=>({id:uid(),label,xp,rewards,moment:'any',status:'en_cours',...(target&&{target,unit,cur:0}),...(link&&{link})});
+      const med=daily('Réaliser 10 min de méditation ou respiration',20,'SAG'),renf=weekly('Séances de renforcement',3,30,'FOR',true);
+      S.week.dailies=[daily('Faire 10 min de mobilité ou d\'étirements',20,'FOR'),daily('Avancer 20 min sur mon projet',30,'PRO'),daily('Apprendre ou lire pendant 20 min',20,'INT'),med,daily('Écrire mon bilan de la journée',10,'SAG'),daily('Consacrer 30 min de qualité à ma famille, sans téléphone',20,'SOC'),daily('Accomplir une tâche importante que je repousse',30,'VOL')];
+      S.week.weeklies=[renf,weekly('Faire le point sur ma forme',1,30,'FOR',false),weekly('Finir une étape de mon projet',3,40,'PRO',true),weekly('Réaliser une activité en famille',1,30,'SOC',false),weekly('Bilan personnel et planification de la semaine suivante',1,30,'SAG',false)];
+      const month=curMonth();
+      S.monthly=[but('Réaliser 8 séances de renforcement',200,{FOR:1},8,'séances',renf.id),but('Lire 100 pages dans le mois',150,{INT:1},100,'pages'),but('Suivre 4 heures de formation ou d\'apprentissage',200,{INT:1},4,'h'),but('Effectuer 20 séances de méditation de 10 minutes minimum',200,{SAG:1},20,'séances',med.id),but('Organiser 4 moments dédiés à la famille, sans téléphone',200,{SOC:1},4,'moments')].map(q=>({...q,month}));
+      S.boss=[but('Marcher ou courir 30 minutes sans m\'arrêter',300,{FOR:2,VOL:1}),but('Terminer 5 livres',300,{INT:2,SAG:1},5,'livres'),but('Réaliser 30 jours consécutifs de méditation',400,{SAG:2,VOL:1},30,'jours'),but('Mener un projet personnel jusqu\'au bout',400,{PRO:2,VOL:1})];
+    }
     S.seedV2=true;
-  }
-  // Précision de comptage : une séance ne compte qu'une seule fois (rééducation OU renforcement) — appliquée une seule fois
-  if(!S.seedClar){
-    const R='Effectuer 8 séances de rééducation selon les consignes du kiné',F='Réaliser 8 séances de renforcement autorisées',W='Séances de renforcement adaptées';
-    S.monthly.forEach(q=>{
-      if(q.label===R)q.label=R+' (une séance ne compte qu\'une fois, même si elle inclut du renforcement)';
-      if(q.label===F)q.label=F+' (hors séances déjà comptées en rééducation)';
-    });
-    S.week.weeklies.forEach(q=>{if(q.label===W)q.label=W+' (hors séances déjà comptées en rééducation)';});
-    S.seedClar=true;
-  }
-  // Lien automatique : méditation quotidienne → compteur mensuel de méditation (une seule fois)
-  if(!S.seedLink){
-    const dm=S.week.dailies.find(d=>d.label.startsWith('Réaliser 10 min de méditation'));
-    const mm=S.monthly.find(q=>q.label.startsWith('Effectuer 20 séances de méditation'));
-    if(dm&&mm){mm.link=dm.id;if(!mm.target){mm.target=20;mm.unit='séances';}}
-    S.seedLink=true;
-  }
-  // Liens monthly ← weekly évidents (une seule fois ; modifiables via ✎)
-  if(!S.seedLinkW){
-    [['Réaliser 8 séances de renforcement','Séances de renforcement adaptées'],['Publier 8 contenus CHK','Publier du contenu CHK']].forEach(([mq,wq])=>{
-      const m=S.monthly.find(q=>q.label.startsWith(mq)),w=S.week.weeklies.find(q=>q.label.startsWith(wq));
-      if(m&&w&&!m.link)m.link=w.id;
-    });
-    S.seedLinkW=true;
   }
   delete S.season; // code Saison retiré en v4
   save();
@@ -1664,22 +1623,21 @@ function injectAddButtons(){
   document.querySelector('#screen-dashboard #d-boss').insertAdjacentHTML('afterend',
     '<button class="btn sm ghost" style="margin-top:10px" onclick="openQuestModal(\'boss\',null)">Ajouter un boss</button>');
   document.querySelector('#screen-dashboard #d-monthly').insertAdjacentHTML('afterend',
-    '<button class="btn sm ghost" style="margin-top:10px" onclick="openQuestModal(\'monthly\',null)">Ajouter une monthly</button>');
+    '<button class="btn sm ghost" style="margin-top:10px" onclick="openQuestModal(\'monthly\',null)">Ajouter une quête du mois</button>');
   document.querySelector('#screen-week #w-weeklies').closest('.panel').insertAdjacentHTML('beforeend',
-    '<button class="btn sm ghost" style="margin-top:10px" onclick="openWeeklyModal(null)">Ajouter une weekly</button>');
+    '<button class="btn sm ghost" style="margin-top:10px" onclick="openWeeklyModal(null)">Ajouter une quête de la semaine</button>');
   document.querySelector('#screen-week #w-dailies').closest('.panel').insertAdjacentHTML('beforeend',
-    '<button class="btn sm ghost" style="margin-top:10px" onclick="openDailyModal(null)">Ajouter une daily</button>');
+    '<button class="btn sm ghost" style="margin-top:10px" onclick="openDailyModal(null)">Ajouter une quête du jour</button>');
 }
 
 /* ====================== NAV / UTIL ====================== */
 function showScreen(s){
   document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
   document.getElementById('screen-'+s).classList.add('active');
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.s===s));
   const fn=RENDERERS[s];if(fn)fn(); // rafraîchit l'écran affiché (rendu sélectif)
   window.scrollTo({top:0,behavior:'smooth'});
+  try{parent.syncSub()}catch(e){} // les onglets sont affichés par la Journée
 }
-document.getElementById('nav').addEventListener('click',e=>{if(e.target.dataset.s){sfx('click');showScreen(e.target.dataset.s);}});
 /* validation clavier (Entrée / Espace) des cases jour */
 document.getElementById('w-dailies').addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('day')){e.preventDefault();e.target.click();}
@@ -1765,9 +1723,9 @@ weekRolloverCheck();
   const missed=S.week.dailies.reduce((n,d)=>n+d.days.slice(0,todayIdx).filter(v=>v!==true).length,0);
   let msg;
   if(absent)msg='Le Système constate ton absence. Reprends aujourd\'hui — chaque retour compte.';
-  else if(missed>0)msg='Le Système a relevé '+missed+' case'+(missed>1?'s':'')+' manquée'+(missed>1?'s':'')+' cette semaine — rattrapables dans l\'onglet Quêtes.';
+  else if(missed>0)msg='Le Système a relevé '+missed+' case'+(missed>1?'s':'')+' manquée'+(missed>1?'s':'')+' cette semaine. Tu peux les corriger dans l\'onglet Semaine.';
   else if(sc>=3)msg='🔥 '+sc+' jours consécutifs. Le Système observe ta constance.';
-  else msg='Le Système est en ligne. Objectif du jour : au moins une daily.';
+  else msg='Le Système est en ligne. Objectif du jour : au moins une quête.';
   setTimeout(()=>toast(msg),1900);
 })();
 /* ====================== OUVERTURE : en haut de l'écran demandé, Statut sinon ======================

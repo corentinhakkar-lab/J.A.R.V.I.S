@@ -67,15 +67,25 @@
 
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
+      signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
+      argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
       enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
-      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")) } },
+      voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
+      /* Cinq onglets au plus : les écrans voisins partagent un onglet, avec une seconde rangée. G : [nom, { écran: nom }, si] ; ouvre(écran) l'affiche. Rend montrer(écran), à appeler à chaque changement (sans écran : l'onglet « si » a changé). */
+      onglets(G, ouvre) {
+        const nav = document.getElementById("nav"), sous = document.createElement("div"), vus = G.map(g => Object.keys(g[1])[0]); let ici = null; sous.className = "sous-onglets"; sous.id = "sous"; nav.after(sous);
+        const bouton = (e, t, la) => `<button type="button" data-s="${e}"${la ? ' aria-current="page"' : ""}>${t}</button>`, poser = (el, h) => { if (el._h !== h) el.innerHTML = el._h = h };
+        for (const el of [nav, sous]) el.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) ouvre(b.dataset.s) });
+        return e => { ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
+          poser(nav, G.map((g, j) => g[2] && !g[2]() && j !== i ? "" : bouton(vus[j], g[0], j === i)).join("")); const E = i < 0 ? [] : Object.entries(G[i][1]); sous.hidden = E.length < 2; poser(sous, E.length < 2 ? "" : E.map(([k, t]) => bouton(k, t, k === ici)).join("")) };
+      },
       /* Ce que Jarvis peut faire ici (agit : compte comme un geste de l'utilisateur) et ce qu'il peut seulement lire ou montrer. */
       offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
     /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
-    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => {
+    addEventListener("DOMContentLoaded", () => document.querySelectorAll(".onglets,.sous-onglets").forEach(n => { // celles de l'appli et la seconde rangée
       const cadrer = () => { const a = n.querySelector(".on,.active,[aria-current]"), x = a && a.offsetLeft - n.offsetLeft; if (a && (x < n.scrollLeft + 24 || x + a.offsetWidth > n.scrollLeft + n.clientWidth - 24)) n.scrollLeft = x - (n.clientWidth - a.offsetWidth) / 2 };
       new MutationObserver(cadrer).observe(n, { subtree: true, childList: true, attributeFilter: ["class", "aria-current"] }); addEventListener("resize", cadrer); cadrer();
     }));
@@ -158,6 +168,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Badges : teintés de leur propre couleur. Pastilles : des badges que l'on touche. */
 .pill,.tag,.rankchip,.title-chip,.streakchip,.claimchip,.rcur,.titleactive,.wchip,.split-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:999px;font:600 13px/1.45 var(--corps);color:var(--mut);background:color-mix(in srgb,currentColor 15%,transparent);white-space:nowrap}
 .pill{margin:2px 4px 2px 0}.claimchip,.title-chip,.rankchip,.tag{color:var(--or2)}.claimchip{min-height:40px;padding-inline:14px;cursor:pointer}
+/* Une explication repliée */
+.aide>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mut);font-size:15px;font-weight:500;cursor:pointer;list-style:none}.aide>summary::-webkit-details-marker{display:none}.aide>summary::before{content:"?";display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--mut);border-radius:50%;font-size:14px;line-height:1}@media(hover:hover){.aide>summary:hover{color:var(--texte)}}.aide[open]>summary{color:var(--or2)}
 .pastille,.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--ligne);border-radius:22px;background:none;color:var(--texte);font:500 15px/1.3 var(--corps);text-align:left;text-decoration:none;cursor:pointer}
 @media(hover:hover){:is(.pastille,.chip):hover{border-color:var(--or)}}:is(.pastille,.chip):is(.on,.sel){border-color:var(--or);color:var(--or2);background:color-mix(in srgb,var(--or) 12%,transparent)}
 
@@ -167,9 +179,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Onglets : en haut de chaque appli, à toutes les tailles d'écran */
 .onglets{position:sticky;top:0;z-index:30;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding-inline:max(4px,calc((100% - 1204px)/2))}:is(.onglets,.sous-onglets)::-webkit-scrollbar{display:none}
 .onglets>*{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;background:none;color:var(--mut);font:600 15px/1.2 var(--corps);text-decoration:none;white-space:nowrap}
-@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}
+@media(hover:hover){.onglets>:hover{color:var(--texte)}}.onglets>:is(.on,.active,[aria-current]){color:var(--or2);border-bottom-color:var(--or)}.onglets>:focus-visible{outline-offset:-4px}.sous-onglets[hidden]{display:none}
+@media(max-width:699px){.onglets>*{flex:1 0 auto;justify-content:center;padding:0 8px}}
 .sous-onglets{display:flex;gap:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--fond);border-bottom:1px solid var(--ligne);padding:7px max(10px,calc((100% - 1192px)/2)) 8px}
-.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets .on{background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets .on:hover{color:var(--or2)}}
+.sous-onglets button{flex:none;min-height:40px;padding:6px 14px;border:0;border-radius:22px;background:none;color:var(--mut);font-weight:600;font-size:15px;white-space:nowrap}.sous-onglets :is(.on,[aria-current]){background:var(--carte);color:var(--or2)}@media(hover:hover){.sous-onglets button:hover{color:var(--texte)}.sous-onglets :is(.on,[aria-current]):hover{color:var(--or2)}}
 /* Page d'une appli */
 :where([data-app]) :where(main){max-width:1208px;margin:0 auto;padding:14px 14px 32px}
 .screen{display:none}.screen.active{display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -218,24 +231,17 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 /* Fenêtres */
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fgrid .full{grid-column:1/-1}@media(max-width:360px){.fgrid{grid-template-columns:1fr}}.split-toggle{flex-direction:row;gap:11px;align-items:start;padding:11px 13px;border-radius:10px;background:var(--fond);font-weight:400;line-height:1.4;cursor:pointer}.split-toggle b{color:var(--texte)}.liste{margin-top:8px}.sp{margin-left:auto}
 body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
-@media(max-width:600px){td.amount .split-badge{display:flex;width:fit-content;margin:4px 0 0}.mcol .lg,#screen-journal :is(.col-cat,.col-grp,.col-act){display:none}.mcol .sm{display:inline}#screen-journal .m-only{display:block}#t-tx td:first-child{white-space:nowrap}
+@media(max-width:600px){.fiches :is(table,tbody){display:block;min-width:0}.fiches thead{display:none}.fiches tr{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 44px;gap:10px;padding:14px 0;border-top:1px solid var(--ligne)}.fiches td{display:block;padding:0;border:0;text-align:left}.fiches td:first-child{grid-area:1/1/2/3}.fiches td:last-child{grid-area:1/3}.fiches td:nth-child(odd):not(:first-child,:last-child){grid-column:2/4}.fiches [data-l]::before{content:attr(data-l);display:block;margin-bottom:3px;font-size:13px;color:var(--mut)}.fiches :is(input,select){width:100%!important;min-width:0;text-align:left!important}td.amount .split-badge{display:flex;width:fit-content;margin:4px 0 0}.mcol .lg,#screen-journal :is(.col-cat,.col-grp,.col-act){display:none}.mcol .sm{display:inline}#screen-journal .m-only{display:block}#t-tx td:first-child{white-space:nowrap}
 .sticky1 :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--carte);padding-right:12px}}
 </style></head>
 <body>
-<nav id="nav" class="onglets">
-    <button data-s="dashboard" class="active">Statut</button>
-    <button data-s="journal">Journal</button>
-    <button data-s="mensuel">Mensuel</button>
-    <button data-s="previsions">Prévisions</button>
-    <button data-s="plan">Plan</button>
-    <button data-s="rangs">Rangs</button>
-    <button data-s="patrimoine">Patrimoine</button>
-  </nav>
+<nav id="nav" class="onglets" aria-label="Rubriques"></nav>
 <main>
 <p class="solde"><span>Solde du mois <b id="top-solde">—</b></span><span>Coffre <b id="top-coffre">—</b></span></p>
 
 <!-- ============ STATUT ============ -->
 <section class="screen active" id="screen-dashboard">
+  <div class="panel" id="d-jour" hidden><h3>À dépenser par jour</h3><p class="kpi"><b id="dj-v"></b><span class="dim" id="dj-q"></span></p><p id="dj-o" class="dim"></p><details class="aide"><summary>Voir le calcul</summary><p id="dj-c" class="dim"></p></details></div>
   <div class="panel hero" id="d-badge">
     <div class="medaille"><span class="lab">Rang</span><b id="d-rank">E</b></div>
     <div class="qui"><span class="player-name" data-prenom></span>
@@ -296,7 +302,7 @@ body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
       <tbody id="t-tx"></tbody>
     </table>
     </div>
-    <div class="empty" id="t-empty" style="display:none">Aucune opération. Touche « Ajouter » pour alimenter le Système.</div>
+    <div class="empty" id="t-empty" style="display:none">Aucune opération. Touche « Ajouter » pour noter la première.</div>
   </div>
 </section>
 
@@ -322,7 +328,7 @@ body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
       <thead><tr><th>Mois</th><th>Revenus</th><th>Dép. essentielles</th><th>Loisirs</th><th>Pro & div.</th><th>Épargné</th><th>Solde</th><th>Taux versé</th><th>Capacité théorique</th></tr></thead>
       <tbody id="h-table"></tbody>
     </table></div>
-    <div class="dim" style="margin-top:10px">Taux versé = épargne versée ÷ revenus. Capacité théorique = (épargne versée + solde restant) ÷ revenus = (revenus − dépenses courantes) ÷ revenus : elle suppose que tout le solde restant est de l'argent épargné.</div>
+    <details class="aide"><summary>Comment lire ces taux</summary><p class="dim">Taux versé = épargne versée ÷ revenus. Capacité théorique = (épargne versée + solde restant) ÷ revenus = (revenus − dépenses courantes) ÷ revenus : elle suppose que tout le solde restant est de l'argent épargné.</p></details>
   </div>
 </section>
 
@@ -382,7 +388,7 @@ body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
 <!-- ============ RANGS ============ -->
 <section class="screen" id="screen-rangs">
   <div class="panel">
-    <h3>Saver Ranks</h3>
+    <h3>Rangs d'épargne</h3>
     <div class="dim" id="ranks-cible" style="margin-bottom:12px"></div>
     <div class="ranks" id="ranks-legend"></div>
   </div>
@@ -402,7 +408,7 @@ body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
   <div class="panel">
     <h3>Patrimoine net</h3>
     <div class="grille" id="pt-kpis"></div>
-    <div class="dim" style="margin-top:10px">Trésorerie = solde du mois en cours (revenus − dépenses − épargne), calculé automatiquement depuis ton journal. Épargne = livrets + placements. Patrimoine net = trésorerie + épargne + autres actifs − dettes. Ces montants sont saisis à la main : ils ne sont pas liés au « coffre » (qui se calcule depuis ton journal).</div>
+    <details class="aide"><summary>D'où viennent ces montants</summary><p class="dim">Trésorerie = solde du mois en cours (revenus − dépenses − épargne), calculé automatiquement depuis ton journal. Épargne = livrets + placements. Patrimoine net = trésorerie + épargne + autres actifs − dettes. Ces montants sont saisis à la main : ils ne sont pas liés au « coffre » (qui se calcule depuis ton journal).</p></details>
   </div>
   <div class="row">
     <div class="panel">
@@ -510,7 +516,7 @@ body:has(:is(.modal-bg,.lvlup).show){overflow:hidden}
     <div class="lu-num" id="lu-num">D</div>
     <div class="lu-sub" id="lu-sub"></div>
     <div class="lu-reward" id="lu-reward"></div>
-    <button class="btn" onclick="document.getElementById('lvlup').classList.remove('show')">Continuer le grind</button>
+    <button class="btn" onclick="document.getElementById('lvlup').classList.remove('show')">Continuer</button>
   </div>
 </div>
 
@@ -526,7 +532,7 @@ const GROUPS = [
 ];
 /* Rangs basés sur l'épargne cumulée en % de la cible fonds d'urgence */
 const RANKS = [
-  {l:'E', name:'Épargnant de rang E', pct:0,   c:pont.rangs.E, title:'Porteur',            desc:'Le grind commence. Chaque euro versé au coffre compte.'},
+  {l:'E', name:'Épargnant de rang E', pct:0,   c:pont.rangs.E, title:'Porteur',            desc:'Le début. Chaque euro versé au coffre compte.'},
   {l:'D', name:'Épargnant de rang D', pct:15,  c:pont.rangs.D, title:'Épargnant confirmé', desc:'15 % de la cible fonds d\'urgence atteints. La machine est lancée.'},
   {l:'C', name:'Épargnant de rang C', pct:30,  c:pont.rangs.C, title:'Élite',              desc:'30 % de la cible atteints. Le matelas de sécurité prend forme.'},
   {l:'B', name:'Épargnant de rang B', pct:50,  c:pont.rangs.B, title:'Vétéran',            desc:'La moitié du fonds d\'urgence est sécurisée.'},
@@ -554,10 +560,10 @@ const DEFAULT_PLAN_ITEMS = [
   {id:'paypal',  t:'Identifier les prélèvements non reconnus',                  l:'Repère-les dans le relevé bancaire et l\'historique des moyens de paiement'},
   {id:'frais',   t:'Contacter la banque au sujet des frais d\'incidents',      l:'Demande un remboursement et vérifie sur le relevé que les frais ne reviennent pas'},
   {id:'assur',   t:'Vérifier les doublons d\'assurance',                       l:'Deux contrats qui couvrent le même risque ?'},
-  {id:'paje',    t:'Vérifier le crédit d\'impôt garde d\'enfant hors domicile', l:'50 % des frais nets (après aides), plafond de 3 500 € de frais par enfant de moins de 6 ans, soit 1 750 € de crédit max.'},
-  {id:'caf',     t:'Simuler la prime d\'activité sur caf.fr',                  l:'Simulation en quelques minutes, sans engagement'},
-  {id:'salaire', t:'Préparer le point salaire / variable avec chiffres',       l:'CA, marges, dossiers gagnés — le levier n°1'},
-  {id:'skool',   t:'Faire le tri dans les abonnements',                        l:'Je continue ou je résilie, pour chacun'},
+  {id:'paje',    t:'Vérifier les crédits d\'impôt possibles',                 l:'Dons, emploi à domicile, frais de garde : la liste est sur impots.gouv.fr'},
+  {id:'caf',     t:'Simuler tes droits aux aides',                            l:'En quelques minutes sur mesdroitssociaux.gouv.fr, sans engagement'},
+  {id:'salaire', t:'Préparer le point salaire / variable avec chiffres',       l:'Tes résultats de l\'année, en chiffres'},
+  {id:'abos',    t:'Faire le tri dans les abonnements',                        l:'Je continue ou je résilie, pour chacun'},
   {id:'carte',   t:'Ajouter au Journal les opérations oubliées',               l:'Compare avec le relevé bancaire du mois'}
 ];
 function defaultPlanItems(doneMap){
@@ -905,6 +911,16 @@ function renderChrome(){
 }
 
 /* ================= RENDER : STATUT ================= */
+/* Le chiffre qui aide à décider. Jarvis le calcule (js/conseils.js) : le même ici, à l'accueil et dans ses réponses. */
+function renderJour(){
+  const a = pont.argent.parJour(), fin = a && new Date(a.fin+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  $('d-jour').hidden = !a; if(!a) return;
+  $('dj-v').textContent = a.reste<0 ? 'Dépassé' : eur(a.par_jour);
+  $('dj-v').style.color = a.reste<0 ? 'var(--bad)' : '';
+  $('dj-q').textContent = a.reste<0 ? 'de '+eur(-a.reste)+' ce mois-ci' : 'jusqu\'au '+fin+', '+eur(a.reste)+' en tout';
+  $('dj-o').textContent = a.reste<0 ? '' : a.par_jour_objectif===null ? (a.objectif_pct ? 'Ton objectif d\'épargne du mois est atteint.' : '') : a.par_jour_objectif<0 ? 'Ton objectif d\'épargne de '+n1(a.objectif_pct)+' % n\'est plus atteignable ce mois-ci.' : eur(a.par_jour_objectif)+' si tu veux aussi mettre '+n1(a.objectif_pct)+' % de côté.';
+  $('dj-c').textContent = a.calcul+'.'+(a.estime ? ' Les revenus attendus sont la moyenne des derniers mois, car ceux de ce mois ne sont pas encore tous notés.' : '')+(a.charges ? ' Une charge à venir est une dépense de même montant, dans la même catégorie, les deux derniers mois, pas encore notée ce mois-ci.' : '');
+}
 function renderDash(){
   const cm = mkey(new Date());
   const a = monthAgg(cm);
@@ -941,22 +957,14 @@ function renderDash(){
 
   // KPIs
   const goalPct = +st.settings.goalPct||20;
-  const tauxCol = a.revenu>0 ? (a.tauxVerse*100>=goalPct?'var(--ok)':'var(--bad)') : 'var(--mut)';
-  const capCol = a.revenu>0 ? (a.taux*100>=goalPct?'var(--ok)':'var(--bad)') : 'var(--mut)';
   const fmtPct = x => n1((x*100))+' %';
-  const now = new Date();
-  const lastDay = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
-  const left = lastDay - now.getDate();
   const kpis = [
     {v: eur(a.revenu), c:'Revenus du mois', col:'var(--ok)'},
     {v: eur(a.depCour), c:'Dépenses courantes', col:'var(--acc)'},
     {v: eur(a.epargne), c:'Épargné ce mois', col:'var(--or2)'},
-    {v: eur(a.solde), c:'Solde du mois', col: a.solde>=0?'var(--ok)':'var(--bad)'},
-    {v: a.revenu>0 ? fmtPct(a.tauxVerse) : '—', c:'Taux d\'épargne versée (obj. '+goalPct+' %)', col:tauxCol},
-    {v: a.revenu>0 ? fmtPct(a.taux) : '—', c:'Capacité d\'épargne théorique', col:capCol},
-    {v: target>0 ? Math.min(999,Math.round(cumul/target*100))+' %' : '—', c:'Fonds d\'urgence', col:'var(--acc2)'},
-    {v: left+' j', c:'Jours restants', col:'var(--mut)'}
+    {v: eur(a.solde), c:'Solde du mois', col: a.solde>=0?'var(--ok)':'var(--bad)'}
   ];
+  renderJour();
   $('d-kpis').innerHTML = kpis.map(k=>'<div class="stat"><div class="v" style="color:'+k.col+'">'+k.v+'</div><div class="c">'+k.c+'</div></div>').join('');
 
   // anneaux de performance
@@ -1026,7 +1034,7 @@ function renderDash(){
     return '<div class="repline"><div class="rt"><b style="color:'+g.c+'">'+g.lab+'</b>'+
       '<span><span class="amount">'+eur(v)+'</span> <span class="pc dim">'+n1(p)+' %</span></span></div>'+
       '<div class="obar" style="--oc:'+g.c+'"><i style="width:'+p+'%"></i></div></div>';
-  }).join('') : '<div class="empty">Aucune dépense ce mois. Le donjon est calme.</div>';
+  }).join('') : '<div class="empty">Aucune dépense ce mois-ci.</div>';
 
   // dernières opérations
   const last = [...st.tx].sort((x,y)=> y.date.localeCompare(x.date) || String(y.id).localeCompare(String(x.id))).slice(0,6);
@@ -1036,7 +1044,7 @@ function renderDash(){
     return '<div class="quest" style="--qc:'+g.c+'"><i class="qi"></i>'+
       '<div class="qt"><b>'+esc(t.label)+'</b><div class="ql">'+esc(c?c.name:'?')+' · '+g.lab+'</div></div>'+
       '<div class="qd"><span class="amount" style="color:'+col+'">'+sign+' '+eur2(v.abs)+(v.neg?' (remboursé)':'')+'</span><br><span class="dim">'+fdate(t.date)+'</span></div></div>';
-  }).join('') : '<div class="empty">Aucune opération enregistrée. Lance le grind, Épargnant.</div>';
+  }).join('') : '<div class="empty">Aucune opération enregistrée.</div>';
 }
 
 /* ================= RENDER : JOURNAL ================= */
@@ -1284,7 +1292,7 @@ function openOverModal(){
 }
 /* Réglages → catégorie : ouvre le Journal filtré sur cette catégorie, tous mois confondus */
 function catGoto(catId){
-  document.querySelector('#nav button[data-s=journal]').click();
+  montrerEcran('journal');
   journalFrom = catId;   /* après le clic : la navigation remet journalFrom à zéro */
   $('f-month').value = ''; $('f-group').value = ''; $('f-cat').value = catId; $('f-search').value = '';
   renderJournal();
@@ -1292,7 +1300,7 @@ function catGoto(catId){
 let journalFrom = null;
 function overGoto(catId){
   $('ov-bg').classList.remove('show');
-  document.querySelector('#nav button[data-s=journal]').click();
+  montrerEcran('journal');
   $('f-month').value = mkey(new Date());
   $('f-group').value = '';
   $('f-cat').value = catId;
@@ -1551,10 +1559,10 @@ function renderPatrimoine(){
   ];
   $('pt-kpis').innerHTML = kp.map(k=>'<div class="stat"><div class="v" style="color:'+k.col+'">'+k.v+'</div><div class="c">'+k.c+'</div></div>').join('');
 
-  $('pt-assets').innerHTML = p.assets.length ? '<div class="tbl-wrap"><table><thead><tr><th>Nom</th><th>Type</th><th class="droite">Valeur (€)</th><th></th></tr></thead><tbody>'+
+  $('pt-assets').innerHTML = p.assets.length ? '<div class="tbl-wrap fiches"><table><thead><tr><th>Nom</th><th>Type</th><th class="droite">Valeur (€)</th><th></th></tr></thead><tbody>'+
     p.assets.map(x=>'<tr><td><input value="'+esc(x.name)+'" onchange="patSet(\'a\',\''+x.id+'\',\'name\',this.value)" style="width:100%;min-width:110px"></td>'+
-      '<td><select onchange="patSet(\'a\',\''+x.id+'\',\'type\',this.value)">'+PAT_TYPES.filter(t3=>t3.k!=='tresorerie').map(t2=>'<option value="'+t2.k+'"'+(t2.k===x.type?' selected':'')+'>'+t2.lab+'</option>').join('')+'</select></td>'+
-      '<td class="droite"><input type="number" step="0.01" value="'+(+x.value||0)+'" onchange="patSet(\'a\',\''+x.id+'\',\'value\',this.value)" style="width:110px;text-align:right"></td>'+
+      '<td data-l="Type"><select onchange="patSet(\'a\',\''+x.id+'\',\'type\',this.value)">'+PAT_TYPES.filter(t3=>t3.k!=='tresorerie').map(t2=>'<option value="'+t2.k+'"'+(t2.k===x.type?' selected':'')+'>'+t2.lab+'</option>').join('')+'</select></td>'+
+      '<td class="droite" data-l="Valeur (€)"><input type="number" step="0.01" value="'+(+x.value||0)+'" onchange="patSet(\'a\',\''+x.id+'\',\'value\',this.value)" style="width:110px;text-align:right"></td>'+
       '<td><button class="icobtn nu" onclick="patDel(\'a\',\''+x.id+'\')" title="Supprimer" aria-label="Supprimer">✕</button></td></tr>').join('')+
     '</tbody></table></div>' : '<div class="empty">Aucun actif. Ajoute tes comptes, livrets, placements…</div>';
 
@@ -1564,14 +1572,14 @@ function renderPatrimoine(){
       '<div class="obar" style="--oc:'+x.c+'"><i style="width:'+Math.max(0,Math.min(100,pc))+'%"></i></div></div>';
   }).join('') : '<div class="empty">Rien à répartir pour l\'instant.</div>';
 
-  $('pt-debts').innerHTML = p.debts.length ? '<div class="tbl-wrap"><table><thead><tr><th>Nom</th><th class="droite">Capital restant (€)</th><th class="droite">Mensualité (€)</th><th>Échéance</th><th>Restant</th><th></th></tr></thead><tbody>'+
+  $('pt-debts').innerHTML = p.debts.length ? '<div class="tbl-wrap fiches"><table><thead><tr><th>Nom</th><th class="droite">Capital restant (€)</th><th class="droite">Mensualité (€)</th><th>Échéance</th><th>Restant</th><th></th></tr></thead><tbody>'+
     p.debts.map(d=>{
       const ml = monthsLeft(d.end);
       return '<tr><td><input value="'+esc(d.name)+'" onchange="patSet(\'d\',\''+d.id+'\',\'name\',this.value)" style="width:100%;min-width:110px"></td>'+
-      '<td class="droite"><input type="number" step="0.01" min="0" value="'+(+d.capital||0)+'" onchange="patSet(\'d\',\''+d.id+'\',\'capital\',this.value)" style="width:120px;text-align:right"></td>'+
-      '<td class="droite"><input type="number" step="0.01" min="0" value="'+(+d.monthly||0)+'" onchange="patSet(\'d\',\''+d.id+'\',\'monthly\',this.value)" style="width:100px;text-align:right"></td>'+
-      '<td><input type="month" value="'+esc(d.end||'')+'" onchange="patSet(\'d\',\''+d.id+'\',\'end\',this.value)"></td>'+
-      '<td class="dim">'+(ml===null?'—':(ml===0?'échéance atteinte':ml+' mois'))+'</td>'+
+      '<td class="droite" data-l="Capital restant (€)"><input type="number" step="0.01" min="0" value="'+(+d.capital||0)+'" onchange="patSet(\'d\',\''+d.id+'\',\'capital\',this.value)" style="width:120px;text-align:right"></td>'+
+      '<td class="droite" data-l="Mensualité (€)"><input type="number" step="0.01" min="0" value="'+(+d.monthly||0)+'" onchange="patSet(\'d\',\''+d.id+'\',\'monthly\',this.value)" style="width:100px;text-align:right"></td>'+
+      '<td data-l="Échéance"><input type="month" value="'+esc(d.end||'')+'" onchange="patSet(\'d\',\''+d.id+'\',\'end\',this.value)"></td>'+
+      '<td class="dim" data-l="Restant">'+(ml===null?'—':(ml===0?'échéance atteinte':ml+' mois'))+'</td>'+
       '<td><button class="icobtn nu" onclick="patDel(\'d\',\''+d.id+'\')" title="Supprimer" aria-label="Supprimer">✕</button></td></tr>';
     }).join('')+'</tbody></table></div>'+
     '<div class="dim" style="margin-top:8px">Mensualités cumulées : <b>'+eur(T.mens)+'</b> / mois.</div>'
@@ -1592,50 +1600,50 @@ function sumMonthCats(mk, ids){
 function planQuest(g){
   return '<div class="quest" style="--qc:'+g.c+'"><i class="qi"></i>'+
     '<div class="qt"><b>'+g.t+'</b><div class="ql">'+g.sub+'</div>'+
-    '<div class="obar" style="--oc:'+g.c+'"><i style="width:'+Math.max(0,Math.min(100,g.pct))+'%"></i></div></div>'+
-    '<div class="qd" style="color:'+(g.done?'var(--ok)':'var(--dim)')+'">'+(g.done?'Accompli':Math.round(Math.max(0,Math.min(100,g.pct)))+' %')+'</div></div>';
+    (g.pct==null ? '' : '<div class="obar" style="--oc:'+g.c+'"><i style="width:'+Math.max(0,Math.min(100,g.pct))+'%"></i></div>')+'</div>'+
+    '<div class="qd" style="color:'+(g.done?'var(--ok)':'var(--dim)')+'">'+(g.done?'Accompli':g.pct==null?'En cours':Math.round(Math.max(0,Math.min(100,g.pct)))+' %')+'</div></div>';
 }
 function renderPlan(){
   const cm = mkey(new Date());
   $('pl-month').textContent = mlabel(cm);
   /* « Frais bancaire », « Frais bancaires », « Frais bancaires joint », « Agios »… */
   const feesIds = catIdsByRe(/frais\s*banc|agios/i);
-  const fdjId = catIdsByRe(/\bfdj\b/i)[0] || null, aboId = catIdByName('Abonnements');
-  /* dette : toute catégorie dont le nom contient « remboursement » (ex. « remboursement Nadège ») */
+  const jeu = st.cats.find(c=>/\bfdj\b|loterie|jeux d.argent|paris sportif/i.test(c.name)), aboId = catIdByName('Abonnements');
   const rembIds = st.cats.filter(c=>/remboursement/i.test(c.name)).map(c=>c.id);
   const fees = sumMonthCats(cm, feesIds);
-  const fdj = fdjId ? sumMonthCats(cm, [fdjId]) : 0;
+  const mise = jeu ? sumMonthCats(cm, [jeu.id]) : 0;
   const abo = aboId ? sumMonthCats(cm, [aboId]) : 0;
 
-  // dette Nadège : mensualité la plus avancée trouvée dans les libellés « n/60 »
-  let detteN = 0, detteTot = 60, detteMens = 200;
+  /* Dettes : le reste à payer vient de Patrimoine. À défaut, de la mensualité la plus avancée trouvée dans les libellés « 12/60 ». */
+  let detteN = 0, detteTot = 0, detteMens = 0;
   st.tx.forEach(t=>{
     if(rembIds.indexOf(t.cat)>=0){
-      const m = String(t.label).match(/(\d{1,2})\s*\/\s*(\d{2,3})/);
-      if(m && +m[1] > detteN){ detteN = +m[1]; detteTot = +m[2]; detteMens = +t.amount||200; }
+      const m = String(t.label).match(/(\d{1,3})\s*\/\s*(\d{2,3})/);
+      if(m && +m[1] > detteN && +m[1] <= +m[2]){ detteN = +m[1]; detteTot = +m[2]; detteMens = +t.amount||0; }
     }
   });
-  const detteReste = Math.max(0, (detteTot - detteN) * detteMens);
+  const dettes = st.patrimoine.debts, notee = dettes.length>0;
+  const detteReste = notee ? dettes.reduce((s,d)=>s+(+d.capital||0),0) : (detteTot-detteN)*detteMens;
 
   const matelas = +st.plan.matelas||0, cible = Math.max(1, +st.plan.matelasCible||500);
   const goals = [
-    {t:'Constituer le matelas de sécurité', ico:'🛡',
+    {t:'Constituer le matelas de sécurité',
      sub:'<span class="amount">'+eur(matelas)+'</span> / '+eur(cible)+' — à jour : '+
          '<input type="number" min="0" step="10" value="'+matelas+'" onchange="planSetMatelas(this.value)"> €',
      pct: matelas/cible*100, c:'var(--or2)', done: matelas>=cible},
-    {t:'Mois sans frais bancaires', ico:'◎',
-     sub: fees>0 ? eur2(fees)+' de frais ce mois — le découvert se paie' : 'Aucun frais ce mois. Le Système approuve.',
+    feesIds.length && {t:'Mois sans frais bancaires',
+     sub: fees>0 ? eur2(fees)+' de frais ce mois' : 'Aucun frais ce mois.',
      pct: fees>0 ? Math.max(0, 100 - fees/30*100) : 100, c: fees>0?'var(--bad)':'var(--ok)', done: fees===0},
-    {t:'Solder la dette (Nadège)', ico:'⛓',
-     sub: detteN>0 ? detteN+'/'+detteTot+' mensualités payées — reste '+eur(detteReste) : 'Aucune mensualité détectée (libellés « n/60 »).',
-     pct: detteN/detteTot*100, c:'var(--acc2)', done: detteN>=detteTot},
-    {t:'Zéro FDJ ce mois', ico:'♠',
-     sub: fdj>0 ? eur2(fdj)+' joués ce mois (≈ '+eur(fdj*12)+'/an à ce rythme)' : 'Rien joué ce mois.',
-     pct: fdj>0 ? 0 : 100, c: fdj>0?'var(--warn)':'var(--ok)', done: fdj===0},
-    {t:'Abonnements ≤ 45 € / mois', ico:'▦',
-     sub:'Ce mois : '+eur2(abo)+' — audite ce que tu n\'utilises plus.',
+    (notee || detteTot>0) && {t:'Solder les dettes',
+     sub: [detteTot>0 && detteN+' mensualités payées sur '+detteTot, detteReste>0 && 'reste '+eur(detteReste)+(notee && dettes.length>1 ? ' pour '+dettes.length+' dettes' : '')].filter(Boolean).join(', ') || 'Tout est remboursé.',
+     pct: detteTot>0 ? detteN/detteTot*100 : detteReste>0 ? null : 100, c:'var(--acc2)', done: detteReste<=0},
+    jeu && {t:'Zéro « '+esc(jeu.name)+' » ce mois',
+     sub: mise>0 ? eur2(mise)+' ce mois (≈ '+eur(mise*12)+' par an à ce rythme)' : 'Rien ce mois.',
+     pct: mise>0 ? 0 : 100, c: mise>0?'var(--warn)':'var(--ok)', done: mise===0},
+    aboId && {t:'Abonnements ≤ 45 € / mois',
+     sub:'Ce mois : '+eur2(abo)+'.',
      pct: abo<=45 ? 100 : Math.max(0, 45/abo*100), c: abo<=45?'var(--ok)':'var(--warn)', done: abo<=45}
-  ];
+  ].filter(Boolean);
   $('pl-goals').innerHTML = goals.map(planQuest).join('');
 
   // parcours en 4 étapes : une seule à la fois
@@ -1645,7 +1653,7 @@ function renderPlan(){
   const cumulEp = cumulSavings(), cibleEF = targetEF();
   const steps = [
     {n:'Étape 1', t:'Matelas de sécurité', s:'Garder '+eur(cible)+' d\'avance sur le compte pour ne plus jamais payer d\'agios.', done: matelas>=cible},
-    {n:'Étape 2', t:'Solder les dettes', s: detteReste>0 ? 'Reste '+eur(detteReste)+' — chaque mensualité libère du revenu.' : 'Plus aucune mensualité à rembourser.', done: detteReste<=0},
+    {n:'Étape 2', t:'Solder les dettes', s: detteReste>0 ? 'Reste '+eur(detteReste)+'. Chaque mensualité libère du revenu.' : notee || detteTot>0 ? 'Plus rien à rembourser.' : 'Aucune dette notée dans Patrimoine.', done: detteReste<=0},
     {n:'Étape 3', t:'Épargne automatique', s: objEp>0 ? 'Virer '+eur(objEp)+' le lendemain de la paie, sans y penser.' : 'Programmer un virement dès la paie.', done: objEp>0 && am.epargne>=objEp},
     {n:'Étape 4', t:'Investir', s: cibleEF>0 ? 'Une fois le fonds d\'urgence complet ('+eur(cibleEF)+').' : 'Quand le fonds d\'urgence est complet.', done: cibleEF>0 && cumulEp>=cibleEF}
   ];
@@ -1692,7 +1700,7 @@ function renderPlan(){
 function planSetMatelas(v){
   st.plan.matelas = Math.max(0, parseFloat(v)||0);
   save(); sndTick();
-  if(st.plan.matelas >= (+st.plan.matelasCible||500)) toast('Matelas complet — le découvert ne te touchera plus. Cap sur le Cofidis.');
+  if(st.plan.matelas >= (+st.plan.matelasCible||500)) toast('Matelas complet — le découvert ne te touchera plus. Cap sur la suite.');
   renderPlan();
 }
 function planToggle(id){
@@ -1865,19 +1873,15 @@ topGuard();
 window.addEventListener('pageshow', e=>{ if(e.persisted){ topGuard(); } });
 
 /* ================= NAV ================= */
-document.querySelectorAll('#nav button').forEach(b=>{
-  b.addEventListener('click',()=>{
-    journalFrom = null;
-    document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));
-    b.classList.add('active');
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-    $('screen-'+b.dataset.s).classList.add('active');
-    curScreen = b.dataset.s;
-    renderScreen(curScreen);
-    scrollTop();
-    sndOpen();
-  });
-});
+function montrerEcran(s){
+  journalFrom = null;
+  document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('active', e.id==='screen-'+s));
+  curScreen = s; montrer(s);
+  renderScreen(s);
+  scrollTop();
+}
+const montrer = pont.onglets([['Statut',{dashboard:'Statut'}],['Journal',{journal:'Journal'}],['Mois',{mensuel:'Bilan',previsions:'Prévisions'}],['Plan',{plan:'Étapes',rangs:'Rangs'}],['Patrimoine',{patrimoine:'Patrimoine'}]], s=>{ montrerEcran(s); sndOpen(); });
+montrer('dashboard');
 $('btn-add').onclick = ()=>openModal();
 $('f-month').onchange = renderJournal;
 $('f-group').onchange = renderJournal;
@@ -1951,7 +1955,7 @@ if(st.tx.length===0) setTimeout(()=>toast('Bienvenue, Épargnant. Enregistre ta 
     catOrdre(mode) { if (!["manual", "alpha", "count"].includes(mode)) throw new Error("Ordre inconnu."); if (mode === "manual") st.cats = GROUPS.flatMap(g => sortedCats(g.k)); st.settings.catSort = mode; fini(); return mode }, // « à la main » part de l'ordre affiché
     effacer() { magasin.removeItem(KEY); st = load(); save(); renderAll() }
   }, {
-    aller(e) { document.querySelector("#nav button[data-s=" + e + "]")?.click() },
+    aller(e) { montrerEcran(e) },
     operations(id) { catGoto(id) },
     categorie(nom) { const n = nu(nom), c = st.cats.find(c => c.id === nom) || st.cats.find(c => nu(c.name) === n) || st.cats.filter(c => nu(c.name).includes(n))[0]; return c ? { id: c.id, nom: c.name, groupe: c.group } : null },
     /* Même montant, même jour, même catégorie : l'appli prévient d'un doublon, Jarvis aussi. */
