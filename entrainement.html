@@ -65,11 +65,18 @@
     window.requestAnimationFrame = fn => { const id = ++n; if (visible) lancer(id, fn); else attente.set(id, fn); return id };
     window.cancelAnimationFrame = id => { attente.delete(id); if (vifs.has(id)) { caf(vifs.get(id)); vifs.delete(id) } };
 
+    /* Nouvel appui sur l'onglet de l'appli, dans la barre de Jarvis : ses fenêtres se ferment, son premier écran revient, en haut. */
+    function debut(premier) {
+      for (let i = 0; i < 3; i++) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); // chaque appli ferme ainsi la fenêtre du dessus
+      if ((this.ici?.() ?? pont.ici) === premier) return scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+      this.aller(premier); scrollTo({ top: 0, behavior: "instant" });
+    }
+
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
       argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
-      enregistrer: (nom, blob) => J.enregistrer(nom, blob),
+      dansClaude: J.dansClaude, enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
       /* Cinq onglets au plus : les écrans voisins partagent un onglet, avec une seconde rangée. G : [nom, { écran: nom }, si] ; ouvre(écran) l'affiche. Rend montrer(écran), à appeler à chaque changement (sans écran : l'onglet « si » a changé). */
@@ -77,11 +84,11 @@
         const nav = document.getElementById("nav"), sous = document.createElement("div"), vus = G.map(g => Object.keys(g[1])[0]); let ici = null; sous.className = "sous-onglets"; sous.id = "sous"; nav.after(sous);
         const bouton = (e, t, la) => `<button type="button" data-s="${e}"${la ? ' aria-current="page"' : ""}>${t}</button>`, poser = (el, h) => { if (el._h !== h) el.innerHTML = el._h = h };
         for (const el of [nav, sous]) el.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) ouvre(b.dataset.s) });
-        return e => { ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
+        return e => { ici = pont.ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
           poser(nav, G.map((g, j) => g[2] && !g[2]() && j !== i ? "" : bouton(vus[j], g[0], j === i)).join("")); const E = i < 0 ? [] : Object.entries(G[i][1]); sous.hidden = E.length < 2; poser(sous, E.length < 2 ? "" : E.map(([k, t]) => bouton(k, t, k === ici)).join("")) };
       },
       /* Ce que Jarvis peut faire ici (agit : compte comme un geste de l'utilisateur) et ce qu'il peut seulement lire ou montrer. */
-      offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
+      offrir(agit, montre = {}) { const B = { debut, ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
     /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
@@ -201,6 +208,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .lvlup-box,.restover-box{position:relative;overflow:visible;text-align:center;width:min(420px,100%);padding:28px 20px}.lu-title,.restover-title{font:600 24px/1.2 var(--titre)}.lu-num{font:600 72px/1.15 var(--titre);color:var(--or2)}.lu-sub,.restover-sub{color:var(--mut)}.restover-sub{margin:4px 0 18px}.lu-reward{color:var(--or2);margin:8px 0 20px}
 .lu-part{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--or);animation:part 1.4s ease-out forwards}@keyframes part{to{opacity:0;transform:translate(var(--dx),var(--dy))}}
 .toast,#ts{position:fixed;inset-inline:12px;bottom:16px;margin-inline:auto;width:fit-content;max-width:520px;z-index:100;background:var(--texte);color:var(--fond);font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}.toast.show,#ts.s{opacity:1;transform:none}
+/* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
+.avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
+.fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
 </style>
 <style>
 /* Sport : ce que commun.css ne sait pas faire. */
@@ -282,7 +292,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
       <button class="btn ghost sm" id="bw-goal" title="Prise de masse, recomposition ou sèche">Objectif</button></div></div>
     <p class="dim" id="bw-goaltxt"></p>
     <div id="d-body"></div>
-    <div class="saisie"><label class="fld">Poids (kg)<input id="bw-input" type="number" inputmode="decimal" step="0.1" min="30" max="200" placeholder="79.2"></label>
+    <div class="saisie"><label class="fld">Poids (kg)<input id="bw-input" type="number" inputmode="decimal" step="0.1" min="30" max="200" placeholder="75"></label>
       <label class="fld">Date<input id="bw-date" type="date"></label>
       <button class="btn" id="bw-add">Enregistrer</button></div>
     <div class="saisie"><label class="fld">Tour de taille (cm)<input id="wa-input" type="number" inputmode="decimal" step="0.1" min="40" max="200" placeholder="81.5"></label>
@@ -413,7 +423,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
     <p class="muted">
     <b>Format :</b> 3 séances de 60' à la maison (≈ 8' d'échauffement + ≈ 50' de travail), <b>corps entier</b> : chaque muscle est travaillé 2 à 3 fois par semaine.<br>
     <b>Matériel :</b> haltères réglables (2 × 12 kg ou 1 × 16 kg) et élastiques. Ni barre ni banc : une chaise et le canapé servent d'appui. Les élastiques s'ancrent en hauteur (porte) ou en bas (pied de meuble lourd).<br>
-    <b>Contraintes :</b> pas de squat complet (mobilité de cheville), zéro saut. Les jambes passent par des exercices où le tibia reste vertical ou où c'est la hanche qui travaille : squat espagnol, SDT roumain, pont fessier, leg extension et leg curl élastiques, plus la fente bulgare limitée à l'amplitude que ta cheville permet.<br>
+    <b>Choix du programme :</b> ni squat complet ni saut, pour ménager les chevilles. Les jambes passent par des exercices où le tibia reste vertical ou où c'est la hanche qui travaille : squat espagnol, SDT roumain, pont fessier, leg extension et leg curl élastiques, plus la fente bulgare limitée à l'amplitude que ta cheville permet.<br>
     <b>Charges légères :</b> avec 12-16 kg, beaucoup de séries se feront entre 12 et 25 reps. Pour la prise de muscle, ça marche si la série se termine près de l'échec (RIR 0-2) : charges légères et lourdes donnent une hypertrophie comparable (Schoenfeld et al. 2017, méta-analyse, JSCR 31(12)). La force maximale, elle, progresse davantage avec des charges lourdes : elle reviendra en salle. À 20 % du max, c'est moins efficace qu'entre 40 et 80 % (Lasevicius et al. 2018, EJSS 18(6)) : d'où les variantes plus dures plutôt que des reps à l'infini.<br>
     <b>Progression, dans cet ordre :</b> ① des reps dans la fourchette ② haut de fourchette sur toutes les séries au RIR cible → haltère +1 cran ③ charge max atteinte → durcis : descente en 3", pause, unilatéral, élastique en plus, variante plus dure. L'appli te le rappelle (en vert ou en orange).<br>
     <b>Gain de temps :</b> supersets sur l'isolation — à volume égal, ils réduisent nettement la durée de séance (Iversen et al. 2021, revue, Sports Med 51(10)).<br>
@@ -457,7 +467,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
   <div class="note" data-prog="hautbas">
     <b>Règles d'enchaînement :</b><br>
     • <b>Alterne Haut et Bas</b> — jamais deux séances du bas consécutives : 48 h minimum entre Bas A (épaulé) et Bas B (RDL), ils partagent les mêmes ischios et le même bas du dos.<br>
-    • <b>Jamais d'haltérophilie sur mauvaise nuit</b> — c'est le premier exercice à sauter, pas le dernier : la technique se dégrade avant la force. Nuit coupée → tu démarres directement à l'exercice 2.<br>
+    • <b>Jamais d'haltérophilie sur mauvaise nuit</b> — c'est le premier exercice à sauter, pas le dernier : la technique se dégrade avant la force. Nuit courte → tu démarres directement à l'exercice 2.<br>
     • <b>Semaine type :</b> Lun Haut A · Mar Bas A · Jeu Haut B · Ven Bas B. Décale librement, l'ordre Haut→Bas→Haut→Bas est ce qui compte.<br>
     • Si tu ne peux faire que 3 séances une semaine : garde Haut A, Bas A et Haut B (les deux lourds + le tirage).
   </div>
@@ -618,7 +628,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
       <ul>
         <li>Note charge + reps réelles à chaque série — c'est la base de la double progression et des records.</li>
         <li>Onglet <b>Archives</b> : la courbe 1RM estimé par exercice te dit si tu progresses vraiment, au-delà du ressenti.</li>
-        <li>Pèse-toi le matin à jeun, idéalement chaque jour ; c'est la <b>tendance lissée</b> (onglet Statut) qui compte, pas le chiffre du jour. Cible +0,25 à 0,5 %/sem (≈ +0,2 à 0,4 kg à 79 kg). Tour de taille 1 fois par semaine.</li>
+        <li>Pèse-toi le matin à jeun, idéalement chaque jour ; c'est la <b>tendance lissée</b> (onglet Statut) qui compte, pas le chiffre du jour. Cible +0,25 à 0,5 %/sem ; l'équivalent en kilos, d'après ton poids, est dans Statut. Tour de taille 1 fois par semaine.</li>
         <li>Jalons : photo #1 fin d'accumulation (Sem 5), photo #2 + tests PR au pic (Sem 10-11), photo finale Sem 12.</li>
       </ul>
 
@@ -629,7 +639,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
   <details class="panel ref">
     <summary>Nutrition et récupération</summary>
     <div class="rbody">
-      <p><b>Profil :</b> 1m75 · 79 kg · 33 ans · ex-haltérophile · boulot sédentaire 8 h/j · 3-4 séances/sem. <b>Objectif :</b> physique athlétique plein, abdos visibles. <b>Orientation :</b> prise de masse propre (lean bulk) — déjà sec, on construit du muscle en gardant les abdos.</p>
+      <p><b>Objectif :</b> physique athlétique plein, abdos visibles. <b>Orientation :</b> prise de masse propre (lean bulk) : on construit du muscle en gardant les abdos.</p>
 
       <h4>1 · Calories &amp; macros (point de départ)</h4>
       <p>Maintenance estimée : ~2 400-2 700 kcal/j. <b>Cible lean bulk : ~2 750 kcal/jour.</b></p>
@@ -639,26 +649,26 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
         <tr><td>Glucides</td><td>360 g</td><td>1 440</td><td>carburant + muscles pleins</td></tr>
         <tr><td>Lipides</td><td>75 g</td><td>675</td><td>~0,9 g/kg, plancher hormonal</td></tr>
       </table></div>
-      <p><b>La règle qui fait le travail :</b> pèse-toi le matin à jeun, regarde la <b>tendance</b> et le <b>verdict</b> (onglet Statut). Cible <b>+0,25 à 0,5 %/sem</b>, soit ≈ +0,2 à 0,4 kg/sem à 79 kg (Iraki et al. 2019). &gt;0,4 kg/sem &rarr; -150-200 kcal (glucides). Aucune prise sur 2-3 sem &rarr; +200 kcal (glucides). Alternative : recomposition à maintenance (~2 550 kcal, ~300 g glucides). <b>Passage aux séances de 60' en salle :</b> séances plus longues et plus lourdes qu'au bureau — la dépense remonte un peu. Ne recalcule rien : la tendance ci-dessus ajuste toute seule. Le poids saisi dans l'onglet Statut alimente directement cette règle.</p>
+      <p><b>La règle qui fait le travail :</b> pèse-toi le matin à jeun, regarde la <b>tendance</b> et le <b>verdict</b> (onglet Statut). Cible <b>+0,25 à 0,5 %/sem</b> (Iraki et al. 2019) ; l'équivalent en kilos, d'après ton poids, s'affiche dans Statut. Plus de 0,5 %/sem &rarr; -150-200 kcal (glucides). Aucune prise sur 2-3 sem &rarr; +200 kcal (glucides). Alternative : recomposition à maintenance (~2 550 kcal, ~300 g glucides). <b>Passage aux séances de 60' en salle :</b> séances plus longues et plus lourdes, la dépense remonte un peu. Ne recalcule rien : la tendance ci-dessus ajuste toute seule. Le poids saisi dans l'onglet Statut alimente directement cette règle.</p>
 
       <h4>2 · Répartition sur la journée</h4>
       <ul>
         <li>Protéines : 3-4 repas (~30-40 g chacun).</li>
         <li>Glucides : concentrés autour de l'entraînement (avant + après).</li>
-        <li>Avant le coucher : 30-40 g de caséine (fromage blanc, skyr) — synthèse nocturne, utile vu les nuits coupées.</li>
+        <li>Avant le coucher : 30-40 g de caséine (fromage blanc, skyr) — synthèse nocturne, utile quand les nuits sont courtes.</li>
       </ul>
 
       <h4>3 · NEAT — levier prioritaire</h4>
       <ul>
         <li>Cible : <b>8 000-10 000 pas/jour.</b></li>
-        <li>Marche au déj, un arrêt plus tôt, escaliers, 5 min/heure assise, balade avec la poussette.</li>
+        <li>Marche au déj, un arrêt plus tôt, escaliers, 5 min/heure assise, balade.</li>
         <li>Effet : récupère des centaines de kcal/j, améliore la sensibilité à l'insuline — sans toucher à l'assiette.</li>
       </ul>
 
       <h4>4 · Sommeil</h4>
       <ul>
-        <li>Cible 7-9 h, horaires réguliers même nuits coupées.</li>
-        <li>Sieste 20-30 min quand possible (sieste du petit).</li>
+        <li>Cible 7-9 h, horaires réguliers, même après une nuit courte.</li>
+        <li>Sieste 20-30 min quand possible.</li>
         <li>Chambre fraîche et sombre, écrans coupés avant le coucher.</li>
         <li>Une nuit blanche : testostérone ~-24 %, synthèse protéique ~-18 % le lendemain &rarr; d'où l'autorégulation.</li>
       </ul>
@@ -971,7 +981,7 @@ function defaultState(){
   return { sessions:defaultMaison(), prog:'maison', progVersion:7, archive:[], active:null, lastLevel:null, progStart:null, bodyLog:[] };
 }
 /* ====== POIDS DE CORPS ====== */
-const BODY_DEFAULT=79;
+const BODY_DEFAULT=75; // valeur neutre, utilisée seulement tant qu'aucune pesée n'est saisie
 /* currentBodyweight() et bodyAt() : voir le module POIDS DE CORPS (tendance lissée) */
 /* ====== EXERCICES AU POIDS DE CORPS ======
    Détection par mot-clé (utilisée quand l'exercice n'a pas de drapeau bw explicite).
@@ -2215,9 +2225,16 @@ function dismissRestAlarm(){
 /* Fenêtres de temps dérivées de LEVELS + etaFor (xpWeek() du programme actif) : une seule source, plus de chiffres contradictoires. */
 function rankSpan(r){
   const ls=LEVELS.filter(l=>l.rank===r),a=ls[0],b=ls[ls.length-1],nx=LEVELS[LEVELS.indexOf(b)+1];
-  const lv=a.level===b.level?'niveau '+a.level:'niveaux '+a.level+' à '+b.level;
-  if(a.xpMin<=0)return 'point de départ, '+lv;
-  return (nx?'≈ '+etaFor(a.xpMin)+' → '+etaFor(nx.xpMin):'≈ dès le '+etaFor(a.xpMin))+' · '+lv;
+  const lv=a.level===b.level?'niveau\u00a0'+a.level:'niveaux\u00a0'+a.level+'\u00a0à\u00a0'+b.level; // insécables : jamais « niveaux 13 » en fin de ligne et « à 15 » dessous
+  if(a.xpMin<=0)return lv+', point de départ';
+  return lv+', '+quandRang(a.xpMin,nx&&nx.xpMin);
+}
+/* « semaines 2 à 7 environ », « de la semaine 7 au mois 4 environ », « dès le mois 12 environ » */
+function quandRang(de,vers){
+  const lu=x=>{const[u,n]=etaFor(x).split(' ');return{m:u==='mois',n};},a=lu(de),b=vers==null?null:lu(vers),fin='\u00a0environ';
+  if(!b)return 'dès '+(a.m?'le mois':'la semaine')+'\u00a0'+a.n+fin;
+  if(a.m!==b.m)return 'de la semaine\u00a0'+a.n+' au mois\u00a0'+b.n+fin;
+  return (a.m?'mois':a.n===b.n?'semaine':'semaines')+'\u00a0'+a.n+(a.n===b.n?'':'\u00a0à\u00a0'+b.n)+fin;
 }
 const RANK_INFO=['S','A','B','C','D','E'].map(r=>({r,c:RANK_COLORS[r],get d(){return RANK_TITLES[r]+', '+rankSpan(r);}}));
 function etaFor(xpMin){

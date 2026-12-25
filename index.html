@@ -111,6 +111,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .lvlup-box,.restover-box{position:relative;overflow:visible;text-align:center;width:min(420px,100%);padding:28px 20px}.lu-title,.restover-title{font:600 24px/1.2 var(--titre)}.lu-num{font:600 72px/1.15 var(--titre);color:var(--or2)}.lu-sub,.restover-sub{color:var(--mut)}.restover-sub{margin:4px 0 18px}.lu-reward{color:var(--or2);margin:8px 0 20px}
 .lu-part{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--or);animation:part 1.4s ease-out forwards}@keyframes part{to{opacity:0;transform:translate(var(--dx),var(--dy))}}
 .toast,#ts{position:fixed;inset-inline:12px;bottom:16px;margin-inline:auto;width:fit-content;max-width:520px;z-index:100;background:var(--texte);color:var(--fond);font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}.toast.show,#ts.s{opacity:1;transform:none}
+/* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
+.avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
+.fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
 </style>
 <style>
 /* Jarvis lui-même : accueil, réglages, assistant. Couleurs, écritures, boutons et champs viennent de commun.css. */
@@ -561,25 +564,28 @@ async function enregistrer(nom, blob) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true }
   $("#ft-nom").textContent = nom; $("#ft-texte").value = await blob.text(); $("#df").showModal(); return false;
 }
-window.Jarvis = { lire, ecrire: ecrireAppli, effacer: effacerAppli, confirmer: t => confirmer(t), dire, enregistrer, couleurs: () => COUL, prenom: () => PRENOM, sons: () => SONS, copie: garderVersion, reglages: s => ouvrir("reglages", s), visible: a => visible(a), ecranVoulu: a => ecranVoulu(a), pret: (a, J, w) => appliPrete(a, J, w), signaler: (a, x) => signaler(a, x), parJour: () => { const a = aDepenser(); return a && { ...a, calcul: calculDit(a) } }, depensesCourses: (du, au) => depensesCourses(du, au), noterTicket: m => noterTicket(m) };
+window.Jarvis = { dansClaude: !!window.claude, lire, ecrire: ecrireAppli, effacer: effacerAppli, confirmer: t => confirmer(t), dire, enregistrer, couleurs: () => COUL, prenom: () => PRENOM, sons: () => SONS, copie: garderVersion, reglages: s => ouvrir("reglages", s), visible: a => visible(a), ecranVoulu: a => ecranVoulu(a), pret: (a, J, w) => appliPrete(a, J, w), signaler: (a, x) => signaler(a, x), parJour: () => { const a = aDepenser(); return a && { ...a, calcul: calculDit(a) } }, depensesCourses: (du, au) => depensesCourses(du, au), noterTicket: m => noterTicket(m) };
 addEventListener("visibilitychange", () => { if (document.hidden) vider() }); addEventListener("pagehide", vider);
 </script><script>
 "use strict";
 /* ============ Les vraies applis, chacune dans son cadre ============ */
 /* F[appli] : son cadre, sa fenêtre et ses actions (apps/actions/). Une fois ouvert, un cadre reste en vie : on retrouve l'appli où on l'a laissée. */
 const F = {}, voulu = {}, attend = {};
+/* Les écrans de chaque appli. Le premier est son accueil. */
 const EC = { hub: { o: "Aujourd'hui", n: "Notes", w: "Semaine", q: "Quêtes", s: "Shugyo", y: "Année et objectifs" }, quetes: { dashboard: "Statut", week: "Semaine", progression: "Progrès", history: "Archives", guide: "Règles" },
   train: { dashboard: "Statut", train: "Séance en cours", sessions: "Séances", guide: "Guide", activity: "Calendrier", history: "Archives", progression: "Progrès" },
   fin: { dashboard: "Statut", journal: "Journal", mensuel: "Bilan par mois", previsions: "Prévisions", plan: "Plan", rangs: "Rangs", patrimoine: "Patrimoine" },
   chess: { jour: "Aujourd'hui", parcours: "Parcours", tactique: "Tactique", ouvertures: "Ouvertures", finales: "Finales", jouer: "Partie", analyse: "Analyse", progres: "Progrès" },
   courses: { menus: "Menus", recettes: "Recettes", courses: "Liste de courses", "budget-mois": "Budget", reperes: "Repères" } };
+/* Des fenêtres précises, ouvertes par leur nom : l'écran où elles vivent, puis l'action qui les ouvre. */
+const FENETRES = { fin: { releve: ["journal", "Importer un relevé bancaire"] }, hub: { calendrier: ["w", "Calendrier du téléphone"] } };
 let vue = "accueil"; // accueil, reglages, ou une appli
 const large = matchMedia("(min-width:1000px)");
 const cadreDe = k => APPS[k]?.dans || k, visible = k => vue === cadreDe(k) && !document.hidden, ecranVoulu = k => { const e = voulu[k]; if (k === "hub") delete voulu.hub; return e };
 
 function charger(k) {
   k = cadreDe(k); if (!APPS[k] || F[k]?.el || attente || !ouvrable(k)) return;
-  const el = document.createElement("iframe"); el.title = APPS[k].t; el.allow = "clipboard-write; fullscreen; autoplay; screen-wake-lock"; el.dataset.app = k; el.src = APPS[k].page;
+  const el = document.createElement("iframe"); el.title = APPS[k].t; el.allow = "clipboard-read; clipboard-write; fullscreen; autoplay; screen-wake-lock"; el.dataset.app = k; el.src = APPS[k].page;
   F[k] = { el }; $("#cadres").append(el); el.classList.toggle("on", vue === k);
 }
 function appliPrete(k, J, win) {
@@ -602,10 +608,16 @@ function recharger(k) {
 function ouvrir(k, ecran) {
   if (k === "jarvis") return parler(true);
   if (k === "reglages") { section = SECTIONS[ecran] ? ecran : null; if (!large.matches) parler(false) }
+  const fen = FENETRES[k]?.[ecran] && ecran; if (fen) ecran = FENETRES[k][fen][0];
   const c = cadreDe(k); if (c !== vue) document.querySelectorAll("dialog[open]").forEach(d => d.close());
   if (ecran && APPS[k]) { if (F[k]?.J) { try { F[k].J.aller(ecran) } catch {} } else voulu[k] = ecran; }
   if (k === "quetes") { if (F.hub?.J) F.hub.J.aller("q"); else voulu.hub = "q" }
-  aller(c);
+  aller(c); if (fen && ouvrable(k)) agir(k, fen).catch(e => avis(e.message));
+}
+/* Nouvel appui sur l'onglet déjà ouvert : l'accueil remonte, une appli revient à son premier écran. */
+function auDebut(v) {
+  if (APPS[v]) return F[v]?.J?.debut?.(Object.keys(EC[v])[0]);
+  $("#v-accueil").scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
 }
 function aller(v) {
   vue = v; document.body.dataset.vue = v; charger(v);
@@ -1010,7 +1022,7 @@ function peindreAccueil(force) {
     poserH(Z("quetes", "[data-l]"), ok ? q.quotidiennes.map(d => coche("q-" + esc(d.id), `q="${esc(d.id)}"`, d.faite, d.nom, d.xp + " XP")).join("") : "", force);
     $("#d-sem").hidden = !ok || !q.hebdomadaires.length; if (ok) $("#d-sem summary").textContent = `Cette semaine : ${q.hebdomadaires.filter(w => w.fait >= w.objectif).length} sur ${q.hebdomadaires.length}`; poserH(Z("quetes", "[data-s]"), ok ? q.hebdomadaires.map(w => `<li><div><span>${esc(w.nom)}</span><small style="display:block">${w.fait} sur ${w.objectif} cette semaine</small></div><span class="qte"><button type="button" id="w-m-${esc(w.id)}" data-w="${esc(w.id)}" data-n="-1" aria-label="Retirer un, ${esc(w.nom)}">−</button><button type="button" id="w-p-${esc(w.id)}" data-w="${esc(w.id)}" data-n="1" aria-label="Ajouter un, ${esc(w.nom)}">+</button></span></li>`).join("") : "", force) }
   /* Programme */
-  if (X.hub) { const x = X.hub, d = vif("hub"), E = x.aujourdhui, s = x.sept_jours[0], mn = pad(h) + ":" + pad(new Date().getMinutes()), R = E.filter(e => !e.fait), pr = R.find(e => e.heure >= mn) || R[0]; resume("hub", pr ? pr.titre + (pr.heure ? ", " + pr.heure : "") : E.length ? "Tout est fait" : "Rien aujourd'hui"); const p = Z("hub", "[data-p]"); p.textContent = (E.length ? pl(E.length, "événement") + " aujourd'hui." : "Rien de prévu aujourd'hui. ") + (!E.length && s ? `Ensuite : ${s.evenements.map(e => e.titre).join(", ")}, ${long(s.date)}.` : "") + (d ? "" : " Dernier état connu : " + long(x.date) + "."); p.hidden = !p.textContent;
+  if (X.hub) { const x = X.hub, d = vif("hub"), E = x.aujourdhui, s = x.sept_jours[0], mn = pad(h) + ":" + pad(new Date().getMinutes()), R = E.filter(e => !e.fait), pr = R.find(e => e.heure >= mn) || R[0]; resume("hub", pr ? pr.titre + (pr.heure ? ", " + pr.heure : "") : x.priorites.length ? pl(x.priorites.length, "priorité") + " à finir" : E.length ? "Tout est fait" : "Rien aujourd'hui"); const p = Z("hub", "[data-p]"); p.textContent = (E.length ? pl(E.length, "événement") + " aujourd'hui." : "Rien de prévu aujourd'hui. ") + (!E.length && s ? `Ensuite : ${s.evenements.map(e => e.titre).join(", ")}, ${long(s.date)}.` : "") + (d ? "" : " Dernier état connu : " + long(x.date) + "."); p.hidden = !p.textContent;
     poserH(Z("hub", "[data-l]"), E.map(e => d ? coche("e-" + esc(e.id), `e="${esc(e.id)}"`, e.fait, e.titre, e.heure ? e.heure + (e.duree_min ? ", " + e.duree_min + " min" : "") : "Dans la journée") : `<li><div>${esc(e.titre)}</div></li>`).join(""), force);
     poserH($("#l-pri"), x.priorites.map(p => d ? coche("p-" + p.rang, `pri="${p.rang}"`, false, p.texte) : `<li><div>${esc(p.texte)}</div></li>`).join("") || '<li class="mut">Aucune priorité posée.</li>', force); $("#f-ev").hidden = $("#f-pri").hidden = !d; $("#f-pri").hidden ||= x.priorites.length >= 3 }
   /* Séance */
@@ -1512,7 +1524,7 @@ const DIT = {
   point() { const B = brief(); return B.length ? B.map(b => "- " + b.t).join("\n") : "Je n'ai encore aucune donnée : reprends tes applis depuis l'accueil." }
 };
 /* Écran désigné par son nom : « mes échecs », « le journal », « les réglages ». */
-const AUTRES = [[/reglage|parametre/, "reglages"], [/liste (?:de |des )?courses|\bcourses\b/, "courses:courses"], [/menu|repas/, "courses:menus"], [/recette/, "courses:recettes"], [/quete/, "quetes:week"], [/shugyo/, "hub:s"], [/note/, "hub:n"], [/agenda|programme|journee|planning/, "hub:o"], [/seance|sport|entrainement|muscu/, "train:sessions"], [/journal/, "fin:journal"], [/patrimoine/, "fin:patrimoine"], [/prevision/, "fin:previsions"], [/argent|budget|finance|compte/, "fin:dashboard"], [/tactique|probleme|puzzle/, "chess:tactique"], [/ouverture/, "chess:ouvertures"], [/finale/, "chess:finales"], [/echec/, "chess:jour"], [/semaine/, "hub:w"]];
+const AUTRES = [[/\breleve\b/, "fin:releve"], [/\bcalendrier\b.*(?:iphone|telephone)/, "hub:calendrier"], [/reglage|parametre/, "reglages"], [/liste (?:de |des )?courses|\bcourses\b/, "courses:courses"], [/menu|repas/, "courses:menus"], [/recette/, "courses:recettes"], [/quete/, "quetes:week"], [/shugyo/, "hub:s"], [/note/, "hub:n"], [/agenda|programme|journee|planning/, "hub:o"], [/seance|sport|entrainement|muscu/, "train:sessions"], [/journal/, "fin:journal"], [/patrimoine/, "fin:patrimoine"], [/prevision/, "fin:previsions"], [/argent|budget|finance|compte/, "fin:dashboard"], [/tactique|probleme|puzzle/, "chess:tactique"], [/ouverture/, "chess:ouvertures"], [/finale/, "chess:finales"], [/echec/, "chess:jour"], [/semaine/, "hub:w"]];
 
 /* La quête de la semaine que compte une séance de sport : « renforcement » ou « muscu » d'abord. */
 const queteSport = () => { const x = calc("quetes"); if (x?.source !== "en direct" || x.semaine_cloturee_a_faire) return null; const L = x.hebdomadaires.map(q => ({ q, n: sansAcc(q.nom) })); return (L.find(x => /renforcement|muscu/.test(x.n)) || L.find(x => /\bsport|entrainement|\bseance/.test(x.n)))?.q || null };
@@ -1597,8 +1609,12 @@ async function comprendre(q0, lot) {
     const { r } = await faire(() => changerReglage("debit", DEBITS[k][0]), lot); lot.L.push("Vitesse de lecture : " + r); return `Vitesse de lecture : ${r.toLowerCase()}.`;
   }
 
+  /* --- Relevé bancaire, calendrier du téléphone --- */
+  if (/^(?:je (?:veux|voudrais|peux) )?(?:importe\w*|charge\w*|reprend\w*|integre\w*|ajoute\w*|lire|lis)\b.*\breleves?\b(?! d'eau| de note)/.test(nu1)) { exige("fin"); lot.ouvre = ["fin", "releve"]; lot.muet = true; return "J'ouvre l'import du relevé." }
+  if (/^(?:je (?:veux|voudrais|peux) )?(?:importe\w*|reprend\w*|envoie\w*|envoyer|copie\w*|synchronise\w*|relie\w*|connecte\w*|mets?|mettre)\b.*\b(?:calendrier|agenda|planning|programme|evenements?|rendez-vous|rdv)\b.*\b(?:iphone|telephone)\b/.test(nu1)) { exige("hub"); lot.ouvre = ["hub", "calendrier"]; lot.muet = true; return "J'ouvre le lien avec le calendrier du téléphone." }
+
   /* --- Ouvrir un écran --- */
-  if ((m = nu1.match(/^(?:ouvre(?:-moi)?|va (?:a|dans|sur|voir)|montre(?:-moi)?|affiche(?:-moi)?|emmene-moi (?:a|dans|sur))\s+(?:l'appli |l'onglet |l'ecran )?(.+)$/))) { const x = AUTRES.find(([r]) => r.test(m[1])); if (x) { const [k, e] = x[1].split(":"); if (k !== "reglages") exige(k === "quetes" ? "quetes" : k); lot.ouvre = [k, e]; lot.muet = true; return `J'ouvre ${k === "reglages" ? "les réglages" : APPS[k].n + (EC[k][e] && EC[k][e] !== APPS[k].n ? ", " + EC[k][e] : "")}.` } }
+  if ((m = nu1.match(/^(?:ouvre(?:-moi)?|va (?:a|dans|sur|voir)|montre(?:-moi)?|affiche(?:-moi)?|emmene-moi (?:a|dans|sur))\s+(?:l'appli |l'onglet |l'ecran )?(.+)$/))) { const x = AUTRES.find(([r]) => r.test(m[1])); if (x) { const [k, e] = x[1].split(":"); if (k !== "reglages") exige(k === "quetes" ? "quetes" : k); lot.ouvre = [k, e]; lot.muet = true; return `J'ouvre ${k === "reglages" ? "les réglages" : APPS[k].n + (FENETRES[k]?.[e] ? ", " + FENETRES[k][e][1] : EC[k][e] && EC[k][e] !== APPS[k].n ? ", " + EC[k][e] : "")}.` } }
 
   /* --- Priorité, mémoire, note --- */
   if ((m = s.match(/^(?:(?:ajoute|mets|note) (?:en |comme )?|ma |mes |la )?priorite(?: du jour| n(?:ume|°)?r?o? ?\d)?\s*(?:est |c'est |:|,|sera )?\s*(?:de |d')?(.{2,})$/)) && !question) { const { r } = await faire(() => agir("hub", "ajouterPriorite", majus(fin1(q, m, 1))), lot); lot.L.push("Priorité : " + r); return `Priorité posée : ${r}.` }
@@ -1679,7 +1695,7 @@ function outils(cartes,lot,dire){
   act("engagement_shugyo","Coche ou décoche un des six engagements du Shugyo du jour.",S1({nom:str("nom de l'engagement"),fait:{type:"boolean"}},["nom"]),async a=>{const N=await agir("hub","engagements"),i=N.findIndex(n=>sansAcc(n).includes(sansAcc(a.nom))||sansAcc(a.nom).includes(sansAcc(n)));if(i<0)throw new Error("Engagements possibles : "+N.join(", ")+".");return(await agir("hub","engagement",i,a.fait!==false))+(a.fait===false?" : décoché":" : tenu")}),
   act("liste_courses","Note un article comme acheté (par son id), ou en ajoute un à la liste de la semaine affichée. Si l'utilisateur dit une quantité, passe quantite et unite : l'article n'est coché que si le besoin de la semaine est couvert, sinon la réponse dit ce qui manque.",S1({pris:str("id de l'article acheté"),quantite:{type:"number",description:"quantité dite, ex. 3"},unite:{type:"string",enum:["kg","g","l","cl","ml","piece","douzaine","boite","brique","pot","tranche","paquet"],description:"paquet : tout emballage tel que sachet, filet, bouteille"},ajouter:str("nom de l'article à ajouter"),nombre:{type:"number"}}),async a=>{if(a.pris&&+a.quantite>0){const r=await agir("courses","acheter",String(a.pris),+a.quantite,a.unite||"");return r.deja?r.nom+" : déjà coché":r.pris?`${r.nom} : pris (${r.achete} pour un besoin de ${r.besoin})`:r.verifie?`${r.nom} : pas coché, ${r.achete} sur ${r.besoin}, il manque ${r.manque}`:`${r.nom} : pas coché, quantité impossible à comparer au besoin (${r.besoin})`}if(a.pris)return(await agir("courses","cocher",String(a.pris),true))+" : pris";return(await agir("courses","ajouter",plein(a.ajouter,"l'article").slice(0,80),+a.nombre||1))+" : ajouté à la liste"}),
   act("changer_repas","Change un repas de la semaine affichée dans Courses et menus. Plats possibles : voir l'erreur renvoyée si le nom est inconnu.",S1({jour:{type:"string",enum:["samedi","dimanche","lundi","mardi","mercredi","jeudi","vendredi"]},moment:{type:"string",enum:["midi","soir"]},plat:str("nom du plat")},["jour","moment","plat"]),async a=>{const PL=await agir("courses","plats"),n=sansAcc(a.plat),p=PL.find(p=>sansAcc(p.nom)===n)||PL.find(p=>sansAcc(p.nom).includes(n));if(!p)throw new Error("Plats possibles : "+PL.map(p=>p.nom).join(" ; "));const j=["samedi","dimanche","lundi","mardi","mercredi","jeudi","vendredi"].indexOf(a.jour);if(j<0)throw new Error("Jour inconnu.");await agir("courses","repas",j,a.moment==="soir",p.id);return`${a.jour} ${a.moment} : ${p.nom}`}),
-  o("ouvrir","Affiche une appli à l'utilisateur, sur un écran précis. "+DOMS.map(k=>k+" : "+Object.entries(EC[k]).map(([e,t])=>e+" ("+t+")").join(", ")).join(". ")+". reglages : "+Object.keys(SECTIONS).join(", ")+".",S1({appli:{type:"string",enum:[...DOMS,"reglages"]},ecran:str("code de l'écran, facultatif")},["appli"]),a=>{if(a.appli==="reglages"){lot.ouvre=["reglages",SECTIONS[a.ecran]?a.ecran:undefined];return"Les réglages s'affichent à la fin de ta réponse."}const k=DOMS.includes(a.appli)?a.appli:null;if(!k)throw new Error("Appli inconnue.");lot.ouvre=[k,EC[k][a.ecran]?a.ecran:undefined];return"L'appli s'affiche à la fin de ta réponse."}),
+  o("ouvrir","Affiche une appli à l'utilisateur, sur un écran précis. "+DOMS.map(k=>k+" : "+[...Object.entries(EC[k]),...Object.entries(FENETRES[k]||{}).map(([e,x])=>[e,x[1]])].map(([e,t])=>e+" ("+t+")").join(", ")).join(". ")+". reglages : "+Object.keys(SECTIONS).join(", ")+".",S1({appli:{type:"string",enum:[...DOMS,"reglages"]},ecran:str("code de l'écran, facultatif")},["appli"]),a=>{if(a.appli==="reglages"){lot.ouvre=["reglages",SECTIONS[a.ecran]?a.ecran:undefined];return"Les réglages s'affichent à la fin de ta réponse."}const k=DOMS.includes(a.appli)?a.appli:null;if(!k)throw new Error("Appli inconnue.");lot.ouvre=[k,EC[k][a.ecran]||FENETRES[k]?.[a.ecran]?a.ecran:undefined];return"L'appli s'affiche à la fin de ta réponse."}),
   o("regler","Lit ou change un réglage de Jarvis ou de ses applis. Sans valeur : renvoie toutes les valeurs actuelles et les choix possibles, sans rien changer. Couleur : #RRGGBB. Dates : AAAA-MM-JJ. Oui ou non : true ou false. "+Object.entries(REGL).map(([c,r])=>c+" ("+r.n+(r.u?", "+r.u:"")+")").join(", ")+".",S1({reglage:{type:"string",enum:Object.keys(REGL)},valeur:str("nouvelle valeur ; absente pour lire")}),async a=>{
     const v=await valeursReglages(),c=a.reglage;if(a.valeur===undefined||a.valeur==="")return tasser(v);if(!REGL[c])throw new Error("Réglage inconnu.");
     const{r}=await faire(()=>changerReglage(c,REGL[c].t==="oui"?!/^(false|non|0|off)$/i.test(String(a.valeur)):String(a.valeur)),lot);lot.L.push(REGL[c].n+" : "+r);peindreReglages();return"Fait. "+REGL[c].n+" : "+r},"Je regarde tes réglages"),
@@ -1873,7 +1889,7 @@ async function reprendreTextes(X) {
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return; const d = { ...b.dataset };
   if (d.v === "jarvis") parler(!document.body.classList.contains("causant"));
-  else if (d.v) { if (!large.matches) parler(false); d.v === "accueil" ? aller("accueil") : ouvrir(d.v) }
+  else if (d.v) { const deja = d.v === vue && d.v !== "reglages" && (large.matches || !document.body.classList.contains("causant")); if (!large.matches) parler(false); deja ? auDebut(d.v) : d.v === "accueil" ? aller("accueil") : ouvrir(d.v) }
   else if (d.ouvre) { const [k, ec] = d.ouvre.split(":"); if (!large.matches) parler(false); ouvrir(k, ec) }
   else if ("x" in d) b.closest("dialog").close();
   else if (d.i) demander(IDEES[d.i][1]);

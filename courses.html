@@ -64,11 +64,18 @@
     window.requestAnimationFrame = fn => { const id = ++n; if (visible) lancer(id, fn); else attente.set(id, fn); return id };
     window.cancelAnimationFrame = id => { attente.delete(id); if (vifs.has(id)) { caf(vifs.get(id)); vifs.delete(id) } };
 
+    /* Nouvel appui sur l'onglet de l'appli, dans la barre de Jarvis : ses fenêtres se ferment, son premier écran revient, en haut. */
+    function debut(premier) {
+      for (let i = 0; i < 3; i++) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); // chaque appli ferme ainsi la fenêtre du dessus
+      if ((this.ici?.() ?? pont.ici) === premier) return scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+      this.aller(premier); scrollTo({ top: 0, behavior: "instant" });
+    }
+
     window.pont = {
       ecran: J.ecranVoulu(app) || null, couleurs: null, rangs: { SS: "#F58A8A", S: "#E5C158", A: "#B9A8FF", B: "#8FB4FF", C: "#7FDDB4", D: "#F0A16B", E: "#C3C9D4" }, habiller, suivre(fn) { suiveurs.push(fn) }, son, audio, get sons() { return J.sons() },
       signaler: quoi => J.signaler(app, quoi), // « seance » : terminée
       argent: { parJour: () => J.parJour(), courses: (du, au) => J.depensesCourses(du, au), noter: m => J.noterTicket(m) }, // calculé ou noté par Jarvis dans Argent
-      enregistrer: (nom, blob) => J.enregistrer(nom, blob),
+      dansClaude: J.dansClaude, enregistrer: (nom, blob) => J.enregistrer(nom, blob),
       copie: pourquoi => J.copie(app, pourquoi), // garde la version d'avant un gros changement
       voir(v) { visible = v; if (v) { const L = [...attente]; attente.clear(); L.forEach(x => lancer(...x)); dispatchEvent(new Event("resize")); dispatchEvent(new Event("retour")) } },
       /* Cinq onglets au plus : les écrans voisins partagent un onglet, avec une seconde rangée. G : [nom, { écran: nom }, si] ; ouvre(écran) l'affiche. Rend montrer(écran), à appeler à chaque changement (sans écran : l'onglet « si » a changé). */
@@ -76,11 +83,11 @@
         const nav = document.getElementById("nav"), sous = document.createElement("div"), vus = G.map(g => Object.keys(g[1])[0]); let ici = null; sous.className = "sous-onglets"; sous.id = "sous"; nav.after(sous);
         const bouton = (e, t, la) => `<button type="button" data-s="${e}"${la ? ' aria-current="page"' : ""}>${t}</button>`, poser = (el, h) => { if (el._h !== h) el.innerHTML = el._h = h };
         for (const el of [nav, sous]) el.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) ouvre(b.dataset.s) });
-        return e => { ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
+        return e => { ici = pont.ici = e || ici; const i = G.findIndex(g => ici in g[1]); if (i >= 0) vus[i] = ici;
           poser(nav, G.map((g, j) => g[2] && !g[2]() && j !== i ? "" : bouton(vus[j], g[0], j === i)).join("")); const E = i < 0 ? [] : Object.entries(G[i][1]); sous.hidden = E.length < 2; poser(sous, E.length < 2 ? "" : E.map(([k, t]) => bouton(k, t, k === ici)).join("")) };
       },
       /* Ce que Jarvis peut faire ici (agit : compte comme un geste de l'utilisateur) et ce qu'il peut seulement lire ou montrer. */
-      offrir(agit, montre = {}) { const B = { ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
+      offrir(agit, montre = {}) { const B = { debut, ...montre }; for (const k in agit) B[k] = (...a) => { geste = true; return agit[k](...a) }; J.pret(app, B, window) }
     };
     habiller(); addEventListener("DOMContentLoaded", habiller);
     /* L'onglet ouvert reste visible, même quand la rangée déborde de l'écran. */
@@ -192,6 +199,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .lvlup-box,.restover-box{position:relative;overflow:visible;text-align:center;width:min(420px,100%);padding:28px 20px}.lu-title,.restover-title{font:600 24px/1.2 var(--titre)}.lu-num{font:600 72px/1.15 var(--titre);color:var(--or2)}.lu-sub,.restover-sub{color:var(--mut)}.restover-sub{margin:4px 0 18px}.lu-reward{color:var(--or2);margin:8px 0 20px}
 .lu-part{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--or);animation:part 1.4s ease-out forwards}@keyframes part{to{opacity:0;transform:translate(var(--dx),var(--dy))}}
 .toast,#ts{position:fixed;inset-inline:12px;bottom:16px;margin-inline:auto;width:fit-content;max-width:520px;z-index:100;background:var(--texte);color:var(--fond);font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}.toast.show,#ts.s{opacity:1;transform:none}
+/* Un résultat avec son bouton, et un bouton qui ouvre un fichier. */
+.avis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--fond);border-radius:10px;padding:10px 12px 10px 14px;margin-bottom:12px}.avis[hidden]{display:none}.avis>span{flex:1 1 160px}
+.fichier{display:inline-flex;align-items:center;position:relative;overflow:hidden;cursor:pointer}.fichier input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}.fichier:focus-within{outline:2px solid var(--or);outline-offset:3px}
 </style>
 <style>
 /* Courses : ce que commun.css ne sait pas faire. */
