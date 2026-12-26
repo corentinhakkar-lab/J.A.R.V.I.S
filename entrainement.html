@@ -242,8 +242,8 @@ html{scroll-padding-top:62px}html:has(.sous-onglets:not([hidden])){scroll-paddin
 #t-body>*+*,#t-exos>*+*{margin-top:12px}.trainbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.trainbar>:first-child{flex:1 1 200px}.trainbar .tit{font:600 22px/1.2 var(--titre)}
 .livebar{position:sticky;top:55px;z-index:20;box-shadow:0 0 0 6px var(--fond)}.livestats{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px}.ls{display:grid}.ls b{order:-1}.ls span{font-size:14px;color:var(--mut)}.ls b{font:600 20px/1.2 var(--titre)}.ls b i{font-style:normal;font-size:14px;color:var(--mut);margin-left:3px}.liveprog{margin-top:8px}
 .exo.warmup{border-color:var(--alerte)}.exo.done{border-color:var(--ok)}.xhead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:6px}.xname{flex:1;font:600 18px/1.3 var(--titre);overflow-wrap:anywhere}.xhead .icobtn{order:-1;margin-left:auto}.xhead .xname{order:-2}.xmeta{flex:0 0 100%;font-size:14px;line-height:1.45;color:var(--mut)}
-.setrow{display:flex;gap:8px;align-items:center;padding:4px 0}.setrow .sn{width:14px;font-weight:600;color:var(--mut)}.setrow input{flex:1 1 0;width:0;padding-inline:4px;text-align:center}.setrow .x{color:var(--mut)}.setrow .vbtn{margin:0 5px}.setrow>span:only-of-type{line-height:1.45}
-.setrow .prev{flex:none;min-width:56px;min-height:40px;border:0;border-radius:10px;padding:4px 6px;font-size:14px;color:var(--mut);background:var(--fond);text-align:center}.setrow span.prev{display:grid;place-items:center;background:none}
+.setrow{display:flex;gap:8px;align-items:center;padding:4px 0}.setrow .sn{width:14px;font-weight:600;color:var(--mut)}.setrow input{flex:1 1 0;width:0;padding-inline:4px;text-align:center}.setrow select{flex:1.42 1 0;width:0;min-width:0;padding-inline:6px 17px;background-position:right 5px center}.setrow select.vide{color:var(--mut)}@media(max-width:480px){.setrow:has(select){gap:6px}.setrow:has(select) .x{display:none}}@media(max-width:370px){.setrow select{padding-inline:7px 0;background-image:none}}.setrow .x{color:var(--mut)}.setrow .vbtn{margin:0 5px}.setrow>span:only-of-type{line-height:1.45}
+.setrow .prev{flex:none;min-width:56px;min-height:40px;border:0;border-radius:10px;padding:4px 6px;font-size:14px;line-height:1.2;color:var(--mut);background:var(--fond);text-align:center}.setrow span.prev{display:grid;place-items:center;background:none}
 #rest{position:fixed;inset:auto 12px 12px;z-index:50;max-width:520px;margin-inline:auto;display:none;align-items:center;gap:14px;padding:12px 14px;background:var(--carte);border:1px solid var(--or);border-radius:14px}#rest.show{display:flex}#rest.show~.toast{bottom:112px}#rest .rl,.rnext{font-size:14px;line-height:1.4;color:var(--mut)}#rest .rt{font:600 28px/1.15 var(--titre)}.rnext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .restring{position:relative;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--ligne)}.restring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--carte)}.restring span{position:relative;z-index:1;font-size:13px;font-weight:600}.racts{display:grid;gap:6px}
 /* Progression, archives */
@@ -418,6 +418,7 @@ body:not([data-p="maison"]) [data-prog="maison"],body:not([data-p="salle"]) [dat
     <b>+10 XP</b> par série validée (✓) pendant une séance, <b>+5 XP</b> sur les exercices techniques (arraché, épaulé) : séries courtes, non fatigantes, elles ne doivent pas gonfler ta progression de rang.<br>
     <b>+50 XP</b> de bonus « séance complète » si, pour <i>chaque</i> exercice de la séance, au moins la moitié des séries prévues est validée avec ses reps (ex. 2 sur 3, 2 sur 4, 3 sur 5).<br>
     <b>Série validée :</b> ✓ coché <i>et</i> nombre de reps saisi. Une série cochée sans reps ne compte ni en XP, ni en volume, ni dans le compteur de séries.<br>
+    <b>Élastiques :</b> choisis « léger, moyen, fort » à la place des kilos, car la résistance change avec l'étirement. Garde la même distance au point d'ancrage. Ils rapportent la même XP, mais ne comptent ni dans le volume ni dans les records. Si l'exercice se fait aussi avec un haltère (squat espagnol, élévations + élastique), la case reste en kilos : note l'haltère.<br>
     <b>Zones corporelles :</b> chaque série validée ajoute les points de zone définis sur l'exercice (modifiables via ✎). Les zones montent en rang : E (0) · D (50) · C (120) · B (250) · A (420) · S (650).<br>
     <b>Niveau & rang du joueur :</b> calculés sur l'XP totale des séances archivées. Abandonner une séance ne rapporte rien.<br>
     <b>Échauffement :</b> checklist au début de chaque séance (0 XP) — cardio léger, mobilité, puis séries d'approche progressives sur le premier exercice lourd. Les séries d'approche ne se saisissent pas comme séries de travail.</p>
@@ -993,6 +994,16 @@ const BODY_DEFAULT=75; // valeur neutre, utilisée seulement tant qu'aucune pes�
 const BW_WORDS=['traction','pull-up','pullup','chin-up','muscle up','muscle-up','pompe','push-up','push up','dips',' dip ','gainage','planche','plank','sissy','nordic','l-sit','l sit','crunch bicyclette','bicyclette'];
 function inferBW(name){const n=' '+String(name||'').toLowerCase()+' ';return BW_WORDS.some(w=>n.includes(w));}
 function exBW(e){return (e&&typeof e.bw==='boolean')?e.bw:inferBW(e&&e.name);}
+/* ====== EXERCICES À L'ÉLASTIQUE ======
+   La résistance change avec l'étirement : pas de kilos, mais un cran (st.b : léger, moyen, fort),
+   hors du volume et des records. Détecté au nom, sauf si l'exercice se fait aussi avec un haltère :
+   là, on note l'haltère. Le drapeau el, réglé dans « Modifier l'exercice », passe avant. */
+const CRANS=['léger','moyen','fort'];
+function inferEL(name){const n=String(name||'').toLowerCase();return n.includes('élastique')&&!/haltère|barre|poulie|élévations|squat espagnol/.test(n);}
+function exEL(e){return !exBW(e)&&((e&&typeof e.el==='boolean')?e.el:inferEL(e&&e.name));}
+function fmtCharge(st){return st.b||((st.w!==''&&st.w!=null)?String(st.w):'—');}
+/* Charge comptée dans le volume : celle saisie, plus le poids du corps s'il travaille ; rien pour un élastique. */
+function chargeDe(e,st,corps){return exEL(e)?0:(exBW(e)?corps:0)+(parseFloat(st.w)||0);}
 /* ====== EXERCICES TECHNIQUES (haltérophilie) ======
    Sur les mouvements olympiques la charge est limitée par la technique, pas par l'échec
    musculaire. Conséquences dans l'appli : pas de double progression (💡 adapté),
@@ -1682,6 +1693,9 @@ function openExoModal(sid,eid,toActive){
       <label class="exm-bw" title="Tractions, dips, pompes… : la case « kg » devient le lest ajouté (vide si aucun) ; le poids du corps compte dans le volume et le record.">
         <input id="ex-bw" type="checkbox" ${exBW(e)?'checked':''}>
         <span><b>Poids de corps</b> · « kg » = lest ajouté (vide si aucun)</span></label>
+      <label class="exm-bw" title="Un élastique n'a pas de poids fixe : la case « kg » devient un choix léger, moyen ou fort. Il ne compte ni dans le volume ni dans les records.">
+        <input id="ex-el" type="checkbox" ${exEL(e)?'checked':''}>
+        <span><b>Élastique</b> · léger, moyen ou fort à la place des kg</span></label>
       <div class="exm-zt">Points de zone par série validée</div>
       <div class="exm-z">${ZONES.map(zo=>`<label style="color:${zo.c}"><span>${zl(zo)}</span><input id="ex-z-${zo.id}" type="number" inputmode="numeric" min="0" max="5" value="${z[zo.id]||0}"></label>`).join('')}</div>
     </div>
@@ -1693,6 +1707,10 @@ function openExoModal(sid,eid,toActive){
   const _rp=()=>{const sec=parseRest(document.getElementById('ex-rest').value);
     document.getElementById('ex-rest-prev').textContent='→ minuteur du repos : '+Math.floor(sec/60)+' min '+String(sec%60).padStart(2,'0')+' s';};
   document.getElementById('ex-rest').oninput=_rp;_rp();
+  /* La case « Élastique » suit le nom, jusqu'à ce qu'on la touche. */
+  const cBW=document.getElementById('ex-bw'),cEL=document.getElementById('ex-el');let elChoisi=!!(e&&typeof e.el==='boolean');
+  document.getElementById('ex-name').addEventListener('input',ev=>{if(!elChoisi)cEL.checked=!cBW.checked&&inferEL(ev.target.value);});
+  cEL.onchange=()=>{elChoisi=true;if(cEL.checked)cBW.checked=false;};cBW.onchange=()=>{if(cBW.checked)cEL.checked=false;else if(!elChoisi)cEL.checked=inferEL(document.getElementById('ex-name').value);};
   document.getElementById('ex-cancel').onclick=closeModal;
   document.getElementById('ex-save').onclick=()=>{
     const name=document.getElementById('ex-name').value.trim()||'Exercice';
@@ -1701,17 +1719,17 @@ function openExoModal(sid,eid,toActive){
     const rest=document.getElementById('ex-rest').value.trim();
     const intensity=document.getElementById('ex-int').value.trim();
     const zones={};ZONES.forEach(zo=>{const v=parseInt(document.getElementById('ex-z-'+zo.id).value)||0;if(v)zones[zo.id]=v;});
-    const bw=document.getElementById('ex-bw').checked;
+    const bw=cBW.checked,el=cEL.checked;
     if(toActive){
       if(!S.active)return closeModal();
-      S.active.exos.push({id:uid(),name,target,rest,intensity,variant:null,zones,defSets,bw,
+      S.active.exos.push({id:uid(),name,target,rest,intensity,variant:null,zones,defSets,bw,el,
         sets:Array.from({length:defSets},()=>({w:'',r:'',done:false}))});
     } else if(e){
       const variant=document.getElementById('ex-var').value||null;
-      Object.assign(e,{name,target,rest,intensity,variant,zones,defSets,bw});
+      Object.assign(e,{name,target,rest,intensity,variant,zones,defSets,bw,el});
     } else if(s){
       const variant=document.getElementById('ex-var').value||null;
-      s.exos.push({id:uid(),name,target,rest,intensity,variant,zones,defSets,bw});
+      s.exos.push({id:uid(),name,target,rest,intensity,variant,zones,defSets,bw,el});
     }
     closeModal();render();
   };
@@ -1770,7 +1788,7 @@ function lastExoPerf(exoName,excludeToday){
   }
   return null;
 }
-function fmtPastSets(sets){return sets.map(st=>((st.w!==''&&st.w!=null)?st.w:'—')+'×'+((st.r!==''&&st.r!=null)?st.r:'—')).join(' · ');}
+function fmtPastSets(sets){return sets.map(st=>fmtCharge(st)+'×'+((st.r!==''&&st.r!=null)?st.r:'—')).join(' · ');}
 function fmtDate(d){return String(d||'').split('-').reverse().join('/');}
 function fmtDateShort(d){if(!d)return'';const p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]:d;}
 /* Suggestion de charge (double progression) : lit la dernière perf et compare au haut de la fourchette de reps. */
@@ -1795,6 +1813,10 @@ function progHint(e,loc,lpKnown){
   if(!reps.length)return null;
   const allHit=reps.every(r=>r>=top);
   const bw=exBW(e);
+  if(allHit&&exEL(e)){
+    const k=lp.sets.map(st=>CRANS.indexOf(st.b)).filter(i=>i>=0),i=k.length?Math.min(...k):-1;   // le cran le plus léger de la dernière fois
+    return {ok:true,txt:`fourchette haute atteinte (${top}) → `+(i<0?'élastique plus dur, sinon descente en 3" ou pause':i<CRANS.length-1?`passe à l'élastique ${CRANS[i+1]}, puis repars en bas de fourchette`:'garde l\'élastique fort et durcis : descente en 3", pause, ou un élastique en plus')};
+  }
   if(allHit){
     if(bw)return {ok:true,txt:`toutes tes séries au plafond (${top}) la dernière fois → ajoute du lest ou vise plus de reps`};
     if(loc==='salle')return {ok:true,txt:`fourchette haute atteinte partout (${top}) → tente +2,5 kg, puis repars en bas de fourchette`};
@@ -2001,7 +2023,8 @@ function renderTrain(){
       ${e.sets.map((st,si)=>`<div class="setrow">
         <span class="sn">${si+1}</span>
         ${prevChip(_lp,ei,si)}
-        <input id="set-${ei}-${si}-w" type="number" inputmode="decimal" placeholder="${exBW(e)?'+lest':'kg'}" value="${st.w}" oninput="setVal(${ei},${si},'w',this.value)">
+        ${exEL(e)?`<select id="set-${ei}-${si}-b" aria-label="Élastique, série ${si+1}" class="${st.b?'':'vide'}" onchange="setVal(${ei},${si},'b',this.value);this.classList.toggle('vide',!this.value)"><option value="">Élast.</option>${CRANS.map(c=>`<option value="${c}"${st.b===c?' selected':''}>${c[0].toUpperCase()+c.slice(1)}</option>`).join('')}</select>`
+        :`<input id="set-${ei}-${si}-w" type="number" inputmode="decimal" placeholder="${exBW(e)?'+lest':'kg'}" value="${st.w}" oninput="setVal(${ei},${si},'w',this.value)">`}
         <span class="x">×</span>
         <input id="set-${ei}-${si}-r" type="number" inputmode="numeric" placeholder="reps" value="${st.r}" oninput="setVal(${ei},${si},'r',this.value)">
         <button class="vbtn ${st.done?'on':''}" onclick="toggleSet(${ei},${si})" title="Valider la série">✓</button>
@@ -2030,11 +2053,12 @@ function setVal(ei,si,k,v){
   if(!S.active)return;
   const sets=S.active.exos[ei].sets, st=sets[si];
   st[k]=v;
-  st[k==='w'?'tw':'tr']=true;           // serie editee manuellement -> ne sera plus ecrasee
+  st['t'+k]=true;           // serie editee manuellement -> ne sera plus ecrasee
   for(let j=si+1;j<sets.length;j++){     // recopie vers les series suivantes encore vierges et non validees
     const nx=sets[j];
     if(nx.done)continue;
     if(k==='w'&&!nx.tw){nx.w=v;const el=document.getElementById(`set-${ei}-${j}-w`);if(el)el.value=v;}
+    if(k==='b'&&!nx.tb){nx.b=v;const el=document.getElementById(`set-${ei}-${j}-b`);if(el){el.value=v;el.classList.toggle('vide',!v);}}
     if(k==='r'&&!nx.tr){nx.r=v;const el=document.getElementById(`set-${ei}-${j}-r`);if(el)el.value=v;}
   }
   scheduleSave();
@@ -2048,7 +2072,7 @@ function toggleSet(ei,si){
   else{sfx('untick');stopRest();}
   save();renderTrain();
 }
-function addSet(ei){if(!S.active)return;const sets=S.active.exos[ei].sets,last=sets[sets.length-1];sets.push({w:last?last.w:'',r:last?last.r:'',done:false});save();renderTrain();}
+function addSet(ei){if(!S.active)return;const sets=S.active.exos[ei].sets,last=sets[sets.length-1];sets.push({w:last?last.w:'',...(last&&last.b?{b:last.b}:{}),r:last?last.r:'',done:false});save();renderTrain();}
 function removeSet(ei,si){if(!S.active)return;S.active.exos[ei].sets.splice(si,1);save();renderTrain();}
 function removeActiveExo(ei){
   if(!S.active)return;
@@ -2077,9 +2101,10 @@ function finishSession(){
     const bw=exBW(e);
     sets+=dsets.length;xpSets+=dsets.length*(exTech(e)?XP_TECH:XP_SET);
     // poids de corps : la charge = lest ajouté ; le volume compte (poids du corps + lest) × reps
-    dsets.forEach(st=>{const load=parseFloat(st.w)||0;const reps=parseFloat(st.r)||0;volume+=(bw?bodyKg+load:load)*reps;});
+    dsets.forEach(st=>{volume+=chargeDe(e,st,bodyKg)*(parseFloat(st.r)||0);});
     if(e.zones)Object.keys(e.zones).forEach(z=>{zones[z]=(zones[z]||0)+e.zones[z]*dsets.length;});
-    detail.push({name:e.name,target:e.target,bw,sets:dsets.map(st=>({w:st.w,r:st.r}))});
+    const el=exEL(e);
+    detail.push({name:e.name,target:e.target,bw,...(el?{el}:{}),sets:dsets.map(st=>({w:st.w,...(el&&st.b?{b:st.b}:{}),r:st.r}))});
   });
   const xp=xpSets+(full?XP_FULL:0);
   const now=new Date();
@@ -2300,6 +2325,7 @@ function exoKey(n){return String(n||'').toLowerCase().trim();}
 function bestSetOf(d,bodyKg){
   /* meilleure série (e1RM). Poids de corps : charge = poids du corps (+ lest si saisi >2 kg).
      Sinon : charges réelles uniquement (w ≥ 2 kg, ce qui ignore l'ancien « 1 »). */
+  if(exEL(d))return null;   // élastique : pas de kilos, donc pas de record
   const bw=detailBW(d),body=bodyKg||BODY_DEFAULT;
   let best=null;
   (d.sets||[]).forEach(st=>{
@@ -2405,7 +2431,7 @@ function showDetail(id){
   m.innerHTML=`<h2>${esc(h.name)}, ${fmtDate(h.date)}</h2>
     <div class="dim" style="margin-bottom:12px">${h.variant?('Variante '+h.variant+' · '):''}${h.durationMin} min · ${h.sets} séries · ${fmt(Math.round(h.volume))} kg · +${fmt(h.xp)} XP</div>
     ${h.detail.map(d=>`<div class="catrow"><div style="font-weight:600">${esc(d.name)} <span class="dim">${esc(d.target||'')}</span></div>
-      <div class="muted">${d.sets.map(st=>`${st.w||'—'}×${st.r||'—'}`).join(' / ')}</div>
+      <div class="muted">${d.sets.map(st=>`${esc(fmtCharge(st))}×${esc(st.r||'—')}`).join(' / ')}</div>
     </div>`).join('')}
     <div style="margin-top:12px">${zonePills(h.zones)}</div>
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost sm" onclick="closeModal()">Fermer</button></div>`;
@@ -2570,11 +2596,7 @@ function liveVolume(){
   if(!S.active)return 0;
   const body=currentBodyweight();let v=0;
   S.active.exos.forEach(e=>{
-    const bw=exBW(e);
-    e.sets.filter(okSet).forEach(st=>{
-      const load=parseFloat(st.w)||0,reps=parseFloat(st.r)||0;
-      v+=(bw?body+load:load)*reps;
-    });
+    e.sets.filter(okSet).forEach(st=>{v+=chargeDe(e,st,body)*(parseFloat(st.r)||0);});
   });
   return v;
 }
@@ -2596,14 +2618,14 @@ function syncLive(){
 function prevChip(lp,ei,si){
   const ps=lp&&lp.sets?lp.sets[si]:null;
   if(!ps)return '<span class="prev empty" title="Aucune donnée précédente">—</span>';
-  const w=(ps.w===''||ps.w==null)?'—':ps.w, r=(ps.r===''||ps.r==null)?'—':ps.r;
-  return '<button class="prev" title="Reprendre '+esc(String(w))+' × '+esc(String(r))+'" onclick="usePrev('+ei+','+si+',\''+esc(String(ps.w==null?'':ps.w))+'\',\''+esc(String(ps.r==null?'':ps.r))+'\')">'+esc(String(w))+'×'+esc(String(r))+'</button>';
+  const el=exEL(S.active.exos[ei]),w=el?(ps.b||'—'):fmtCharge({w:ps.w}), r=(ps.r===''||ps.r==null)?'—':ps.r, k=el?'b':'w', v=ps[k]==null?'':ps[k];
+  return '<button class="prev" title="Reprendre '+esc(String(w))+' × '+esc(String(r))+'" onclick="usePrev('+ei+','+si+',\''+k+'\',\''+esc(String(v))+'\',\''+esc(String(ps.r==null?'':ps.r))+'\')">'+esc(String(w))+(el?'<br>× ':'×')+esc(String(r))+'</button>';
 }
-function usePrev(ei,si,w,r){
+function usePrev(ei,si,k,v,r){
   if(!S.active)return;
   const e=S.active.exos[ei];if(!e)return;
   const st=e.sets[si];if(!st)return;
-  st.w=w;st.r=r;st.tw=true;st.tr=true;
+  st[k]=v;st.r=r;st['t'+k]=true;st.tr=true;
   sfx('tick');save();renderTrain();
 }
 
