@@ -452,7 +452,7 @@ const perdables = () => [...hors].filter(k => !col || pannes.has(NOM_DE[k] || CL
 const horsDit = () => perdables().map(k => k === CLE ? "ta liste et tes réglages" : APPS[NOM_DE[k]].n).join(", ");
 /* Ce que chaque chose occupe ici, en part du total : [[nom, part], …]. Toutes les pages d'une même adresse partagent la place. */
 function parts() {
-  const G = {}; let total = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), n = k.length + localStorage.getItem(k).length; if (k === RESERVE) continue; total += n; const g = NOM_DE[k] ? APPS[NOM_DE[k]].n : k.startsWith("jarvis-avant-") ? "Versions d'avant" : /^jarvis-|^(?:sys_tab|sl_qopen|courses-famille-1-w)$/.test(k) ? "Liste, conversation, réglages" : "Autres pages de cette adresse"; G[g] = (G[g] || 0) + n } } catch {}
+  const G = {}; let total = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), n = k.length + localStorage.getItem(k).length; if (k === RESERVE) continue; total += n; const g = NOM_DE[k] ? APPS[NOM_DE[k]].n : k.startsWith("jarvis-avant-") ? "Versions d'avant" : /^jarvis-|^(?:sys_tab|sl_qopen|courses-famille-1-(?:w|plis))$/.test(k) ? "Liste, conversation, réglages" : "Autres pages de cette adresse"; G[g] = (G[g] || 0) + n } } catch {}
   return Object.entries(G).map(([g, n]) => [g, n / total]).sort((a, b) => b[1] - a[1]);
 }
 function poser(k, v) {
@@ -1605,7 +1605,7 @@ async function parlerCourses(q, lot) {
   const coches = []; for (const a of mode === "pris" && !tout ? fait.splice(0) : []) {
     if (doubles.has(a.l)) continue; if (a.l.n == null) { coches.push(a); continue }
     const { r } = await faire(() => agir("courses", "acheter", a.id, a.l.n, a.l.u), lot); if (r.pris) noter([a], "pris");
-    const pa = payes.find(p => p.L.length === 1 && p.L[0] === a.l), T = pa && totalDe(pa); if (T) { const { r: v } = await faire(() => agir("courses", "prix", a.id, a.l.n, a.l.u, T.v, date), lot); if (v) lot.L.push(`${v.nom}, ${v.pour} : ${euros(v.prix)}`) } // l'évolution des prix
+    const pa = payes.find(p => p.L.length === 1 && p.L[0] === a.l), T = pa && totalDe(pa); if (T) { const { r: v } = await faire(() => agir("courses", "prixPaye", a.id, a.l.n, a.l.u, T.v, date), lot); if (v) lot.L.push(`${v.nom}, ${v.pour} : ${euros(v.prix)}`) } // l'évolution des prix
     if (!r.verifie) R.push(`Pas coché : ${a.nom}. Je ne sais pas comparer « ${quantiteDite(a.l)} » au besoin de la semaine, ${r.besoin}. Redis-le avec le poids, ou coche-le toi-même.`);
     else if (r.pris) R.push(`Coché dans tes courses : ${a.nom}${r.cuisine ? "" : `, ${r.achete} pour un besoin de ${r.besoin}`}.`);
     else { lot.L.push(`${a.nom} : ${r.achete} sur ${r.besoin}`); R.push(`Pas coché : ${a.nom}. Tu en as ${r.achete}, il en faut ${r.besoin} pour la semaine ${r.semaine}. Il manque ${r.manque}.`) }
